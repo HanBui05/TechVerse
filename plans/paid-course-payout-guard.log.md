@@ -6,6 +6,7 @@ Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Brief: [`paid-course-payo
 
 - **Task tiếp:** Cuối module — đồng bộ spec theo log: chờ người dùng chọn người làm (không dùng Codex) · Giao diện: Không
 - Task 1, Task 2 đã nhận (2026-12-04).
+- PR #19 `feature/paid-course-payout-guard` → `main` (2026-12-05), 13 commit gồm cả `ui-redesign` + `interview-browse`; chờ CI và người dùng merge (Create a merge commit).
 - 2026-12-05: người dùng yêu cầu commit hết + mở PR; đợt làm lại giao diện các trang soạn thảo (không do Claude viết) đã commit riêng sau khi chạy 13 file test liên quan (144 đạt; `InterviewPages` timeout khi chạy song song build, chạy riêng 11/11) + `npm run build` đạt.
 - Nhánh `feature/paid-course-payout-guard` tạo từ `feature/ui-redesign` (16d7fb9) vì form tác giả đã được redesign ở đó.
 
