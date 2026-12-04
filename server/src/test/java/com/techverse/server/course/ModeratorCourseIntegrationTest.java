@@ -19,7 +19,7 @@ class ModeratorCourseIntegrationTest extends CourseIntegrationTestBase {
         String id = course("Priced", tree);
         submit(id);
         String token = reviewToken(id);
-        send(patch(AUTHOR + "/" + id), authorToken, Map.of("action", "SAVE", "priceAmount", 25_000)).andExpect(status().isOk());
+        setPrice(id, 25_000);
         send(patch(MOD + "/" + id + "/review"), modToken, Map.of("decision", "APPROVE", "reviewToken", token))
                 .andExpect(status().isOk());
         assertThat(jdbc.queryForObject("SELECT price_amount FROM techverse.courses WHERE id=?::uuid", Long.class, id))

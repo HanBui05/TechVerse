@@ -70,6 +70,7 @@ public enum ErrorCode {
 	COURSE_ENROLLMENT_REQUIRED(HttpStatus.CONFLICT, "COURSE_ENROLLMENT_REQUIRED", "Start the course first"),
 	COURSE_PRICE_INVALID(HttpStatus.BAD_REQUEST, "COURSE_PRICE_INVALID", "Price must be 0 or between 10,000 and 50,000,000 VND"),
 	COURSE_PRICE_TYPE_LOCKED(HttpStatus.CONFLICT, "COURSE_PRICE_TYPE_LOCKED", "A course that was published cannot switch between free and paid"),
+	COURSE_PAYOUT_ACCOUNT_REQUIRED(HttpStatus.CONFLICT, "COURSE_PAYOUT_ACCOUNT_REQUIRED", "Add a payout bank account before setting a course price"),
 	COURSE_PURCHASE_REQUIRED(HttpStatus.FORBIDDEN, "COURSE_PURCHASE_REQUIRED", "Purchase this course to continue"),
 	ORDER_INVALID(HttpStatus.BAD_REQUEST, "ORDER_INVALID", "Order request is invalid"),
 	ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Order not found"),

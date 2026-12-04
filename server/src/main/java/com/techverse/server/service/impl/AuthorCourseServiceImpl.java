@@ -45,6 +45,7 @@ public class AuthorCourseServiceImpl implements AuthorCourseService {
     private final TagRepository tags;
     private final CourseAccessService access;
     private final CoursePriceService prices;
+    private final OrderRepository orders;
     private final LessonContentService content;
     private final ArticleImageService images;
     private final CourseImageReferences imageRefs;
@@ -80,6 +81,7 @@ public class AuthorCourseServiceImpl implements AuthorCourseService {
                                     if (!topic.isActive()) inactive();
                                     List<Tag> selected = lockTags(request.getTagIds() == null ? List.of() : request.getTagIds());
                                     if (selected.stream().anyMatch(t -> !t.isActive())) inactive();
+                                    requirePayoutAccount(actor, price, 0);
                                     Course course =
                                             Course.builder()
                                                     .author(author)
@@ -136,6 +138,7 @@ public class AuthorCourseServiceImpl implements AuthorCourseService {
                             Course course = access.lockOwned(actor, id);
                             long amount = prices.validate(request);
                             course.checkPriceChange(amount);
+                            requirePayoutAccount(actor, amount, course.getPriceAmount());
                             courses.updatePrice(id, amount);
                             return flushed(course);
                         });
@@ -503,8 +506,22 @@ public class AuthorCourseServiceImpl implements AuthorCourseService {
                 request.has("level") ? level(request.getLevel(), null) : course.getLevel(),
                 request.has("coverImageUrl") ? request.getCoverImageUrl() : course.getCoverImageUrl());
         course.replaceTags(selected);
-        if (request.has("priceAmount")) course.changePrice(prices.validate(request));
+        if (request.has("priceAmount")) {
+            long amount = prices.validate(request);
+            long current = course.getPriceAmount();
+            course.changePrice(amount);
+            requirePayoutAccount(course.getAuthor().getId(), amount, current);
+        }
         content.validateDescription(course.getDescription(), course.getCoverImageUrl());
+    }
+
+    /**
+     * Only a new paid price needs an account; unchanged or free prices of older courses pass (user
+     * decision 2026-12-04). Accounts cannot be deleted, so one seen here still exists at commit.
+     */
+    private void requirePayoutAccount(UUID author, long amount, long current) {
+        if (amount > 0 && amount != current && orders.findPayoutAccount(author).isEmpty())
+            throw new CustomException(ErrorCode.COURSE_PAYOUT_ACCOUNT_REQUIRED);
     }
 
     /** Server-side owner check, then the receipt must match this course and draft exactly. */

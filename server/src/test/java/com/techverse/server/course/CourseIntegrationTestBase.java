@@ -114,9 +114,26 @@ abstract class CourseIntegrationTestBase extends ArticleIntegrationTestBase {
         tree.put("A", List.of("A1", "A2"));
         tree.put("B", List.of("B1"));
         String id = course(title, tree);
-        send(patch(AUTHOR + "/" + id), authorToken, Map.of("action", "SAVE", "priceAmount", price)).andExpect(status().isOk());
+        setPrice(id, price);
         publish(id);
         return id;
+    }
+
+    /**
+     * Prices through the Author API like a course priced before payout accounts were required: a
+     * temporary account lets the price through and is removed again.
+     */
+    void setPrice(String id, long price) throws Exception {
+        List<UUID> added = jdbc.queryForList(
+                "INSERT INTO techverse.author_payout_accounts(user_id,bank_id,account_no,account_name)"
+                        + " SELECT user_id,'970436','0000000','Temp' FROM techverse.author_profiles"
+                        + " ON CONFLICT DO NOTHING RETURNING user_id",
+                UUID.class);
+        try {
+            send(patch(AUTHOR + "/" + id), authorToken, Map.of("action", "SAVE", "priceAmount", price)).andExpect(status().isOk());
+        } finally {
+            added.forEach(u -> jdbc.update("DELETE FROM techverse.author_payout_accounts WHERE user_id=?", u));
+        }
     }
 
     // ------------------------------------------------------------------ moderator side

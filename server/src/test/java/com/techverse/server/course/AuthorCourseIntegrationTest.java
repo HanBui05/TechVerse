@@ -63,6 +63,7 @@ class AuthorCourseIntegrationTest extends ArticleIntegrationTestBase {
         learnerToken = login("learner@example.com");
         topic = jdbc.queryForObject("INSERT INTO techverse.topics(name) VALUES ('Backend') RETURNING id", UUID.class);
         tag = jdbc.queryForObject("INSERT INTO techverse.tags(name) VALUES ('Java') RETURNING id", UUID.class);
+        jdbc.update("INSERT INTO techverse.author_payout_accounts(user_id,bank_id,account_no,account_name) VALUES (?,'970436','0123456','A')", author);
         cloud.clear();
         when(imageStorage.configured()).thenReturn(true);
         when(imageStorage.find(anyString())).thenAnswer(i -> Optional.ofNullable(cloud.get(i.<String>getArgument(0))));
@@ -145,6 +146,61 @@ class AuthorCourseIntegrationTest extends ArticleIntegrationTestBase {
         patchCourse(id, Map.of("action", "SAVE", "title", "Both", "priceAmount", 20_000)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.title").value("Both"))
                 .andExpect(jsonPath("$.data.priceAmount").value(20_000));
+    }
+
+    @Test
+    void newPaidPriceNeedsAPayoutAccountButOldPricesStay() throws Exception {
+        String legacy = readyCourse();
+        patchCourse(legacy, Map.of("action", "SAVE", "priceAmount", 30_000)).andExpect(status().isOk());
+        String draft = newCourse();
+        jdbc.update("DELETE FROM techverse.author_payout_accounts");
+
+        // Create: paid is refused before anything is written; free still works.
+        createCourse(UUID.randomUUID(), Map.of("action", "SAVE", "title", "Paid", "topicId", topic, "priceAmount", 10_000))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("COURSE_PAYOUT_ACCOUNT_REQUIRED"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM techverse.courses WHERE title='Paid'", Integer.class)).isZero();
+        createCourse(UUID.randomUUID(), Map.of("action", "SAVE", "title", "Free", "topicId", topic, "priceAmount", 0))
+                .andExpect(status().isCreated());
+        // A bad price is still 400, never a hint about the account.
+        createCourse(UUID.randomUUID(), Map.of("action", "SAVE", "title", "Bad", "topicId", topic, "priceAmount", 5))
+                .andExpect(jsonPath("$.code").value("COURSE_PRICE_INVALID"));
+        patchCourse(draft, Map.of("action", "SAVE", "priceAmount", 50_000_001))
+                .andExpect(jsonPath("$.code").value("COURSE_PRICE_INVALID"));
+        // Permission and ownership come first.
+        mvc.perform(patch(ROOT + "/" + draft).header("Authorization", "Bearer " + otherToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("action", "SAVE", "priceAmount", 10_000))))
+                .andExpect(status().isNotFound());
+
+        // Patch, price-only and with other fields: a new paid price is refused and nothing changes.
+        patchCourse(draft, Map.of("action", "SAVE", "priceAmount", 10_000))
+                .andExpect(jsonPath("$.code").value("COURSE_PAYOUT_ACCOUNT_REQUIRED"));
+        patchCourse(draft, Map.of("action", "SAVE", "title", "Renamed", "priceAmount", 10_000))
+                .andExpect(jsonPath("$.code").value("COURSE_PAYOUT_ACCOUNT_REQUIRED"));
+        patchCourse(legacy, Map.of("action", "SAVE", "priceAmount", 40_000))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("COURSE_PAYOUT_ACCOUNT_REQUIRED"));
+        patchCourse(legacy, Map.of("action", "SAVE", "title", "Renamed", "priceAmount", 40_000))
+                .andExpect(jsonPath("$.code").value("COURSE_PAYOUT_ACCOUNT_REQUIRED"));
+        patchCourse(legacy, Map.of("action", "SUBMIT", "priceAmount", 40_000))
+                .andExpect(jsonPath("$.code").value("COURSE_PAYOUT_ACCOUNT_REQUIRED"));
+        assertThat(jdbc.queryForMap("SELECT title, price_amount FROM techverse.courses WHERE id=?::uuid", legacy))
+                .containsEntry("title", "Course").containsEntry("price_amount", 30_000L);
+        assertThat(jdbc.queryForObject("SELECT price_amount FROM techverse.courses WHERE id=?::uuid", Long.class, draft)).isZero();
+
+        // Old paid course: other edits, the same price and going free all pass.
+        patchCourse(legacy, Map.of("action", "SAVE", "title", "Kept")).andExpect(status().isOk());
+        patchCourse(legacy, Map.of("action", "SAVE", "priceAmount", 30_000)).andExpect(status().isOk());
+        patchCourse(legacy, Map.of("action", "SAVE", "title", "Kept again", "priceAmount", 30_000)).andExpect(status().isOk());
+        patchCourse(legacy, Map.of("action", "SAVE", "priceAmount", 0)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.priceAmount").value(0));
+
+        // With an account, as before.
+        jdbc.update("INSERT INTO techverse.author_payout_accounts(user_id,bank_id,account_no,account_name) VALUES (?,'970436','0123456','A')", author);
+        patchCourse(draft, Map.of("action", "SAVE", "priceAmount", 10_000)).andExpect(status().isOk());
+        createCourse(UUID.randomUUID(), Map.of("action", "SAVE", "title", "Paid", "topicId", topic, "priceAmount", 10_000))
+                .andExpect(status().isCreated());
     }
 
     @Test
