@@ -27,6 +27,10 @@ Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Spec: [`interview-browse.
 - `/interview/questions` gọi thêm `topics()` để lấy logo cho thẻ; lỗi thì thẻ hiện chữ viết tắt.
 
 ## Nhật ký phiên
+### 2026-12-04 — Google login lỗi chung (người dùng hỏi, không sửa code)
+- Nguyên nhân: đồng hồ Windows chậm ~75 s (dịch vụ `w32time` Stopped/Manual) > dung sai 60 s khi kiểm `iat` của ID token → `OAuth2LoginFailureHandler` → `OAUTH2_AUTHENTICATION_FAILED`. Key Google vẫn hợp lệ (thử mã giả ra `invalid_grant`).
+- Cách sửa đã đưa người dùng: bật đồng bộ giờ tự động / `w32tm /resync`. Server đã trả về cấu hình thường sau khi bật log debug tạm.
+- Ngoài phạm vi: failure handler không log nguyên nhân (`exception.getMessage()`), nên lần sau khó dò.
 ### 2026-12-04 — Gia sư AI giữ hội thoại trong tab (người dùng giao thẳng, thuộc `course-ai-tutor`)
 - Nhánh `feature/ui-redesign` (tạo từ interview-browse, commit `fb01fdf` gom toàn bộ ui-redesign dở của phiên khác).
 - `LessonTutorSheet.tsx` lưu/khôi phục `sessionStorage` khóa `techverse-tutor:<course>:<lesson>`, tối đa 20 lượt, lượt đang stream → “đã dừng”; `App.tsx` gọi `clearTutorHistory()` (`courseService.ts`) khi không còn đăng nhập (đăng xuất, mọi thiết bị, hết phiên, callback Google).
