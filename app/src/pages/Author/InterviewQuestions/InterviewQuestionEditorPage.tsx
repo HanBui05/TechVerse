@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Link, UNSAFE_DataRouterContext, useBlocker, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, Eye, Info, RefreshCw, Save, Send, Sparkles } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BookOpenCheck, CheckCircle2, Circle, Columns2, Eye, HelpCircle, Info, Lightbulb, PanelLeft, RefreshCw, Save, Send, Sparkles } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { MarkdownContent } from '../../../components/MarkdownContent'
 import { fieldLabel } from '../AuthorBlogsPage'
+import { MarkdownToolbar } from '../MarkdownToolbar'
 import { interviewLevelTone, interviewStatusTone } from './AuthorInterviewQuestionsPage'
 import { interviewErrorText, interviewLevelLabel, interviewStatusLabel, interviewText, isInterviewConflict } from '../../../data/interviewI18n'
 import { authorInterviews, interviewActions, interviewFormErrors } from '../../../services/interviewService'
@@ -75,6 +76,9 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
   const [message, setMessage] = useState('')
   const [confirm, setConfirm] = useState<'submit' | 'withdraw' | null>(null)
   const [conflict, setConflict] = useState(false)
+  const [studioLayout, setStudioLayout] = useState<'split' | 'write' | 'read'>('split')
+  const questionRef = useRef<HTMLTextAreaElement>(null)
+  const answerRef = useRef<HTMLTextAreaElement>(null)
 
   const savedSig = useRef(sigOf(EMPTY_FORM))
   const currentSig = useRef(savedSig.current)
@@ -214,6 +218,14 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
   }
 
   const hasPreview = Boolean(form.question.trim() || form.sampleAnswer.trim() || form.hint.trim())
+  const topicName = topics.find(o => o.id === form.topicId)?.name ?? (item && item.topic.id === form.topicId ? item.topic.name : '')
+  const qLen = form.question.trim().length
+  const aLen = form.sampleAnswer.trim().length
+  const readiness = [
+    { key: 'topic', ok: Boolean(form.topicId), label: language === 'vi' ? '1. Chủ đề' : '1. Topic' },
+    { key: 'question', ok: qLen >= 10 && qLen <= 1000, label: language === 'vi' ? '2. Câu hỏi (≥10 ký tự)' : '2. Question (≥10 chars)' },
+    { key: 'answer', ok: aLen >= 20 && aLen <= 5000, label: language === 'vi' ? '3. Đáp án mẫu (≥20 ký tự)' : '3. Sample answer (≥20 chars)' },
+  ]
 
   return (
     <main className="tw-page flex w-full flex-col">
@@ -234,7 +246,11 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
             </h1>
             {item && <Badge tone={interviewStatusTone(item.status)}>{interviewStatusLabel[item.status][language]}</Badge>}
             {item && <Badge tone={interviewLevelTone(item.level)}>{interviewLevelLabel[item.level][language]}</Badge>}
-            {item?.aiAssisted && <Badge tone="blue"><Sparkles aria-hidden />{t('aiUsed')}</Badge>}
+            {item?.aiAssisted && <span className="inline-flex items-center gap-1 rounded-full border border-primary-soft-border bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-accent-text"><Sparkles aria-hidden className="size-3" />{t('aiUsed')}</span>}
+            {dirty && item && !readOnly && <span className="inline-flex items-center gap-1.5 rounded-full border border-tone-amber-border bg-tone-amber-bg px-2.5 py-0.5 text-xs font-semibold text-tone-amber-fg">
+              <span aria-hidden className="size-1.5 rounded-full bg-current" />
+              {language === 'vi' ? 'Chưa lưu' : 'Unsaved'}
+            </span>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -268,7 +284,7 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
             )}
 
             {!readOnly && (
-              <Button size="sm" className={`rounded-full ${touch}`} disabled={busy} onClick={() => void save()}>
+              <Button size="sm" className={`rounded-full px-5 ${touch}`} disabled={busy} onClick={() => void save()}>
                 <Save aria-hidden />
                 {busy ? t('saving') : item ? t('save') : t('create')}
                 {dirty && item && <span aria-label={t('unsaved')}>•</span>}
@@ -284,7 +300,7 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
         {item?.status === 'CHANGES_REQUESTED' && item.moderationNote && (
           <p role="status" className="flex items-start gap-2 rounded-xl border border-tone-amber-border bg-tone-amber-bg px-4 py-3 text-sm text-tone-amber-fg">
             <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -308,18 +324,54 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
         {error && <p role="alert" className="rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">{error}</p>}
         {message && <p role="status" className="rounded-xl border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{message}</p>}
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <fieldset disabled={busy} className="flex min-w-0 flex-col gap-6">
-            <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
-              <h2 className="border-b border-border bg-muted/25 px-6 py-4 text-base font-bold text-foreground">{t('editorPane')}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {!readOnly ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[.05em] text-muted-foreground">{language === 'vi' ? 'Tiến độ:' : 'Checklist:'}</span>
+              {readiness.map(step => (
+                <span key={step.key} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${step.ok ? 'border-tone-green-border bg-tone-green-bg/80 text-tone-green-fg' : 'border-border bg-muted/35 text-muted-foreground'}`}>
+                  {step.ok ? <CheckCircle2 aria-hidden className="size-3" /> : <Circle aria-hidden className="size-3 opacity-60" />}
+                  {step.label}
+                </span>
+              ))}
+            </div>
+          ) : <div />}
 
-              <div className="flex flex-col gap-4 p-6">
-                <div className="grid gap-4 sm:grid-cols-2">
+          <div role="group" aria-label={language === 'vi' ? 'Bố cục trình soạn câu hỏi' : 'Question editor layout'} className="hidden items-center gap-1 rounded-xl border border-border/80 bg-muted/50 p-1 lg:flex">
+            {([
+              { id: 'split', icon: Columns2, label: language === 'vi' ? 'Chia đôi' : 'Split' },
+              { id: 'write', icon: PanelLeft, label: language === 'vi' ? 'Tập trung viết' : 'Focus write' },
+              { id: 'read', icon: Eye, label: language === 'vi' ? 'Xem trước lớn' : 'Large preview' },
+            ] as const).map(opt => {
+              const Icon = opt.icon
+              const active = studioLayout === opt.id
+              return <Button key={opt.id} type="button" size="sm" variant={active ? 'default' : 'ghost'} aria-pressed={active} className={`h-8 rounded-lg px-2.5 text-xs ${touch}`} onClick={() => setStudioLayout(opt.id)}>
+                <Icon aria-hidden className="size-3.5" />{opt.label}
+              </Button>
+            })}
+          </div>
+        </div>
+
+        <div className={`grid w-full items-start gap-6 ${studioLayout === 'split' ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
+          {studioLayout !== 'read' && <fieldset disabled={busy} className="m-0 flex w-full min-w-0 flex-col gap-6 border-0 p-0">
+            <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+              <div className="flex items-center gap-2.5 border-b border-border bg-muted/25 px-5 py-4 sm:px-6">
+                <span className="flex size-8 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text">
+                  <HelpCircle aria-hidden className="size-4" />
+                </span>
+                <div className="flex flex-col">
+                  <h2 className="text-base font-bold text-foreground">{t('editorPane')}</h2>
+                  <span className="text-xs text-muted-foreground">{language === 'vi' ? 'Hỗ trợ Markdown cho mã nguồn, in đậm và danh sách' : 'Supports Markdown for code blocks, emphasis and lists'}</span>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-5 p-5 sm:p-6">
+                <div className="grid gap-4 rounded-xl border border-border/80 bg-muted/20 p-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="iq-form-topic" className={fieldLabel}>{t('topic')} *</Label>
                     <NativeSelect
                       id="iq-form-topic"
-                      className={`h-9 rounded-lg bg-background ${touch}`}
+                      className={`h-10 rounded-xl bg-background ${touch}`}
                       disabled={readOnly}
                       value={form.topicId}
                       aria-invalid={Boolean(problems.topicId)}
@@ -339,7 +391,7 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
                     <Label htmlFor="iq-form-level" className={fieldLabel}>{t('level')} *</Label>
                     <NativeSelect
                       id="iq-form-level"
-                      className={`h-9 rounded-lg bg-background ${touch}`}
+                      className={`h-10 rounded-xl bg-background ${touch}`}
                       disabled={readOnly}
                       value={form.level}
                       aria-invalid={Boolean(problems.level)}
@@ -352,16 +404,21 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label htmlFor="iq-form-question" className={fieldLabel}>{t('questionField')} *</Label>
-                    <span className="text-xs tabular-nums text-muted-foreground">{form.question.trim().length}/1.000</span>
+                    <span className="inline-flex items-center gap-1.5 text-xs tabular-nums">
+                      <span className={qLen >= 10 && qLen <= 1000 ? 'font-medium text-tone-green-fg' : 'text-muted-foreground'}>{qLen >= 10 && qLen <= 1000 ? '✓' : '10+'}</span>
+                      <span className="text-muted-foreground">{qLen}/1.000</span>
+                    </span>
                   </div>
+                  {!readOnly && <MarkdownToolbar language={language} textareaRef={questionRef} value={form.question} onChange={next => setForm({ ...form, question: next })} disabled={busy} />}
                   <Textarea
                     id="iq-form-question"
+                    ref={questionRef}
                     rows={4}
                     disabled={readOnly}
-                    className="rounded-xl bg-background"
+                    className="rounded-xl bg-background text-sm leading-relaxed"
                     placeholder={t('questionPlaceholder')}
                     value={form.question}
                     aria-invalid={Boolean(problems.question)}
@@ -371,16 +428,21 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
                   <Problem id="iq-form-question-error" text={problems.question && t(problems.question)} />
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label htmlFor="iq-form-answer" className={fieldLabel}>{t('sampleAnswerField')} *</Label>
-                    <span className="text-xs tabular-nums text-muted-foreground">{form.sampleAnswer.trim().length}/5.000</span>
+                    <span className="inline-flex items-center gap-1.5 text-xs tabular-nums">
+                      <span className={aLen >= 20 && aLen <= 5000 ? 'font-medium text-tone-green-fg' : 'text-muted-foreground'}>{aLen >= 20 && aLen <= 5000 ? '✓' : '20+'}</span>
+                      <span className="text-muted-foreground">{aLen}/5.000</span>
+                    </span>
                   </div>
+                  {!readOnly && <MarkdownToolbar language={language} textareaRef={answerRef} value={form.sampleAnswer} onChange={next => setForm({ ...form, sampleAnswer: next })} disabled={busy} />}
                   <Textarea
                     id="iq-form-answer"
+                    ref={answerRef}
                     rows={8}
                     disabled={readOnly}
-                    className="rounded-xl bg-background"
+                    className="rounded-xl bg-background text-sm leading-relaxed"
                     placeholder={t('sampleAnswerPlaceholder')}
                     value={form.sampleAnswer}
                     aria-invalid={Boolean(problems.sampleAnswer)}
@@ -399,7 +461,7 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
                     id="iq-form-hint"
                     rows={3}
                     disabled={readOnly}
-                    className="rounded-xl bg-background"
+                    className="rounded-xl bg-background text-sm leading-relaxed"
                     placeholder={t('hintPlaceholder')}
                     value={form.hint}
                     aria-invalid={Boolean(problems.hint)}
@@ -410,39 +472,45 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
                 </div>
               </div>
             </Card>
-          </fieldset>
+          </fieldset>}
 
-          <section aria-label={t('previewPane')} className="flex min-w-0 flex-col gap-6">
+          {studioLayout !== 'write' && <section aria-label={t('previewPane')} className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24">
             <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
-              <div className="flex items-center gap-2 border-b border-border bg-muted/25 px-6 py-4">
-                <Eye aria-hidden className="size-4 text-accent-text" />
-                <h2 className="text-base font-bold text-foreground">{t('previewPane')}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/25 px-5 py-4 sm:px-6">
+                <div className="flex items-center gap-2">
+                  <Eye aria-hidden className="size-4 text-accent-text" />
+                  <h2 className="text-base font-bold text-foreground">{t('previewPane')}</h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {topicName && <Badge tone="slate">{topicName}</Badge>}
+                  <Badge tone={interviewLevelTone(form.level)}>{interviewLevelLabel[form.level][language]}</Badge>
+                </div>
               </div>
 
-              <div className="p-6">
+              <div className="p-5 sm:p-6">
                 {!hasPreview ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">{t('previewEmpty')}</p>
+                  <p className="py-10 text-center text-sm text-muted-foreground">{t('previewEmpty')}</p>
                 ) : (
                   <div className="flex flex-col gap-5">
                     <div className="flex flex-col gap-2">
-                      <span className={fieldLabel}>{t('questionField')}</span>
-                      <div className="rounded-xl border border-border bg-background/60 p-4">
+                      <span className={`${fieldLabel} inline-flex items-center gap-1.5`}><HelpCircle aria-hidden className="size-3.5 text-accent-text" />{t('questionField')}</span>
+                      <div className="rounded-xl border border-border border-l-4 border-l-primary bg-background/60 p-4 text-base leading-relaxed">
                         <MarkdownContent content={form.question || '—'} language={language} />
                       </div>
                     </div>
 
                     {form.hint.trim() && (
                       <div className="flex flex-col gap-2">
-                        <span className={fieldLabel}>{t('hintField')}</span>
-                        <div className="rounded-xl border border-tone-amber-border/70 bg-tone-amber-bg/35 p-4">
+                        <span className={`${fieldLabel} inline-flex items-center gap-1.5 text-tone-amber-fg`}><Lightbulb aria-hidden className="size-3.5" />{t('hintField')}</span>
+                        <div className="rounded-xl border border-tone-amber-border/70 border-l-4 border-l-tone-amber-fg bg-tone-amber-bg/30 p-4 text-sm leading-relaxed">
                           <MarkdownContent content={form.hint} language={language} />
                         </div>
                       </div>
                     )}
 
                     <div className="flex flex-col gap-2">
-                      <span className={fieldLabel}>{t('sampleAnswerField')}</span>
-                      <div className="rounded-xl border border-border bg-background/60 p-4">
+                      <span className={`${fieldLabel} inline-flex items-center gap-1.5 text-tone-green-fg`}><BookOpenCheck aria-hidden className="size-3.5" />{t('sampleAnswerField')}</span>
+                      <div className="rounded-xl border border-tone-green-border/60 border-l-4 border-l-tone-green-fg bg-background/60 p-4 text-sm leading-relaxed">
                         <MarkdownContent content={form.sampleAnswer || '—'} language={language} />
                       </div>
                     </div>
@@ -450,7 +518,7 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
                 )}
               </div>
             </Card>
-          </section>
+          </section>}
         </div>
       </div>
 

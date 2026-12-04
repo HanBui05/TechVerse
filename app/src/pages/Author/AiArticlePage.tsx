@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Info, Loader2, RefreshCw, Sparkles, Square } from 'lucide-react'
+import { ArrowLeft, Check, CheckCircle2, ChevronDown, ChevronUp, Info, Loader2, RefreshCw, Sparkles, Square } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -264,52 +264,80 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
   </div>
   const stepDone1 = Boolean(outline)
   const stepDone2 = Boolean(completed && verified)
+  const ideaOk = fits(form.idea, 20, 4000)
+  const audienceOk = fits(form.targetAudience, 3, 200)
+  const streamPct = run.kind === 'streaming' && run.total > 0 ? Math.max(8, Math.round((sectionsDone / run.total) * 100)) : 0
 
   const ideaCard = <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
     {outline
       ? <button type="button" aria-expanded={formOpen} aria-controls={`${uid}-form`} onClick={() => setFormOpen(open => !open)} className={`flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 border-0 bg-muted/20 px-6 py-4 text-left text-foreground transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring ${touch}`}>
-        <span className="flex min-w-0 flex-col gap-0.5"><span className="font-bold">{t('step1')}</span>{!formOpen && <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{[form.title.trim(), topicName, `${form.tagIds.length} ${t('tags').toLowerCase()}`, t(form.length)].filter(Boolean).join(' · ')}</span>}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-tone-green-border bg-tone-green-bg text-tone-green-fg"><Check aria-hidden className="size-3.5" /></span>
+          <span className="flex min-w-0 flex-col gap-0.5"><span className="font-bold">{t('step1')}</span>{!formOpen && <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{[form.title.trim(), topicName, `${form.tagIds.length} ${t('tags').toLowerCase()}`, t(form.length)].filter(Boolean).join(' · ')}</span>}</span>
+        </span>
         <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{formOpen ? t('collapse') : t('expand')}{formOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}</span>
       </button>
       : <h2 className="border-b border-border bg-muted/20 px-6 py-4 text-base font-bold text-foreground">{t('step1')}</h2>}
-    {formOpen && <div id={`${uid}-form`} className={`grid gap-4 p-6 md:grid-cols-2 ${outline ? 'border-t border-border' : ''}`}>
+    {formOpen && <div id={`${uid}-form`} className={`grid gap-5 p-5 sm:p-6 md:grid-cols-2 ${outline ? 'border-t border-border' : ''}`}>
       <p className="text-sm text-muted-foreground md:col-span-2">{t('formHelp')}</p>
       <div className="flex flex-col gap-1.5 md:col-span-2">
-        <Label htmlFor={`${uid}-title`} className={label}>{t('titleField')}</Label>
-        <Input id={`${uid}-title`} value={form.title} maxLength={255} readOnly={lockedInputs} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => setField('title', e.target.value)}
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={`${uid}-title`} className={label}>{t('titleField')}</Label>
+          <span className="text-xs text-muted-foreground">{language === 'vi' ? 'Tùy chọn · 5–255 ký tự nếu nhập' : 'Optional · 5–255 chars if entered'}</span>
+        </div>
+        <Input id={`${uid}-title`} value={form.title} maxLength={255} readOnly={lockedInputs}
+          placeholder={language === 'vi' ? 'Để trống nếu muốn AI tự đề xuất tiêu đề...' : 'Leave blank to let AI suggest a title...'}
+          className={`h-10 rounded-xl bg-background ${touch}`} onChange={e => setField('title', e.target.value)}
           aria-invalid={form.title.trim() && !fits(form.title, 5, 255) ? true : undefined} aria-describedby={form.title.trim() && !fits(form.title, 5, 255) ? `${uid}-title-error` : undefined} />
         {form.title.trim() && !fits(form.title, 5, 255) && <p id={`${uid}-title-error`} className="text-xs text-danger">{t('titleLength')}</p>}
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${uid}-topic`} className={label}>{t('topic')} *</Label>
-        {options ? <NativeSelect id={`${uid}-topic`} value={form.topicId} disabled={lockedInputs} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => setField('topicId', e.target.value)}>
+        {options ? <NativeSelect id={`${uid}-topic`} value={form.topicId} disabled={lockedInputs} className={`h-10 rounded-xl bg-background ${touch}`} onChange={e => setField('topicId', e.target.value)}>
           <NativeSelectOption value="">{t('chooseTopic')}</NativeSelectOption>
           {options.topics.map(o => <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>)}
-        </NativeSelect> : <Skeleton aria-busy="true" className="h-9 w-full rounded-lg" />}
+        </NativeSelect> : <Skeleton aria-busy="true" className="h-10 w-full rounded-xl" />}
       </div>
-      {options ? <TagPicker language={language} options={options.tags} selected={form.tagIds} disabled={lockedInputs} onChange={ids => setField('tagIds', ids)} /> : <Skeleton aria-busy="true" className="h-24 w-full rounded-xl" />}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={`${uid}-audience`} className={label}>{t('audience')} *</Label>
+          <span className={`inline-flex items-center gap-1 text-xs ${audienceOk ? 'font-medium text-tone-green-fg' : 'text-muted-foreground'}`}>
+            {audienceOk && <CheckCircle2 aria-hidden className="size-3" />}
+            {language === 'vi' ? 'Tối thiểu 3 ký tự' : 'Min 3 chars'}
+          </span>
+        </div>
+        <Input id={`${uid}-audience`} value={form.targetAudience} maxLength={200} readOnly={lockedInputs} placeholder={t('audiencePlaceholder')} className={`h-10 rounded-xl bg-background ${touch}`} onChange={e => setField('targetAudience', e.target.value)} />
+      </div>
+      <div className="md:col-span-2">
+        {options ? <div className="rounded-xl border border-border/70 bg-muted/15 p-3.5 sm:p-4"><TagPicker language={language} options={options.tags} selected={form.tagIds} disabled={lockedInputs} onChange={ids => setField('tagIds', ids)} /></div> : <Skeleton aria-busy="true" className="h-24 w-full rounded-xl" />}
+      </div>
       {optionsError && <div role="alert" className={`${alertBox} border-tone-rose-border bg-tone-rose-bg text-danger md:col-span-2`}>
         <span>{t('optionsError')} {optionsError}</span>
         <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} onClick={loadOptions}><RefreshCw />{t('retry')}</Button>
       </div>}
       <div className="flex flex-col gap-1.5 md:col-span-2">
-        <div className="flex justify-between gap-2"><Label htmlFor={`${uid}-idea`} className={label}>{t('idea')} *</Label><span className="text-xs tabular-nums text-muted-foreground">{form.idea.length}/4000</span></div>
-        <Textarea id={`${uid}-idea`} rows={5} maxLength={4000} readOnly={lockedInputs} className="rounded-xl bg-background" placeholder={t('ideaPlaceholder')} value={form.idea} onChange={e => setField('idea', e.target.value)} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label htmlFor={`${uid}-idea`} className={label}>{t('idea')} *</Label>
+          <span className="inline-flex items-center gap-2 text-xs tabular-nums">
+            <span className={`inline-flex items-center gap-1 ${ideaOk ? 'font-medium text-tone-green-fg' : 'text-muted-foreground'}`}>
+              {ideaOk && <CheckCircle2 aria-hidden className="size-3" />}
+              {language === 'vi' ? 'Tối thiểu 20 ký tự' : 'Min 20 chars'}
+            </span>
+            <span className="text-muted-foreground">· {form.idea.length}/4000</span>
+          </span>
+        </div>
+        <Textarea id={`${uid}-idea`} rows={5} maxLength={4000} readOnly={lockedInputs} className="rounded-xl bg-background text-sm leading-relaxed" placeholder={t('ideaPlaceholder')} value={form.idea} onChange={e => setField('idea', e.target.value)} />
       </div>
-      <div role="radiogroup" aria-labelledby={`${uid}-length`} className="flex flex-col gap-1.5">
+      <div role="radiogroup" aria-labelledby={`${uid}-length`} className="flex flex-col gap-1.5 md:col-span-2">
         <span id={`${uid}-length`} className={label}>{t('length')} *</span>
         <div className="flex w-fit flex-wrap gap-1 rounded-xl border border-border/70 bg-muted/60 p-1">
-          {LENGTHS.map(length => <Button key={length} type="button" role="radio" aria-checked={form.length === length} variant={form.length === length ? 'default' : 'ghost'} size="sm" disabled={lockedInputs} className={`h-8 rounded-lg ${touch}`} onClick={() => setField('length', length)}>{t(length)}</Button>)}
+          {LENGTHS.map(length => <Button key={length} type="button" role="radio" aria-checked={form.length === length} variant={form.length === length ? 'default' : 'ghost'} size="sm" disabled={lockedInputs} className={`h-8 rounded-lg px-4 ${touch}`} onClick={() => setField('length', length)}>{t(length)}</Button>)}
         </div>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${uid}-audience`} className={label}>{t('audience')} *</Label>
-        <Input id={`${uid}-audience`} value={form.targetAudience} maxLength={200} readOnly={lockedInputs} placeholder={t('audiencePlaceholder')} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => setField('targetAudience', e.target.value)} />
       </div>
       {!outline && <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border/70 pt-4 md:col-span-2">
         {quotaLine('quotaOutline', quota.outline)}
         <Button className={`rounded-full max-md:w-full ${touch}`} disabled={!formValid || busy || outlineQuotaExhausted} onClick={() => void generateOutline()}>
-          {busy && <Loader2 className="animate-spin" />}{busy ? t('generating') : t('generateOutline')}
+          {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}{busy ? t('generating') : t('generateOutline')}
         </Button>
       </div>}
     </div>}
@@ -317,7 +345,7 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
 
   const outlineCard = outline && <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
     <h2 className="border-b border-border bg-muted/20 px-6 py-4 text-base font-bold text-foreground">{t('step2')}</h2>
-    <div className="flex flex-col gap-4 p-6">
+    <div className="flex flex-col gap-4 p-5 sm:p-6">
       <AiOutlineEditor value={outline} tags={options?.tags ?? []} onChange={next => { setOutline(next); if (completed) { setCompleted(null); setVerified(false) } }} showErrors={showErrors} disabled={lockedInputs} language={language} />
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <Button variant="outline" className={`rounded-full ${touch}`} disabled={lockedInputs || !formValid || outlineQuotaExhausted} onClick={() => setConfirm('other')}>{busy && !streaming ? <Loader2 className="animate-spin" /> : <RefreshCw />}{t('otherOutline')}</Button>
@@ -328,8 +356,13 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
 
   const resultCard = run.kind === 'streaming'
     ? <Card className="gap-3 rounded-2xl border-primary/40 bg-card px-6 py-5 shadow-2xs">
-      <h2 className="flex items-center gap-2 text-base font-bold text-foreground"><Sparkles aria-hidden className="size-4 text-accent-text motion-safe:animate-pulse" />{t('streaming')}</h2>
-      <p role="status" className="inline-flex items-center gap-2 text-sm font-medium text-foreground"><Loader2 aria-hidden className="size-4 animate-spin text-accent-text" />{run.timeoutSeconds ? t('progress', { done: sectionsDone, total: run.total, seconds: run.timeoutSeconds }) : t('connecting')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-base font-bold text-foreground"><Sparkles aria-hidden className="size-4 text-accent-text motion-safe:animate-pulse" />{t('streaming')}</h2>
+        <p role="status" className="inline-flex items-center gap-2 text-xs font-semibold text-accent-text"><Loader2 aria-hidden className="size-3.5 animate-spin" />{run.timeoutSeconds ? t('progress', { done: sectionsDone, total: run.total, seconds: run.timeoutSeconds }) : t('connecting')}</p>
+      </div>
+      <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${streamPct}%` }} />
+      </div>
       <p className="inline-flex items-start gap-2 text-xs text-muted-foreground"><Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />{t('streamNote')}</p>
       {preview(run.text, t('preview'))}
     </Card>
@@ -373,7 +406,7 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
 
   return <main ref={root} className="tw-page flex w-full flex-col">
     <header className="tv-hero-wash w-full border-b border-border">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3.5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3.5 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-2">
           <Link to="/author/blogs" className={`inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-3.5" />{t('back')}</Link>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-accent-text"><Sparkles aria-hidden className="size-3.5" />{t('kicker')}</span>
@@ -384,22 +417,25 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
         </div>
         <div aria-hidden className="flex flex-wrap items-center gap-2 pt-1 text-xs">
           {[
-            { num: '1', label: language === 'vi' ? 'Ý tưởng' : 'Idea', done: stepDone1, active: !stepDone1 },
-            { num: '2', label: language === 'vi' ? 'Dàn ý' : 'Outline', done: stepDone2, active: stepDone1 && !stepDone2 },
-            { num: '3', label: language === 'vi' ? 'Bản nháp' : 'Draft', done: false, active: stepDone2 || streaming },
-          ].map(step => (
-            <span key={step.num} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold ${step.done ? 'border-tone-green-border bg-tone-green-bg text-tone-green-fg' : step.active ? 'border-primary-soft-border bg-primary-soft text-accent-text' : 'border-border bg-card/70 text-muted-foreground'}`}>
-              <span className="tabular-nums">{step.num}.</span>{step.label}
+            { num: '1', label: language === 'vi' ? 'Nhập ý tưởng' : 'Idea', done: stepDone1, active: !stepDone1 },
+            { num: '2', label: language === 'vi' ? 'Chỉnh dàn ý' : 'Outline', done: stepDone2, active: stepDone1 && !stepDone2 },
+            { num: '3', label: language === 'vi' ? 'Nhận bản nháp' : 'Draft', done: false, active: stepDone2 || streaming },
+          ].map((step, idx) => (
+            <span key={step.num} className="inline-flex items-center gap-2">
+              {idx > 0 && <span className={`hidden h-px w-6 sm:inline-block ${step.done || step.active ? 'bg-primary/50' : 'bg-border'}`} />}
+              <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold ${step.done ? 'border-tone-green-border bg-tone-green-bg text-tone-green-fg' : step.active ? 'border-primary-soft-border bg-primary-soft text-accent-text' : 'border-border bg-card/70 text-muted-foreground'}`}>
+                {step.done ? <Check className="size-3.5" /> : <span className="tabular-nums">{step.num}.</span>}{step.label}
+              </span>
             </span>
           ))}
         </div>
       </div>
     </header>
 
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pt-6 sm:px-6 md:pb-10 lg:px-8">
-      {notice && <div role="status" className={`${alertBox} border-tone-blue-border bg-tone-blue-bg text-tone-blue-fg`}>
-        <span className="inline-flex items-start gap-2"><Info aria-hidden className="mt-0.5 size-4 shrink-0" />{t(notice)}</span>
-        <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={streaming} onClick={() => setConfirm('reset')}>{t('reset')}</Button>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pt-6 sm:px-6 md:pb-10 lg:px-8">
+      {notice && <div role="status" className={`${alertBox} border-primary-soft-border bg-primary-soft/60 text-accent-text`}>
+        <span className="inline-flex items-start gap-2"><Info aria-hidden className="mt-0.5 size-4 shrink-0" /><span className="text-foreground/90">{t(notice)}</span></span>
+        <Button size="sm" variant="outline" className={`rounded-lg bg-card ${touch}`} disabled={streaming} onClick={() => setConfirm('reset')}>{t('reset')}</Button>
       </div>}
       {error && <div role="alert" className={`${alertBox} border-tone-rose-border bg-tone-rose-bg text-danger`}>
         <span>{error.text}</span>

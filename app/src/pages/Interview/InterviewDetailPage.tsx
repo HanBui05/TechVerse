@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, CheckCircle2, ChevronRight, CircleAlert, Eye, EyeOff, Lightbulb, Lock, RefreshCw, Sparkles } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, CheckCircle2, ChevronRight, CircleAlert, Eraser, Eye, EyeOff, Lightbulb, Lock, RefreshCw, Sparkles } from 'lucide-react'
 import { cn } from 'cn'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -102,7 +102,7 @@ export function InterviewDetailPage({ language = 'vi', authenticated = false }: 
   return (
     <main className="tw-page flex min-w-0 flex-1 flex-col pb-20">
       <section className="tv-hero-wash w-full border-b border-border">
-        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-6 lg:px-8">
           <nav aria-label={t('back')} className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
             <Link
               to="/interview"
@@ -122,7 +122,7 @@ export function InterviewDetailPage({ language = 'vi', authenticated = false }: 
 
           <Link
             to={`/interview/topics/${item.topic.id}?q=${item.id}`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-text transition-colors hover:underline"
+            className="inline-flex items-center gap-1.5 rounded-full border border-primary-soft-border bg-card/90 px-3.5 py-1.5 text-xs font-semibold text-accent-text transition-colors hover:bg-primary-soft"
           >
             {language === 'vi' ? 'Mở không gian học chủ đề này' : 'Open topic workspace'}
             <ArrowRight aria-hidden className="size-3.5" />
@@ -130,7 +130,7 @@ export function InterviewDetailPage({ language = 'vi', authenticated = false }: 
         </div>
       </section>
 
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
         <InterviewQuestionBody
           key={item.id}
           item={item}
@@ -498,6 +498,12 @@ export function InterviewQuestionBody({
                   setUserAnswer(e.target.value)
                   if (answerValidationError) setAnswerValidationError('')
                 }}
+                onKeyDown={e => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !feedbackBusy && !quotaOut) {
+                    e.preventDefault()
+                    void submitFeedback()
+                  }
+                }}
               />
               {answerValidationError && (
                 <p role="alert" className="text-xs text-danger">{answerValidationError}</p>
@@ -505,7 +511,7 @@ export function InterviewQuestionBody({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+              <div className="flex flex-wrap items-center gap-2">
                 {quota !== null && (
                   <p className={cn(
                     'inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium',
@@ -514,17 +520,34 @@ export function InterviewQuestionBody({
                     {quotaOut ? t('quotaOut') : t('quotaLeft', { remaining: quota.remaining, limit: quota.limit ?? '—' })}
                   </p>
                 )}
+                <span className="hidden text-xs text-muted-foreground sm:inline">
+                  {language === 'vi' ? 'Ctrl + Enter để gửi nhanh' : 'Ctrl + Enter to submit'}
+                </span>
               </div>
 
-              <Button
-                type="button"
-                className={cn('rounded-full px-6', touch)}
-                disabled={feedbackBusy || quotaOut}
-                onClick={() => void submitFeedback()}
-              >
-                <Sparkles aria-hidden className={feedbackBusy ? 'motion-safe:animate-pulse' : undefined} />
-                {feedbackBusy ? t('reviewing') : t('getFeedback')}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {userAnswer.trim().length > 0 && !feedbackBusy && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className={cn('rounded-full text-muted-foreground hover:text-foreground', touch)}
+                    onClick={() => { setUserAnswer(''); setAnswerValidationError('') }}
+                  >
+                    <Eraser aria-hidden className="size-3.5" />
+                    {language === 'vi' ? 'Xóa nháp' : 'Clear'}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  className={cn('rounded-full px-6', touch)}
+                  disabled={feedbackBusy || quotaOut}
+                  onClick={() => void submitFeedback()}
+                >
+                  <Sparkles aria-hidden className={feedbackBusy ? 'motion-safe:animate-pulse' : undefined} />
+                  {feedbackBusy ? t('reviewing') : t('getFeedback')}
+                </Button>
+              </div>
             </div>
 
             {feedbackError && (

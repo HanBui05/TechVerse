@@ -493,7 +493,7 @@ export function AuthorInterviewQuestionsPage({ language = 'vi' }: { language?: L
                           <Badge tone={interviewLevelTone(item.level)}>{interviewLevelLabel[item.level][language]}</Badge>
                           <Badge tone="slate">{item.topic.name}</Badge>
                           <span className="tabular-nums">{t('updated', { date: formatDate(item.updatedAt, language) })}</span>
-                          {item.aiAssisted && <Badge tone="blue"><Sparkles aria-hidden />{t('aiUsed')}</Badge>}
+                          {item.aiAssisted && <span className="inline-flex items-center gap-1 rounded-full border border-primary-soft-border bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text"><Sparkles aria-hidden className="size-3" />{t('aiUsed')}</span>}
                           {highlighted && <Badge tone="amber">{t('newDraftBadge')}</Badge>}
                         </span>
                         {item.moderationNote && (item.status === 'CHANGES_REQUESTED' || item.status === 'HIDDEN' || item.status === 'REMOVED') && (

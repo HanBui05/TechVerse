@@ -111,6 +111,9 @@ export function CourseAiSheet({ language, open, courseId, lessonKey, title, summ
   const draftOut = quota.draft?.remaining === 0
   const preview = (text: string, name: string) => <div role="region" aria-label={name} tabIndex={0} className="max-h-72 overflow-y-auto overscroll-contain rounded-xl border border-border bg-muted/35 p-4 outline-none [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring"><pre className="m-0 font-sans text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</pre></div>
   const done = run.kind === 'streaming' ? Math.min((run.text.match(/^## /gm) ?? []).length, run.total) : 0
+  const streamPct = run.kind === 'streaming' && run.total > 0 ? Math.max(8, Math.round((done / run.total) * 100)) : 0
+  const ideaOk = fits(form.idea, 20, 4000)
+  const audienceOk = fits(form.targetAudience, 3, 200)
   const locked = busy || streaming
 
   return <Dialog open={open} onOpenChange={next => { if (!next) close() }}>
@@ -126,25 +129,52 @@ export function CourseAiSheet({ language, open, courseId, lessonKey, title, summ
       </DialogHeader>
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-6 py-5 [scrollbar-width:thin]">
         {error && <div role="alert" className="rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">{error}</div>}
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-background/50 p-4 sm:p-5" aria-label={t('step1')}>
+        <section className="flex flex-col gap-3.5 rounded-xl border border-border bg-background/50 p-4 sm:p-5" aria-label={t('step1')}>
           <h3 className="text-sm font-bold text-foreground">{t('step1')}</h3>
-          <div className="flex flex-col gap-1.5"><Label htmlFor="ai-lesson-title" className={label}>{t('titleField')}</Label><Input id="ai-lesson-title" value={form.title} maxLength={255} readOnly={locked} className={`h-9 rounded-lg bg-card ${touch}`} onChange={e => setField('title', e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="ai-lesson-title" className={label}>{t('titleField')}</Label><Input id="ai-lesson-title" value={form.title} maxLength={255} readOnly={locked} placeholder={language === 'vi' ? 'Để trống nếu muốn AI tự gợi ý...' : 'Leave blank to let AI suggest...'} className={`h-10 rounded-xl bg-card ${touch}`} onChange={e => setField('title', e.target.value)} /></div>
           <div className="flex flex-col gap-1.5">
-            <div className="flex justify-between gap-2"><Label htmlFor="ai-lesson-idea" className={label}>{t('idea')} *</Label><span className="text-xs tabular-nums text-muted-foreground">{form.idea.length}/4000</span></div>
-            <Textarea id="ai-lesson-idea" rows={4} maxLength={4000} readOnly={locked} className="rounded-xl bg-card" placeholder={t('ideaPlaceholder')} value={form.idea} onChange={e => setField('idea', e.target.value)} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="ai-lesson-idea" className={label}>{t('idea')} *</Label>
+              <span className="inline-flex items-center gap-2 text-xs tabular-nums">
+                <span className={`inline-flex items-center gap-1 ${ideaOk ? 'font-medium text-tone-green-fg' : 'text-muted-foreground'}`}>
+                  {ideaOk && <CheckCircle2 aria-hidden className="size-3" />}
+                  {language === 'vi' ? 'Tối thiểu 20 ký tự' : 'Min 20 chars'}
+                </span>
+                <span className="text-muted-foreground">· {form.idea.length}/4000</span>
+              </span>
+            </div>
+            <Textarea id="ai-lesson-idea" rows={4} maxLength={4000} readOnly={locked} className="rounded-xl bg-card text-sm" placeholder={t('ideaPlaceholder')} value={form.idea} onChange={e => setField('idea', e.target.value)} />
           </div>
-          <div role="radiogroup" aria-label={t('length')} className="flex w-fit flex-wrap gap-1 rounded-xl border border-border/70 bg-muted/60 p-1">
-            {LENGTHS.map(length => <Button key={length} type="button" role="radio" aria-checked={form.length === length} variant={form.length === length ? 'default' : 'ghost'} size="sm" disabled={locked} className={`h-8 rounded-lg ${touch}`} onClick={() => setField('length', length)}>{t(length)}</Button>)}
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="ai-lesson-audience" className={label}>{t('audience')} *</Label>
+                <span className={`inline-flex items-center gap-1 text-xs ${audienceOk ? 'font-medium text-tone-green-fg' : 'text-muted-foreground'}`}>
+                  {audienceOk && <CheckCircle2 aria-hidden className="size-3" />}
+                  {language === 'vi' ? 'Tối thiểu 3 ký tự' : 'Min 3 chars'}
+                </span>
+              </div>
+              <Input id="ai-lesson-audience" value={form.targetAudience} maxLength={200} readOnly={locked} placeholder={t('audiencePlaceholder')} className={`h-10 rounded-xl bg-card ${touch}`} onChange={e => setField('targetAudience', e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className={label}>{t('length')} *</span>
+              <div role="radiogroup" aria-label={t('length')} className="flex w-fit flex-wrap gap-1 rounded-xl border border-border/70 bg-muted/60 p-1">
+                {LENGTHS.map(length => <Button key={length} type="button" role="radio" aria-checked={form.length === length} variant={form.length === length ? 'default' : 'ghost'} size="sm" disabled={locked} className={`h-8 rounded-lg ${touch}`} onClick={() => setField('length', length)}>{t(length)}</Button>)}
+              </div>
+            </div>
           </div>
-          <div className="flex flex-col gap-1.5"><Label htmlFor="ai-lesson-audience" className={label}>{t('audience')} *</Label><Input id="ai-lesson-audience" value={form.targetAudience} maxLength={200} readOnly={locked} placeholder={t('audiencePlaceholder')} className={`h-9 rounded-lg bg-card ${touch}`} onChange={e => setField('targetAudience', e.target.value)} /></div>
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border/70 pt-3">{quotaLine('quotaOutline', quota.outline)}
-            <Button className={`rounded-full ${touch}`} disabled={!formValid || locked || quota.outline?.remaining === 0} onClick={() => void generateOutline()}>{busy && <Loader2 className="animate-spin" />}{busy ? t('generating') : outline ? t('otherOutline') : t('generateOutline')}</Button></div>
+            <Button className={`rounded-full ${touch}`} disabled={!formValid || locked || quota.outline?.remaining === 0} onClick={() => void generateOutline()}>{busy ? <Loader2 className="animate-spin" /> : <Sparkles />}{busy ? t('generating') : outline ? t('otherOutline') : t('generateOutline')}</Button></div>
         </section>
         {outline && <section className="flex flex-col gap-3 rounded-xl border border-border bg-background/50 p-4 sm:p-5" aria-label={t('step2')}>
           <h3 className="text-sm font-bold text-foreground">{t('step2')}</h3>
           <AiOutlineEditor value={outline} tags={[]} onChange={next => { setOutline(next); setCompleted(null) }} showErrors={showErrors} disabled={locked} language={language} />
         </section>}
-        {streaming && <section className="flex flex-col gap-2 rounded-xl border border-primary/40 bg-card p-4"><p role="status" className="inline-flex items-center gap-2 text-sm font-medium text-foreground"><Loader2 aria-hidden className="size-4 animate-spin text-accent-text" />{t('progress', { done, total: run.total, seconds: 120 })}</p>{preview(run.text, t('preview'))}</section>}
+        {streaming && <section className="flex flex-col gap-2.5 rounded-xl border border-primary/40 bg-card p-4">
+          <p role="status" className="inline-flex items-center gap-2 text-sm font-medium text-foreground"><Loader2 aria-hidden className="size-4 animate-spin text-accent-text" />{t('progress', { done, total: run.total, seconds: 120 })}</p>
+          <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${streamPct}%` }} /></div>
+          {preview(run.text, t('preview'))}
+        </section>}
         {(run.kind === 'stopped' || run.kind === 'failed') && <section className="flex flex-col gap-2">
           <p role={run.kind === 'failed' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${run.kind === 'failed' ? 'border-tone-rose-border bg-tone-rose-bg text-danger' : 'border-tone-slate-border bg-tone-slate-bg text-tone-slate-fg'}`}>{run.kind === 'failed' ? aiErrorText(run.error, language) : t('stopped')}</p>
           {run.text && <details className="text-sm"><summary className={`cursor-pointer text-muted-foreground ${touch}`}>{t('partial')}</summary>{preview(run.text, t('partial'))}</details>}

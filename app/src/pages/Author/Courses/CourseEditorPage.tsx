@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { MutableRefObject, ReactNode } from 'react'
 import { Link, UNSAFE_DataRouterContext, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ExternalLink, GraduationCap, Info, ListTree, RefreshCw, Send, Users } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronRight, CircleAlert, ExternalLink, FileText, GraduationCap, Info, Layers, ListTree, Play, Plus, RefreshCw, Send, Users } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -47,7 +48,7 @@ function LeaveGuard({ guard, onFailed }: { guard: MutableRefObject<Guard | null>
 }
 
 /** Chapter panel: only a title (the API has no chapter description) plus the lessons it holds. `existing` null = a new chapter. */
-function ChapterPanel({ language, existing, readOnly, busy, guard, onSave, onPick }: { language: Language; existing: AuthorCourse['chapters'][number] | null; readOnly: boolean; busy: boolean; guard: MutableRefObject<Guard | null>; onSave: (title: string) => Promise<boolean>; onPick: (id: string) => void }) {
+function ChapterPanel({ language, existing, chapterNumber, readOnly, busy, guard, onSave, onPick, onAddLesson }: { language: Language; existing: AuthorCourse['chapters'][number] | null; chapterNumber: number | null; readOnly: boolean; busy: boolean; guard: MutableRefObject<Guard | null>; onSave: (title: string) => Promise<boolean>; onPick: (id: string) => void; onAddLesson?: () => void }) {
   const t = courseText(language)
   const [title, setTitle] = useState(existing?.title ?? '')
   const [problem, setProblem] = useState('')
@@ -55,17 +56,55 @@ function ChapterPanel({ language, existing, readOnly, busy, guard, onSave, onPic
   const save = async () => { if (!title.trim()) { setProblem(t('chapterRequired')); return false } setProblem(''); return existing && !dirty ? true : onSave(title.trim()) }
   useEffect(() => { guard.current = { dirty: dirty && !readOnly && (existing !== null || title.trim() !== ''), save } })
   return <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
-    <form className="flex flex-col gap-2 p-6" onSubmit={e => { e.preventDefault(); void save() }}>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/25 px-5 py-4 sm:px-6">
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-8 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text">
+          <Layers aria-hidden className="size-4" />
+        </span>
+        <div className="flex flex-col">
+          <h2 className="text-base font-bold text-foreground">{existing && chapterNumber ? t('chapterN', { n: chapterNumber }) : t('addChapter')}</h2>
+          <span className="text-xs text-muted-foreground">{existing ? (language === 'vi' ? `${existing.lessons.length} bài học trong chương này` : `${existing.lessons.length} lessons in this chapter`) : (language === 'vi' ? 'Đặt tên ngắn gọn, rõ ràng cho chương mới' : 'Give this new chapter a clear, concise title')}</span>
+        </div>
+      </div>
+      {dirty && !readOnly && <span className="inline-flex items-center gap-1.5 rounded-full border border-tone-amber-border bg-tone-amber-bg px-2.5 py-0.5 text-xs font-semibold text-tone-amber-fg">
+        <span aria-hidden className="size-1.5 rounded-full bg-current" />
+        {language === 'vi' ? 'Chưa lưu' : 'Unsaved'}
+      </span>}
+    </div>
+    <form className="flex flex-col gap-2.5 p-5 sm:p-6" onSubmit={e => { e.preventDefault(); void save() }}>
       <Label htmlFor="chapter-title" className={fieldLabel}>{t('chapterTitle')} *</Label>
       <div className="flex flex-wrap gap-2">
-        <Input id="chapter-title" value={title} maxLength={255} readOnly={readOnly || busy} className={`h-9 min-w-0 flex-1 rounded-lg bg-background ${touch}`} aria-invalid={problem ? true : undefined} aria-describedby={problem ? 'chapter-title-error' : undefined} onChange={e => { setTitle(e.target.value); setProblem('') }} />
-        {!readOnly && <Button type="submit" className={`h-9 rounded-lg ${touch}`} disabled={busy}>{t('save')}</Button>}
+        <Input id="chapter-title" value={title} maxLength={255} readOnly={readOnly || busy}
+          placeholder={language === 'vi' ? 'Ví dụ: Chương 1 — Khởi động với Spring Boot' : 'e.g. Chapter 1 — Getting Started with Spring Boot'}
+          className={`h-10 min-w-0 flex-1 rounded-xl bg-background font-medium ${touch}`} aria-invalid={problem ? true : undefined} aria-describedby={problem ? 'chapter-title-error' : undefined} onChange={e => { setTitle(e.target.value); setProblem('') }} />
+        {!readOnly && <Button type="submit" className={`h-10 rounded-full px-6 ${touch}`} disabled={busy}>{t('save')}</Button>}
       </div>
       {problem && <p id="chapter-title-error" role="alert" className="text-xs text-danger">{problem}</p>}
     </form>
-    {existing && existing.lessons.length > 0 && <ul className="m-0 flex list-none flex-col divide-y divide-border border-t border-border p-0">
-      {existing.lessons.map(lesson => <li key={lesson.id}><Button variant="ghost" className={`h-auto w-full justify-start rounded-none px-6 py-3 whitespace-normal text-left hover:bg-muted/40 ${touch}`} onClick={() => onPick(lesson.id)}>{lesson.title}</Button></li>)}
-    </ul>}
+    {existing && <div className="flex flex-col gap-3 border-t border-border bg-muted/10 p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-bold uppercase tracking-[.05em] text-muted-foreground">{language === 'vi' ? 'Bài học trong chương' : 'Lessons in chapter'} ({existing.lessons.length})</span>
+        {!readOnly && onAddLesson && <Button type="button" size="sm" variant="outline" className={`rounded-full bg-card ${touch}`} disabled={busy} onClick={onAddLesson}><Plus className="size-3.5" />{language === 'vi' ? 'Tạo bài học mới' : 'Create lesson'}</Button>}
+      </div>
+      {existing.lessons.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {existing.lessons.map((lesson, idx) => <li key={lesson.id}>
+            <button type="button" onClick={() => onPick(lesson.id)} className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-primary-soft/20 focus-visible:ring-2 focus-visible:ring-ring ${touch}`}>
+              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-bold tabular-nums text-muted-foreground">{String(idx + 1).padStart(2, '0')}</span>
+              {lesson.hasVideo ? <Play aria-hidden className="size-4 shrink-0 text-accent-text" /> : <FileText aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+              <span className="min-w-0 flex-1 font-medium text-foreground [overflow-wrap:anywhere]">{lesson.title}</span>
+              {lesson.preview && <Badge tone="green">{t('previewBadge')}</Badge>}
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+          </li>)}
+        </ul>
+      ) : (
+        <div className="rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center">
+          <p className="text-sm font-medium text-foreground">{language === 'vi' ? 'Chương này chưa có bài học nào' : 'This chapter has no lessons yet'}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{language === 'vi' ? 'Thêm ít nhất một bài học (video hoặc nội dung Markdown) trước khi gửi duyệt.' : 'Add at least one lesson (video or Markdown content) before submitting.'}</p>
+        </div>
+      )}
+    </div>}
   </Card>
 }
 
@@ -212,15 +251,27 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
   const back = <Link to="/author/courses" onClick={e => void leaveList(e)} className={`inline-flex items-center gap-1.5 self-start rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-3.5" />{t('back')}</Link>
   if (!course) return <main className="tw-page flex w-full flex-col">
     <header className="tv-hero-wash w-full border-b border-border">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3.5 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-2">
           {back}
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-accent-text"><GraduationCap aria-hidden className="size-3.5" />{t('kicker')}</span>
         </div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{t('newTitle')}</h1>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{t('newTitle')}</h1>
+          <p className="text-sm text-muted-foreground">{language === 'vi' ? 'Hoàn thành thông tin cốt lõi trước, sau đó bạn sẽ xây dựng chương trình học và bài giảng chi tiết.' : 'Complete the core details first, then build your chapters and lessons.'}</p>
+        </div>
+        <div aria-hidden className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-3 py-1 font-semibold text-accent-text">
+            <span className="tabular-nums">1.</span>{language === 'vi' ? 'Thông tin cơ bản' : 'Basic info'}
+          </span>
+          <span className="hidden h-px w-6 bg-border sm:inline-block" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 font-medium text-muted-foreground">
+            <span className="tabular-nums">2.</span>{language === 'vi' ? 'Ảnh bìa, chương & bài học' : 'Cover, chapters & lessons'}
+          </span>
+        </div>
       </div>
     </header>
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
       <CourseInfoPanel language={language} course={null} options={options} readOnly={false} busy={busy} guard={guard} onSave={saveInfo} error={error} onUploading={setUploading} payoutPrompt={payoutPrompt} />
     </div>
     {guardElement}
@@ -248,15 +299,40 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
   const panel = current.kind === 'course'
     ? <CourseInfoPanel key={`${course.id}:${course.updatedAt}`} language={language} course={course} options={options} readOnly={readOnly} busy={busy} guard={guard} onSave={saveInfo} onUploading={setUploading} payoutPrompt={payoutPrompt} />
     : current.kind === 'chapter' || current.kind === 'newChapter'
-      ? <ChapterPanel key={`${panelKey}:${chapter?.title}`} language={language} existing={chapter ?? null} readOnly={readOnly} busy={busy} guard={guard} onSave={saveChapter} onPick={lessonId => void select({ kind: 'lesson', id: lessonId })} />
+      ? <ChapterPanel key={`${panelKey}:${chapter?.title}`} language={language} existing={chapter ?? null} chapterNumber={chapter ? chapterIndex(chapter.id) + 1 : null} readOnly={readOnly} busy={busy} guard={guard} onSave={saveChapter} onPick={lessonId => void select({ kind: 'lesson', id: lessonId })} onAddLesson={chapter ? () => void select({ kind: 'newLesson', chapterId: chapter.id }) : undefined} />
       : <LessonPanel key={panelKey} language={language} course={course} lessonId={current.kind === 'lesson' ? current.id : null} chapterId={current.kind === 'lesson' ? lessonChapter!.id : current.chapterId}
         chapterNumber={(current.kind === 'lesson' ? course.chapters.indexOf(lessonChapter!) : chapterIndex(current.chapterId)) + 1} readOnly={readOnly} busy={busy} guard={guard} onSaved={lessonSaved} onUploading={setUploading} />
 
-  const missing = notReady ? courseReadiness(course) : []
+  const readiness = courseReadiness(course)
+  const missing = notReady ? readiness : []
   const missingText = (m: ReturnType<typeof courseReadiness>[number]) => m.kind === 'noChapter' ? t('rNoChapter') : m.kind === 'summary' ? t('rSummary') : m.kind === 'description' ? t('rDescription')
     : m.kind === 'emptyChapter' ? t('rEmptyChapter', { name: course.chapters.find(c => c.id === m.chapterId)?.title ?? '' }) : t('rImages', { n: m.count })
   const missingTarget = (m: ReturnType<typeof courseReadiness>[number]): Selection => m.kind === 'emptyChapter' ? { kind: 'chapter', id: m.chapterId } : m.kind === 'noChapter' ? { kind: 'newChapter' } : { kind: 'course' }
   const savedAt = t('savedAt', { time: new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', { timeStyle: 'short' }).format(new Date(course.updatedAt)) })
+  const readinessCard = !readOnly && (readiness.length === 0 ? (
+    <div className="flex items-start gap-2.5 rounded-2xl border border-tone-green-border bg-tone-green-bg/60 px-4 py-3 text-xs text-tone-green-fg">
+      <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <div className="flex flex-col gap-0.5">
+        <span className="font-bold">{language === 'vi' ? 'Sẵn sàng gửi duyệt' : 'Ready to submit'}</span>
+        <span className="text-tone-green-fg/90">{language === 'vi' ? 'Khóa học đã đủ các mục cần thiết.' : 'All required course items are complete.'}</span>
+      </div>
+    </div>
+  ) : (
+    <div className="flex flex-col gap-2 rounded-2xl border border-tone-amber-border bg-tone-amber-bg/40 p-3.5 text-xs text-tone-amber-fg">
+      <span className="inline-flex items-center gap-1.5 font-bold">
+        <CircleAlert aria-hidden className="size-4 shrink-0" />
+        {language === 'vi' ? `Cần hoàn thiện (${readiness.length})` : `Before submitting (${readiness.length})`}
+      </span>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {readiness.map((m, i) => <li key={i}>
+          <button type="button" onClick={() => void select(missingTarget(m))} className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-0 bg-card/80 px-2.5 py-1.5 text-left text-xs font-medium text-foreground transition-colors outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring ${touch}`}>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{missingText(m)}</span>
+            <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          </button>
+        </li>)}
+      </ul>
+    </div>
+  ))
 
   return <main className={`tw-page flex w-full flex-col ${isMobile && !readOnly ? 'pb-24' : ''}`}>
     <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
@@ -286,7 +362,7 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
 
       {isMobile && <Button variant="outline" className="h-11 justify-start rounded-xl bg-card" onClick={() => setStructureOpen(true)}><ListTree />{t('structureSheet', { name: currentName })}</Button>}
       <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-        {!isMobile && <div className="lg:sticky lg:top-28">{tree}</div>}
+        {!isMobile && <div className="flex flex-col gap-3.5 lg:sticky lg:top-28">{tree}{readinessCard}</div>}
         <div className="min-w-0">{panel}</div>
       </div>
     </div>

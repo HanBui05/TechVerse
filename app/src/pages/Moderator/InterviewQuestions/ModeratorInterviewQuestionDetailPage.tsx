@@ -203,9 +203,9 @@ export function ModeratorInterviewQuestionDetailPage({ language = 'vi' }: { lang
 
   return (
     <main className={cn('tw-page flex min-w-0 flex-1 flex-col pb-12', actions.length > 0 && 'max-md:pb-28')}>
-      {/* Full-bleed Review Command Header */}
-      <header className="tv-hero-wash w-full border-b border-border">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+      {/* Sticky Full-bleed Review Command Header */}
+      <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <Breadcrumb aria-label={t('backToQueue')}>
             <BreadcrumbList className="m-0 list-none p-0 text-xs">
               <BreadcrumbItem>
@@ -221,26 +221,26 @@ export function ModeratorInterviewQuestionDetailPage({ language = 'vi' }: { lang
           </Breadcrumb>
 
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
               <h1 className="text-xl font-extrabold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-2xl">
                 {q.question}
               </h1>
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                 <Badge tone={interviewStatusTone(q.status)}>{interviewStatusLabel[q.status][language]}</Badge>
                 <Badge tone={interviewLevelTone(q.level)}>{interviewLevelLabel[q.level][language]}</Badge>
                 <Badge tone="slate">{q.topic.name}</Badge>
                 {q.aiAssisted && (
-                  <Badge tone="purple">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-primary-soft-border bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-accent-text">
                     <Sparkles aria-hidden className="size-3" />
                     {t('aiUsed')}
-                  </Badge>
+                  </span>
                 )}
-                <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
-                  <UserAvatar name={author.fullName} url={author.avatarUrl} className="size-6" />
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-foreground lg:hidden">
+                  <UserAvatar name={author.fullName} url={author.avatarUrl} className="size-5" />
                   {author.fullName}
                   {!authorEligible && (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-tone-rose-fg">
-                      <AlertTriangle aria-hidden className="size-4" />
+                    <span className="inline-flex items-center gap-1 font-semibold text-tone-rose-fg">
+                      <AlertTriangle aria-hidden className="size-3.5" />
                       {t('ineligible')}
                     </span>
                   )}
@@ -289,7 +289,7 @@ export function ModeratorInterviewQuestionDetailPage({ language = 'vi' }: { lang
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-7 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
         {stale && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-tone-amber-border bg-tone-amber-bg px-5 py-3.5 text-sm font-medium text-tone-amber-fg">
             <span>{error}</span>
@@ -312,50 +312,96 @@ export function ModeratorInterviewQuestionDetailPage({ language = 'vi' }: { lang
           </p>
         )}
         {q.moderationNote && (
-          <div className="rounded-2xl border border-tone-sky-border bg-tone-sky-bg px-5 py-3.5 text-sm text-tone-sky-fg">
+          <div className="rounded-2xl border border-tone-amber-border bg-tone-amber-bg/60 px-5 py-3.5 text-sm text-tone-amber-fg">
             <span className="font-bold">{t('previousNote')}:</span>{' '}
             <span className="whitespace-pre-line [overflow-wrap:anywhere]">“{q.moderationNote}”</span>
           </div>
         )}
 
-        {/* Structured Review Sections */}
-        <Card className="gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-2xs sm:p-6 dark:shadow-none">
-          <div className="flex items-center gap-2.5 border-b border-border/80 pb-3">
-            <span aria-hidden className="flex size-7 items-center justify-center rounded-lg bg-primary-soft text-accent-text">
-              <HelpCircle className="size-3.5" />
-            </span>
-            <h2 className="text-sm font-bold tracking-tight text-foreground">{t('questionSection')}</h2>
-          </div>
-          <MarkdownContent content={q.question} language={language} />
-        </Card>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          {/* Structured Review Sections */}
+          <div className="flex min-w-0 flex-col gap-5">
+            <Card className="gap-3.5 rounded-2xl border border-border border-l-4 border-l-primary bg-card p-5 shadow-2xs sm:p-6 dark:shadow-none">
+              <div className="flex items-center gap-2.5 border-b border-border/80 pb-3">
+                <span aria-hidden className="flex size-7 items-center justify-center rounded-lg border border-primary-soft-border bg-primary-soft text-accent-text">
+                  <HelpCircle className="size-3.5" />
+                </span>
+                <h2 className="text-sm font-bold tracking-tight text-foreground">{t('questionSection')}</h2>
+              </div>
+              <div className="text-base leading-relaxed">
+                <MarkdownContent content={q.question} language={language} />
+              </div>
+            </Card>
 
-        <Card className="gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-2xs sm:p-6 dark:shadow-none">
-          <div className="flex items-center gap-2.5 border-b border-border/80 pb-3">
-            <span aria-hidden className="flex size-7 items-center justify-center rounded-lg bg-tone-amber-bg text-tone-amber-fg">
-              <Lightbulb className="size-3.5" />
-            </span>
-            <h2 className="text-sm font-bold tracking-tight text-foreground">{t('hintSection')}</h2>
-          </div>
-          {q.hint?.trim() ? (
-            <div className="rounded-xl border border-border/70 bg-background/60 p-4 dark:bg-background/40">
-              <MarkdownContent content={q.hint} language={language} />
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('noHint')}</p>
-          )}
-        </Card>
+            <Card className="gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-2xs sm:p-6 dark:shadow-none">
+              <div className="flex items-center gap-2.5 border-b border-border/80 pb-3">
+                <span aria-hidden className="flex size-7 items-center justify-center rounded-lg bg-tone-amber-bg text-tone-amber-fg">
+                  <Lightbulb className="size-3.5" />
+                </span>
+                <h2 className="text-sm font-bold tracking-tight text-foreground">{t('hintSection')}</h2>
+              </div>
+              {q.hint?.trim() ? (
+                <div className="rounded-xl border border-tone-amber-border/70 border-l-4 border-l-tone-amber-fg bg-tone-amber-bg/25 p-4 text-sm leading-relaxed">
+                  <MarkdownContent content={q.hint} language={language} />
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">{t('noHint')}</p>
+              )}
+            </Card>
 
-        <Card className="gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-2xs sm:p-6 dark:shadow-none">
-          <div className="flex items-center gap-2.5 border-b border-border/80 pb-3">
-            <span aria-hidden className="flex size-7 items-center justify-center rounded-lg bg-tone-green-bg text-tone-green-fg">
-              <BookOpenCheck className="size-3.5" />
-            </span>
-            <h2 className="text-sm font-bold tracking-tight text-foreground">{t('sampleAnswerSection')}</h2>
+            <Card className="gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-2xs sm:p-6 dark:shadow-none">
+              <div className="flex items-center gap-2.5 border-b border-border/80 pb-3">
+                <span aria-hidden className="flex size-7 items-center justify-center rounded-lg bg-tone-green-bg text-tone-green-fg">
+                  <BookOpenCheck className="size-3.5" />
+                </span>
+                <h2 className="text-sm font-bold tracking-tight text-foreground">{t('sampleAnswerSection')}</h2>
+              </div>
+              <div className="rounded-xl border border-tone-green-border/60 border-l-4 border-l-tone-green-fg bg-background/60 p-4 text-sm leading-relaxed sm:text-base dark:bg-background/40">
+                <MarkdownContent content={q.sampleAnswer} language={language} />
+              </div>
+            </Card>
           </div>
-          <div className="rounded-xl border border-border/70 bg-background/60 p-4 dark:bg-background/40">
-            <MarkdownContent content={q.sampleAnswer} language={language} />
-          </div>
-        </Card>
+
+          <aside className="hidden flex-col gap-4 lg:sticky lg:top-28 lg:flex">
+            <Card className="gap-4 rounded-2xl border border-border bg-card p-5 shadow-2xs dark:shadow-none">
+              <div className="flex items-center gap-3 border-b border-border/80 pb-4">
+                <UserAvatar name={author.fullName} url={author.avatarUrl} className="size-10" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-foreground">{author.fullName}</p>
+                  <p className={cn('text-xs font-medium', authorEligible ? 'text-tone-green-fg' : 'text-tone-rose-fg')}>
+                    {authorEligible ? (language === 'vi' ? 'Tác giả đủ điều kiện' : 'Eligible author') : t('ineligible')}
+                  </p>
+                </div>
+              </div>
+
+              <dl className="m-0 grid grid-cols-2 gap-2.5 text-xs">
+                <div className="flex flex-col gap-0.5 rounded-xl border border-border/70 bg-muted/20 p-2.5">
+                  <dt className="text-muted-foreground">{language === 'vi' ? 'Chủ đề' : 'Topic'}</dt>
+                  <dd className="m-0 truncate font-semibold text-foreground">{q.topic.name}</dd>
+                </div>
+                <div className="flex flex-col gap-0.5 rounded-xl border border-border/70 bg-muted/20 p-2.5">
+                  <dt className="text-muted-foreground">{language === 'vi' ? 'Mức độ' : 'Level'}</dt>
+                  <dd className="m-0 font-semibold text-foreground">{interviewLevelLabel[q.level][language]}</dd>
+                </div>
+                <div className="flex flex-col gap-0.5 rounded-xl border border-border/70 bg-muted/20 p-2.5">
+                  <dt className="text-muted-foreground">{language === 'vi' ? 'Độ dài câu hỏi' : 'Question length'}</dt>
+                  <dd className="m-0 font-semibold tabular-nums text-foreground">{q.question.trim().length} {language === 'vi' ? 'ký tự' : 'chars'}</dd>
+                </div>
+                <div className="flex flex-col gap-0.5 rounded-xl border border-border/70 bg-muted/20 p-2.5">
+                  <dt className="text-muted-foreground">{language === 'vi' ? 'Đáp án mẫu' : 'Sample answer'}</dt>
+                  <dd className="m-0 font-semibold tabular-nums text-foreground">{q.sampleAnswer.trim().length} {language === 'vi' ? 'ký tự' : 'chars'}</dd>
+                </div>
+              </dl>
+
+              <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/20 px-3 py-2 text-xs">
+                <span className="text-muted-foreground">{language === 'vi' ? 'Gợi ý kèm theo' : 'Hint included'}</span>
+                <span className={cn('font-semibold', q.hint?.trim() ? 'text-tone-green-fg' : 'text-muted-foreground')}>
+                  {q.hint?.trim() ? (language === 'vi' ? 'Có' : 'Yes') : (language === 'vi' ? 'Không' : 'No')}
+                </span>
+              </div>
+            </Card>
+          </aside>
+        </div>
       </div>
 
       <AlertDialog open={pending !== null} onOpenChange={open => { if (!open && !busy) setPending(null) }}>

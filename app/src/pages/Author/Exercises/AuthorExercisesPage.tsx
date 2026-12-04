@@ -160,7 +160,7 @@ export function AuthorExercisesPage({ language = 'vi' }: { language?: Language }
                           <Badge tone="slate">{difficultyLabel[item.difficulty][language]}</Badge>
                           <span className="font-medium text-foreground/80 tabular-nums">{t(item.type === 'FLASHCARD' ? 'cards' : 'questions', { n: item.questionCount })}</span>
                           <span className="tabular-nums">· {t('updated', { date: formatDate(item.updatedAt, language) })}</span>
-                          {item.aiAssisted && <Badge tone="blue"><Sparkles aria-hidden />{t('aiUsed')}</Badge>}
+                          {item.aiAssisted && <span className="inline-flex items-center gap-1 rounded-full border border-primary-soft-border bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text"><Sparkles aria-hidden className="size-3" />{t('aiUsed')}</span>}
                         </span>
                         {item.moderationNote && (item.status === 'CHANGES_REQUESTED' || item.status === 'HIDDEN' || item.status === 'REMOVED') &&
                           <span className="mt-0.5 flex items-start gap-1.5 rounded-lg border border-tone-amber-border/70 bg-tone-amber-bg/60 px-2.5 py-1.5 text-xs text-tone-amber-fg"><AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0" /><span>{t('moderatorNote')}: “{item.moderationNote}”</span></span>}

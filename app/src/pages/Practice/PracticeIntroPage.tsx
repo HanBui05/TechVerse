@@ -71,7 +71,7 @@ export function PracticeIntroPage({ language = 'vi', authenticated = false }: { 
 
   return <main className="tw-page flex min-w-0 flex-1 flex-col pb-28 sm:pb-12">
     <section className="tv-hero-wash w-full border-b border-border">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link to="/practice" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
             <ArrowLeft className="size-3.5" aria-hidden />{t('back')}
@@ -85,80 +85,85 @@ export function PracticeIntroPage({ language = 'vi', authenticated = false }: { 
           </div>
         </div>
 
-        <header className="flex flex-col gap-4">
+        <header className="flex flex-col gap-2.5">
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-4xl [overflow-wrap:anywhere]">{set.title}</h1>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-card/85 px-3.5 py-3">
-              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-accent-text"><TypeIcon className="size-4" /></span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t('type')}</p>
-                <p className="truncate text-sm font-bold text-foreground">{typeLabel[set.type][language]}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-card/85 px-3.5 py-3">
-              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-accent-text"><Gauge className="size-4" /></span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t('difficulty')}</p>
-                <p className="truncate text-sm font-bold text-foreground">{difficultyLabel[set.difficulty][language]}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-card/85 px-3.5 py-3">
-              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-accent-text"><BookOpen className="size-4" /></span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{language === 'vi' ? 'Quy mô' : 'Size'}</p>
-                <p className="truncate text-sm font-bold text-foreground">{t(isCard ? 'cards' : 'questions', { n: set.questionCount })}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-card/85 px-3.5 py-3">
-              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-accent-text"><User className="size-4" /></span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{language === 'vi' ? 'Tác giả' : 'Author'}</p>
-                <p className="truncate text-sm font-bold text-foreground">{set.author.fullName}</p>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 font-medium text-foreground"><BookOpen aria-hidden className="size-4 text-accent-text" />{t(isCard ? 'cards' : 'questions', { n: set.questionCount })}</span>
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-1.5"><User aria-hidden className="size-4 text-muted-foreground" />{set.author.fullName}</span>
           </div>
         </header>
-
-        <div className="flex flex-col gap-2 pt-1 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:border-border max-sm:bg-background/95 max-sm:p-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:backdrop-blur-md sm:flex-row sm:items-center sm:gap-4">
-          {canAttempt
-            ? <Button asChild size="lg" className={cn(touch, cta)}><Link to={`/practice/${set.id}/attempt`}><Play aria-hidden />{t('start')}</Link></Button>
-            : reason === 'LOGIN_REQUIRED' || !authenticated
-              ? <Button type="button" size="lg" className={cn(touch, cta)} onClick={() => navigate('/login', { state: { returnTo: `/practice/${set.id}` } })}>{t('signIn')}</Button>
-              : <>
-                  <Button type="button" size="lg" className={cn(touch, cta)} disabled><Lock aria-hidden />{t('start')}</Button>
-                  {reason === 'OWNER' && <p className="text-sm text-muted-foreground">{t('owner')}</p>}
-                </>}
-        </div>
       </div>
     </section>
 
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      {authenticated && set.lastAttempt && <Card className="flex-row flex-wrap items-center justify-between gap-4 rounded-2xl border-border bg-card p-5 shadow-2xs sm:px-6 dark:shadow-none">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <Badge tone={lastTone} className="rounded-xl px-3 py-1.5 text-sm font-extrabold tabular-nums">{set.lastAttempt.percent}%</Badge>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('last')}</p>
-            <p className="truncate text-sm font-semibold text-foreground">{lastAttemptLine(set.lastAttempt, language).replace(/^[^:]+:\s*/, '')}</p>
-          </div>
-        </div>
-        <Button asChild variant="outline" size="sm" className={cn('rounded-full px-4', touch)}><Link to={`/me/practice/${set.lastAttempt.id}`}>{t('viewAttempt')}</Link></Button>
-      </Card>}
-
-      {set.description && <Card className="gap-4 rounded-2xl border-border bg-card p-6 shadow-2xs sm:p-8 dark:shadow-none">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">{language === 'vi' ? 'Giới thiệu bộ bài tập' : 'About this set'}</h2>
-        <div className="text-sm leading-relaxed sm:text-base"><MarkdownContent content={set.description} language={language} /></div>
-      </Card>}
-
-      <section aria-label={language === 'vi' ? 'Lưu ý luyện tập' : 'Practice guide'} className="grid gap-4 sm:grid-cols-3">
-        {tips.map(tip => {
-          const Icon = tip.icon
-          return <Card key={tip.title} className="gap-2.5 rounded-2xl border-border bg-card p-5 shadow-2xs dark:shadow-none">
-            <span aria-hidden className="flex size-9 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text"><Icon className="size-4" /></span>
-            <h2 className="text-sm font-bold text-foreground">{tip.title}</h2>
-            <p className="text-xs leading-relaxed text-muted-foreground">{tip.desc}</p>
+    <div className="mx-auto grid w-full max-w-7xl items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8">
+      <div className="flex min-w-0 flex-col gap-6">
+        {set.description ? (
+          <Card className="gap-4 rounded-2xl border-border bg-card p-6 shadow-2xs sm:p-8 dark:shadow-none">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{language === 'vi' ? 'Giới thiệu bộ bài tập' : 'About this set'}</h2>
+            <div className="text-sm leading-relaxed sm:text-base"><MarkdownContent content={set.description} language={language} /></div>
           </Card>
-        })}
-      </section>
+        ) : null}
+
+        <Card aria-label={language === 'vi' ? 'Lưu ý luyện tập' : 'Practice guide'} className="gap-4 rounded-2xl border-border bg-card p-6 shadow-2xs dark:shadow-none">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{language === 'vi' ? 'Hướng dẫn & Phím tắt' : 'Guide & Shortcuts'}</h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {tips.map(tip => {
+              const Icon = tip.icon
+              return <div key={tip.title} className="flex flex-col gap-2 rounded-xl border border-border/75 bg-muted/20 p-4">
+                <span aria-hidden className="flex size-8 items-center justify-center rounded-lg border border-primary-soft-border bg-primary-soft text-accent-text"><Icon className="size-4" /></span>
+                <h3 className="text-sm font-bold text-foreground">{tip.title}</h3>
+                <p className="text-xs leading-relaxed text-muted-foreground">{tip.desc}</p>
+              </div>
+            })}
+          </div>
+        </Card>
+      </div>
+
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+        <Card className="gap-5 rounded-2xl border-border bg-card p-5 shadow-2xs sm:p-6 dark:shadow-none">
+          <dl className="m-0 grid grid-cols-2 gap-3 text-xs">
+            <div className="flex flex-col gap-0.5 rounded-xl border border-border/75 bg-muted/20 p-3">
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t('type')}</dt>
+              <dd className="m-0 inline-flex items-center gap-1.5 font-bold text-foreground"><TypeIcon aria-hidden className="size-3.5 text-accent-text" />{typeLabel[set.type][language]}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5 rounded-xl border border-border/75 bg-muted/20 p-3">
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t('difficulty')}</dt>
+              <dd className="m-0 inline-flex items-center gap-1.5 font-bold text-foreground"><Gauge aria-hidden className="size-3.5 text-accent-text" />{difficultyLabel[set.difficulty][language]}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5 rounded-xl border border-border/75 bg-muted/20 p-3">
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{language === 'vi' ? 'Quy mô' : 'Size'}</dt>
+              <dd className="m-0 font-bold text-foreground">{t(isCard ? 'cards' : 'questions', { n: set.questionCount })}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5 rounded-xl border border-border/75 bg-muted/20 p-3">
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{language === 'vi' ? 'Tác giả' : 'Author'}</dt>
+              <dd className="m-0 truncate font-bold text-foreground">{set.author.fullName}</dd>
+            </div>
+          </dl>
+
+          <div className="flex flex-col gap-2.5 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:border-border max-sm:bg-background/95 max-sm:p-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:backdrop-blur-md">
+            {canAttempt
+              ? <Button asChild size="lg" className={cn('w-full', touch, cta)}><Link to={`/practice/${set.id}/attempt`}><Play aria-hidden />{t('start')}</Link></Button>
+              : reason === 'LOGIN_REQUIRED' || !authenticated
+                ? <Button type="button" size="lg" className={cn('w-full', touch, cta)} onClick={() => navigate('/login', { state: { returnTo: `/practice/${set.id}` } })}>{t('signIn')}</Button>
+                : <>
+                    <Button type="button" size="lg" className={cn('w-full', touch, cta)} disabled><Lock aria-hidden />{t('start')}</Button>
+                    {reason === 'OWNER' && <p className="text-center text-xs text-muted-foreground">{t('owner')}</p>}
+                  </>}
+          </div>
+        </Card>
+
+        {authenticated && set.lastAttempt && <Card className="gap-4 rounded-2xl border-border bg-card p-5 shadow-2xs dark:shadow-none">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t('last')}</p>
+              <p className="mt-0.5 text-sm font-semibold text-foreground">{lastAttemptLine(set.lastAttempt, language).replace(/^[^:]+:\s*/, '')}</p>
+            </div>
+            <Badge tone={lastTone} className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-extrabold tabular-nums">{set.lastAttempt.percent}%</Badge>
+          </div>
+          <Button asChild variant="outline" size="sm" className={cn('w-full rounded-full', touch)}><Link to={`/me/practice/${set.lastAttempt.id}`}>{t('viewAttempt')}</Link></Button>
+        </Card>}
+      </aside>
     </div>
   </main>
 }
