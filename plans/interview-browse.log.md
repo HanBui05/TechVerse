@@ -6,9 +6,11 @@ Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Spec: [`interview-browse.
 
 - **Task tiếp:** cuối module — đồng bộ spec + PR khi người dùng yêu cầu · Giao diện: Không
 - Task 1 + 2 đã nhận (2026-12-04), commit cục bộ trên `feature/interview-browse` (chưa push).
-- Chưa commit: thay đổi ui-redesign Task 0 (token, `button`/`card`/`badge`, Blogs, Courses, `UI_GUIDE.md`, `plans/ui-redesign.md`) — thuộc module khác.
+- Mọi thay đổi `app/` chưa commit sau `d2a5e9a` (token, primitive, Blogs, Courses, `App.tsx`, …) là của ui-redesign (`plans/ui-redesign.md`), không thuộc module này.
 
 ## Quyết định người dùng chưa có trong spec
+
+- 2026-12-04 — (ngoài module này, thuộc `course-ai-tutor`) Hội thoại Gia sư AI sẽ lưu `sessionStorage` (khóa theo user + bài, xóa khi đăng xuất, lượt đang stream khôi phục thành “đã dừng”); không lưu server. Chưa làm.
 
 - 2026-12-04 — Bỏ Codex review cho Task 1 + 2 (Codex lỗi 503 tài khoản model, 3 lần).
 - 2026-12-04 — Chốt 2 tầng; duyệt spec + wireframe; bỏ vòng Codex phản biện spec, triển khai luôn Task 1 + 2 rồi đưa Codex review/test.
@@ -25,6 +27,11 @@ Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Spec: [`interview-browse.
 - `/interview/questions` gọi thêm `topics()` để lấy logo cho thẻ; lỗi thì thẻ hiện chữ viết tắt.
 
 ## Nhật ký phiên
+### 2026-12-04 — Nhận Task 1 + 2, commit
+- Commit cục bộ `c698cae` (feat interview), `ae21cac` (compose/nginx), `d2a5e9a` (plans); không chạy lại test (đã kiểm phiên trước).
+- File ui-redesign do phiên khác sửa song song, để ngoài commit.
+- Hỏi đáp (không sửa code): tác giả không gỡ được học viên (ngoài phạm vi `author-payout.md:26`); chat Gia sư AI giữ khi đóng ô chat, mất khi đổi bài/tải lại (đúng spec `course-ai-tutor.md`). Learner demo `anh.hoang@`, author demo `duc.pham@techverse.test`.
+- Tài khoản kiểm duyệt viên trong DB compose: `ha.tran@techverse.test` / mật khẩu như admin (`12345678`); RUNBOOK còn ghi `moderator@techverse.test` (không có trong DB) — chưa sửa.
 
 ### 2026-12-04 — Chạy cả bộ bằng docker compose (người dùng giao thẳng, ngoài spec)
 - `compose.yaml` thêm service `web` (`app/Dockerfile`: build Vite → nginx, `app/nginx.conf` fallback SPA); `server` lấy `env_file: .env`, mặc định DB `root`/`application-dev.yaml`; volume đổi được qua `POSTGRES_VOLUME`. Trước đó compose hỏng: đòi `POSTGRES_PASSWORD`/`PASSWORD_RESET_SECRET` mà `.env` không có, thiếu biến Google.
