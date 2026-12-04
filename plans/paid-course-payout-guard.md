@@ -32,13 +32,20 @@ Trạng thái: xem [`PLAN.md`](PLAN.md). Brief do Claude viết, người dùng 
 | Tạo khóa (`POST`, cả import) với `priceAmount` > 0, tác giả chưa có dòng `author_payout_accounts` | 409 `COURSE_PAYOUT_ACCOUNT_REQUIRED` — “Add a payout bank account before setting a course price” |
 | Sửa (`PATCH`, cả nhánh chỉ đổi giá `changePrice`) với `priceAmount` > 0 **và khác giá hiện tại**, chưa có tài khoản | 409 `COURSE_PAYOUT_ACCOUNT_REQUIRED` |
 | `PATCH` không gửi `priceAmount`, hoặc gửi đúng giá hiện tại (khóa cũ có phí) | Cho qua như trước |
+| Khóa cũ có phí đổi sang giá có phí khác, chưa có tài khoản | 409 `COURSE_PAYOUT_ACCOUNT_REQUIRED` (giá mới là dữ liệu mới) |
+| Khóa cũ có phí đổi về 0 (miễn phí), chưa có tài khoản | Cho qua (không bán thì không cần tài khoản) |
 | `priceAmount` = 0 | Cho qua, không kiểm tài khoản |
-| Giá sai khoảng | 400 `COURSE_PRICE_INVALID` như cũ, kiểm **trước** tài khoản |
+| `priceAmount` thiếu kiểu, `null`, số thực, chuỗi, âm, sai khoảng | 400 `COURSE_PRICE_INVALID` như cũ, kiểm **trước** tài khoản (không lộ việc có tài khoản hay không qua mã lỗi khi body đã sai) |
+| Không phải tác giả đã duyệt / tác giả bị đình chỉ / không phải chủ khóa / khóa không tồn tại | Mã lỗi quyền và trạng thái sẵn có, kiểm **trước** tài khoản (thứ tự: xác thực → quyền → tồn tại/chủ khóa → trạng thái khóa → giá → tài khoản) |
+| Import khóa (JSON) có giá > 0, chưa có tài khoản | 409 trước khi ghi bất kỳ dòng nào (không tạo khóa dở) |
 | Đã có tài khoản | Như cũ |
+| Tài khoản bị đổi (`PUT`) đồng thời với lúc tạo khóa | Không cần khóa thêm: không có API xóa tài khoản, nên đã tồn tại thì luôn tồn tại |
+
+Dữ liệu cũ (người dùng chốt 2026-12-04): **chỉ xét dữ liệu mới**. Không migration, không quét lại, không ẩn/chặn bán khóa có phí đang có; `PATCH` các trường khác của khóa cũ vẫn chạy như trước.
 
 ### Kế hoạch thực thi
 
-- TDD: thêm ca vào `AuthorCourseIntegrationTest` (tạo có phí không tài khoản → 409; có tài khoản → 201; miễn phí không tài khoản → 201; khóa cũ có phí sửa tiêu đề → 200; đổi giá không tài khoản → 409). Chạy theo skill `backend-test`, chỉ lớp này.
+- TDD: thêm ca vào `AuthorCourseIntegrationTest` — tạo có phí không tài khoản → 409 và DB không có khóa mới; có tài khoản → 201; miễn phí không tài khoản → 201; khóa cũ có phí sửa tiêu đề → 200; khóa cũ gửi lại đúng giá → 200; đổi giá có phí → có phí không tài khoản → 409 và giá trong DB không đổi; có phí → 0 không tài khoản → 200; giá sai khoảng không tài khoản → 400 (không phải 409); import có phí không tài khoản → 409 và không có dòng nào được ghi. Chạy theo skill `backend-test`, chỉ lớp này.
 - Kiểm tồn tại tài khoản bằng truy vấn sẵn có trong `OrderRepository` (hoặc thêm `existsPayoutAccount` cùng file); đặt kiểm ở một chỗ dùng chung cho 3 đường (tạo/sửa/import).
 
 ### Xong khi

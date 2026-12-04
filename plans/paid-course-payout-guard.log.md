@@ -10,6 +10,7 @@ Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Brief: [`paid-course-payo
 
 ## Quyết định người dùng chưa có trong spec
 
+- 2026-12-04 — Chỉ xét dữ liệu mới, dữ liệu cũ để yên; xử lý ngoại lệ càng chặt càng tốt (đã đưa vào bảng Task 1).
 - 2026-12-04 — Duyệt brief làn nhẹ + khung popup làm wireframe; khóa có phí cũ của tác giả chưa khai tài khoản giữ nguyên, chỉ chặn khi đổi giá.
 
 ## Lệch khác spec
