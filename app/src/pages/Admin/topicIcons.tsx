@@ -36,11 +36,11 @@ export function suggestIcons(icons: IconMap, query: string, name: string, limit 
   return [...new Set([...searchIcons([...icons.values()], name, limit), ...popular])].slice(0, limit)
 }
 
-// Brand colour unless it is near-black or near-white, which would vanish on one of the themes; then follow the text colour.
+// Brand colour unless it is too dark or near-white to read clearly; then follow the text colour.
 export function iconFill(hex: string): string {
   const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return luminance < 0.05 || luminance > 0.85 ? 'currentColor' : `#${hex}`
+  return luminance < 0.14 || luminance > 0.85 ? 'currentColor' : `#${hex}`
 }
 
 export function initials(name: string): string {
@@ -63,9 +63,10 @@ export function useBrandIcons(enabled = true): IconMap | null {
 // Brand logo on a neutral tile, or the topic's initials while icons load or when none is chosen.
 export function TopicIcon({ icon, name, icons, className = 'size-11' }: { icon?: string | null; name: string; icons: IconMap | null; className?: string }) {
   const brand = icon ? icons?.get(icon) : undefined
-  return <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-xl border border-border bg-background text-foreground ${className}`}>
+  const fill = brand ? iconFill(brand.hex) : undefined
+  return <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/70 text-foreground dark:bg-secondary ${className}`}>
     {brand
-      ? <svg viewBox="0 0 24 24" className="size-1/2" fill={iconFill(brand.hex)}><path d={brand.path} /></svg>
+      ? <svg viewBox="0 0 24 24" className={`size-[58%] ${fill !== 'currentColor' ? 'dark:brightness-125' : ''}`} fill={fill}><path d={brand.path} /></svg>
       : <span className="text-sm font-bold text-muted-foreground">{initials(name)}</span>}
   </span>
 }

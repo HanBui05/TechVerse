@@ -154,6 +154,12 @@ export const publicCourses = {
   mine: (page: number) => request<Page<MyCourse>>(`/api/v1/me/courses?${query({ page, size: COURSE_PAGE_SIZE })}`),
 }
 
+// Tutor conversations are kept per lesson in this tab only (sessionStorage); sign-out wipes them for the next account.
+export const TUTOR_HISTORY_PREFIX = 'techverse-tutor:'
+export function clearTutorHistory() {
+  Object.keys(sessionStorage).filter(key => key.startsWith(TUTOR_HISTORY_PREFIX)).forEach(key => sessionStorage.removeItem(key))
+}
+
 export type TutorRequest = { question: string; history: { role: 'USER' | 'ASSISTANT'; content: string }[] }
 /** Lesson AI tutor: one question plus up to six earlier turns; the server stores nothing. */
 export const lessonTutor = {

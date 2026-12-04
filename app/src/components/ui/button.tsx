@@ -4,21 +4,21 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none pointer-coarse:min-h-11 pointer-coarse:min-w-11 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors outline-none pointer-coarse:min-h-11 pointer-coarse:min-w-11 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary bg-linear-to-b from-white/12 to-transparent text-primary-foreground shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22),0_2px_8px_-1px_rgba(0,86,210,0.45)] hover:bg-primary/92 hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_14px_-1px_rgba(0,86,210,0.6)] active:scale-[0.99]",
+          "bg-primary text-primary-foreground shadow-2xs hover:bg-primary/90",
         destructive:
-          "bg-destructive bg-linear-to-b from-white/10 to-transparent text-destructive-foreground shadow-xs hover:bg-destructive/90 dark:bg-destructive/80",
+          "bg-destructive text-destructive-foreground shadow-2xs hover:bg-destructive/90",
         outline:
-          "border border-border bg-background/80 shadow-xs backdrop-blur-xs hover:border-accent-text/35 hover:bg-accent/70 hover:text-accent-foreground dark:border-input dark:bg-card/60 dark:hover:border-accent-text/40 dark:hover:bg-accent/60",
+          "border border-border bg-card shadow-2xs hover:bg-accent hover:text-accent-foreground",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-2xs hover:bg-secondary/80",
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/60",
-        link: "text-primary underline-offset-4 hover:underline",
+          "hover:bg-accent hover:text-accent-foreground",
+        link: "text-accent-text underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

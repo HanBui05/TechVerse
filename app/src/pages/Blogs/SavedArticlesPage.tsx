@@ -85,51 +85,63 @@ export function SavedArticlesPage({ language = 'vi' }: { language?: Language }) 
   const clear = () => { setKeyword(''); search('') }
   const from = location.pathname
 
-  return <main className="tw-page mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-    <header className="flex items-start gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
-      <span className="hidden size-14 shrink-0 items-center justify-center rounded-2xl border border-tone-rose-border bg-tone-rose-bg text-tone-rose-fg shadow-sm sm:flex"><Heart className="size-7" aria-hidden /></span>
-      <div className="flex min-w-0 flex-col gap-2">
-        <Badge tone="rose" className="self-start font-semibold"><Heart aria-hidden />{t('myCorner')}</Badge>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t('savedTitle')}</h1>
-          {data && <Badge tone="blue" className="rounded-xl px-3 py-1 text-sm font-semibold"><FileStack aria-hidden />{t('count', { n: data.totalElements })}</Badge>}
+  return <main className="tw-page flex min-w-0 flex-1 flex-col pb-12">
+    <section className="tv-hero-wash w-full border-b border-border">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-3 py-1 text-xs font-semibold text-accent-text">
+            <Heart className="size-3.5" aria-hidden />{t('myCorner')}
+          </span>
+          <Button asChild variant="outline" size="sm" className={cn('rounded-full bg-card/85 px-4 max-sm:size-11 max-sm:px-0', touch)}>
+            <Link to="/blogs" aria-label={t('allArticles')}><ArrowLeft aria-hidden /><span className="max-sm:sr-only">{t('allArticles')}</span></Link>
+          </Button>
         </div>
-        <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">{t('savedSubtitle')}</p>
+        <header className="flex flex-wrap items-center gap-4">
+          <span aria-hidden className="hidden size-12 shrink-0 items-center justify-center rounded-2xl border border-primary-soft-border bg-primary-soft text-accent-text sm:flex">
+            <Heart className="size-6" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{t('savedTitle')}</h1>
+              {data && <Badge variant="secondary" className="rounded-full border-primary-soft-border bg-primary-soft px-3 py-1 text-xs font-bold text-accent-text"><FileStack aria-hidden />{t('count', { n: data.totalElements })}</Badge>}
+            </div>
+            <p className="max-w-2xl text-sm text-muted-foreground">{t('savedSubtitle')}</p>
+          </div>
+        </header>
       </div>
-      <Button asChild variant="outline" className={cn('ml-auto shrink-0 max-sm:size-11 max-sm:px-0', touch)}>
-        <Link to="/blogs" aria-label={t('allArticles')}><ArrowLeft aria-hidden /><span className="max-sm:sr-only">{t('allArticles')}</span></Link>
-      </Button>
-    </header>
+    </section>
 
-    <Card className="rounded-2xl p-3 shadow-sm sm:p-4">
-      <form role="search" onSubmit={submit} className="relative">
-        <Label htmlFor="saved-search" className="sr-only">{t('savedSearch')}</Label>
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-accent-text" aria-hidden />
-        <Input id="saved-search" type="search" enterKeyHint="search" maxLength={255} value={keyword} onChange={e => setKeyword(e.target.value)} placeholder={t('savedSearchPlaceholder')}
-          className={cn('h-9 rounded-xl bg-muted/50 pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden', touch)} />
-        {keyword && <button type="button" aria-label={t('clearSearch')} onClick={clear}
-          className={cn('absolute top-1/2 right-1 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground', touch)}><X className="size-4" aria-hidden /></button>}
-      </form>
-    </Card>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <Card className="rounded-2xl p-3.5 shadow-2xs sm:p-4 dark:shadow-none">
+        <form role="search" onSubmit={submit} className="relative">
+          <Label htmlFor="saved-search" className="sr-only">{t('savedSearch')}</Label>
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input id="saved-search" type="search" enterKeyHint="search" maxLength={255} value={keyword} onChange={e => setKeyword(e.target.value)} placeholder={t('savedSearchPlaceholder')}
+            className={cn('h-9 rounded-xl bg-background pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden', touch)} />
+          {keyword && <button type="button" aria-label={t('clearSearch')} onClick={clear}
+            className={cn('absolute top-1/2 right-1.5 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground', touch)}><X className="size-4" aria-hidden /></button>}
+        </form>
+      </Card>
 
-    {error
-      ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
-          <span>{error}</span><Button type="button" variant="outline" size="sm" className={touch} onClick={() => void load()}><RefreshCw aria-hidden />{t('retry')}</Button>
-        </div>
-      : loading && !data
-        ? <ul role="status" aria-label={t('savedLoading')} className={GRID}>{Array.from({ length: 6 }, (_, i) => <li key={i} className="overflow-hidden rounded-2xl border border-border bg-card">
-            <Skeleton className="aspect-[16/10] rounded-none" /><div className="flex flex-col gap-2.5 p-4"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-5 w-full" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-8 w-full" /></div>
-          </li>)}</ul>
-        : data && !data.content.length
-          ? query.keyword
-            ? <EmptyState icon={Search} title={t('savedEmptyFiltered')} description={t('savedEmptyFilteredText')}
-                action={<Button type="button" variant="outline" className={touch} onClick={clear}>{t('clearSavedSearch')}</Button>} />
-            : <EmptyState icon={Heart} title={t('savedEmpty')} description={t('savedEmptyText')}
-                action={<Button asChild className={touch}><Link to="/blogs">{t('explore')}</Link></Button>} />
-          : data && <ul aria-label={t('savedList')} aria-busy={loading} className={GRID}>{data.content.map(article => <li key={article.id} className="flex min-w-0">
-              <SavedItem article={article} from={from} language={language} />
-            </li>)}</ul>}
+      {error
+        ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+            <span>{error}</span><Button type="button" variant="outline" size="sm" className={touch} onClick={() => void load()}><RefreshCw aria-hidden />{t('retry')}</Button>
+          </div>
+        : loading && !data
+          ? <ul role="status" aria-label={t('savedLoading')} className={GRID}>{Array.from({ length: 6 }, (_, i) => <li key={i} className="overflow-hidden rounded-2xl border border-border bg-card">
+              <Skeleton className="aspect-[16/10] rounded-none" /><div className="flex flex-col gap-2.5 p-4"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-5 w-full" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-8 w-full" /></div>
+            </li>)}</ul>
+          : data && !data.content.length
+            ? query.keyword
+              ? <EmptyState icon={Search} title={t('savedEmptyFiltered')} description={t('savedEmptyFilteredText')}
+                  action={<Button type="button" variant="outline" className={cn('rounded-full', touch)} onClick={clear}>{t('clearSavedSearch')}</Button>} />
+              : <EmptyState icon={Heart} title={t('savedEmpty')} description={t('savedEmptyText')}
+                  action={<Button asChild className={cn('rounded-full px-5', touch)}><Link to="/blogs">{t('explore')}</Link></Button>} />
+            : data && <ul aria-label={t('savedList')} aria-busy={loading} className={GRID}>{data.content.map(article => <li key={article.id} className="flex min-w-0">
+                <SavedItem article={article} from={from} language={language} />
+              </li>)}</ul>}
 
-    {data && !error && <Pagination language={language} page={query.page} totalPages={data.totalPages} loading={loading} onPageChange={page => setQuery(q => ({ ...q, page }))} />}
+      {data && !error && <Pagination language={language} page={query.page} totalPages={data.totalPages} loading={loading} onPageChange={page => setQuery(q => ({ ...q, page }))} />}
+    </div>
   </main>
 }

@@ -39,6 +39,10 @@ public record InterviewQuestionResponse(
 
     public record Answer(String hint, String sampleAnswer) {}
 
+    /** Topic card on the practice overview: public question counts; {@code reviewed} is null for guests. */
+    public record TopicOverview(
+            UUID id, String name, String description, String icon, long total, java.util.Map<InterviewLevel, Long> levels, Long reviewed) {}
+
     public static InterviewQuestionResponse of(InterviewQuestion q) {
         var t = q.getTopic();
         return new InterviewQuestionResponse(

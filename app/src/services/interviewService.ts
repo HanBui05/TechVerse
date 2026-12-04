@@ -21,6 +21,7 @@ import type {
   InterviewVisibilityAction,
   ModeratorInterviewAction,
   ModeratorInterviewQuestion,
+  InterviewTopicOverview,
   PublishedInterviewQuestion,
 } from '../types/interview'
 
@@ -207,6 +208,7 @@ export function interviewSearch(filter: InterviewFilter, authenticated = true): 
 
 export const publicInterviews = {
   options: () => request<ArticleOption[]>(`${PUBLIC_BASE}/options`),
+  topics: () => request<InterviewTopicOverview[]>(`${PUBLIC_BASE}/topics`),
   list: (filter: Partial<InterviewFilter> & { size?: number } = {}) =>
     request<Page<PublishedInterviewQuestion>>(
       `${PUBLIC_BASE}${query({

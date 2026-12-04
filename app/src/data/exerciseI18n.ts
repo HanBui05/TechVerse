@@ -178,7 +178,7 @@ export function practiceErrorKind(error: unknown): PracticeErrorKind {
 }
 
 const practiceVi = {
-  title: 'Luyện tập', subtitle: 'Làm trắc nghiệm và ôn flashcard theo chủ đề.', history: 'Lịch sử luyện tập', filters: 'Bộ lọc', search: 'Tìm kiếm', searchPlaceholder: 'Tìm bộ bài tập…', clearSearch: 'Xóa từ khóa',
+  title: 'Luyện tập', subtitle: 'Rèn luyện phản xạ kỹ thuật qua các bộ đề trắc nghiệm chấm điểm tức thì kèm giải thích chi tiết từng đáp án và hệ thống thẻ flashcard ghi nhớ chủ động. Lọc nhanh theo chủ đề, độ khó và xem lại toàn bộ lịch sử làm bài để củng cố kiến thức hổng.', history: 'Lịch sử luyện tập', filters: 'Bộ lọc', search: 'Tìm kiếm', searchPlaceholder: 'Tìm bộ bài tập…', clearSearch: 'Xóa từ khóa',
   topic: 'Chủ đề', allTopics: 'Tất cả chủ đề', difficulty: 'Độ khó', allDifficulties: 'Mọi độ khó', type: 'Loại', allTypes: 'Mọi loại', list: 'Danh sách bộ bài tập', count: '{n} bộ',
   loading: 'Đang tải…', loadError: 'Dịch vụ đang gián đoạn. Hãy thử lại.', retry: 'Thử lại', optionsError: 'Không tải được danh sách chủ đề.',
   empty: 'Chưa có bộ bài tập nào.', noMatch: 'Không có bộ nào khớp bộ lọc.', clearFilters: 'Xóa lọc',
@@ -198,7 +198,7 @@ const practiceVi = {
   historyTitle: 'Lịch sử luyện tập', historyEmpty: 'Chưa có lượt làm nào.', toPractice: 'Đến khu Luyện tập', backHistory: 'Lịch sử', attemptNotFound: 'Không tìm thấy lượt làm.', toHistory: 'Về lịch sử', minutes: '{n} phút', seconds: '{n} giây', scoreCards: 'Đã nhớ {correct}/{total}', scoreQuiz: '{correct}/{total} ({percent}%)', openAttempt: 'Xem lượt làm',
 }
 const practiceEn: typeof practiceVi = {
-  title: 'Practice', subtitle: 'Take quizzes and review flashcards by topic.', history: 'Practice history', filters: 'Filters', search: 'Search', searchPlaceholder: 'Search exercise sets…', clearSearch: 'Clear search',
+  title: 'Practice', subtitle: 'Sharpen your engineering fundamentals with instant-graded multiple-choice quizzes, detailed answer explanations, and active-recall flashcard decks. Filter by topic or difficulty and review your full attempt history to close knowledge gaps.', history: 'Practice history', filters: 'Filters', search: 'Search', searchPlaceholder: 'Search exercise sets…', clearSearch: 'Clear search',
   topic: 'Topic', allTopics: 'All topics', difficulty: 'Difficulty', allDifficulties: 'Any difficulty', type: 'Type', allTypes: 'Any type', list: 'Exercise sets', count: '{n} sets',
   loading: 'Loading…', loadError: 'The service is temporarily unavailable. Try again.', retry: 'Retry', optionsError: 'Could not load the topics.',
   empty: 'There are no exercise sets yet.', noMatch: 'No sets match the filters.', clearFilters: 'Clear filters',

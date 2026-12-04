@@ -68,6 +68,17 @@ export type PublishedInterviewQuestion = {
   viewer: InterviewViewerState | null
 }
 
+export type InterviewTopicOverview = {
+  id: string
+  name: string
+  description: string | null
+  icon: string | null
+  total: number
+  levels: Record<InterviewLevel, number>
+  /** null for guests */
+  reviewed: number | null
+}
+
 export type InterviewAnswerResponse = {
   hint: string | null
   sampleAnswer: string

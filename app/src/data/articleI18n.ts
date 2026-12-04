@@ -227,7 +227,7 @@ export function articleText(language: Language) {
 }
 
 const readerVi = {
-  kicker: 'Thư viện bài viết', title: 'Bài viết', subtitle: 'Kiến thức lập trình do tác giả TechVerse chia sẻ.', filters: 'Bộ lọc', count: '{n} bài',
+  kicker: 'Thư viện bài viết', title: 'Bài viết', subtitle: 'Tổng hợp bài viết chuyên sâu về kiến trúc hệ thống, thiết kế phần mềm, mẹo tối ưu hiệu năng và kinh nghiệm thực chiến từ đội ngũ tác giả TechVerse. Mọi bài viết đều qua kiểm duyệt kỹ lưỡng kèm mã nguồn minh họa dễ áp dụng ngay vào dự án.', filters: 'Bộ lọc', count: '{n} bài',
   search: 'Tìm bài viết', searchPlaceholder: 'Tìm bài viết…', clearSearch: 'Xóa từ khóa', submitSearch: 'Tìm', topics: 'Chủ đề', allTopics: 'Tất cả', tag: 'Thẻ', allTags: 'Mọi thẻ',
   sort: 'Sắp xếp', newest: 'Mới nhất', oldest: 'Cũ nhất', optionsError: 'Không tải được chủ đề và thẻ.', list: 'Danh sách bài viết',
   emptyFiltered: 'Không tìm thấy bài viết phù hợp', emptyFilteredText: 'Thử từ khóa hoặc bộ lọc khác.', empty: 'Chưa có bài viết nào', emptyText: 'Bài viết sẽ xuất hiện ở đây khi được xuất bản.',
@@ -248,7 +248,7 @@ const readerVi = {
 }
 type ReaderCopy = typeof readerVi
 const readerEn: ReaderCopy = {
-  kicker: 'Article library', title: 'Articles', subtitle: 'Programming knowledge shared by TechVerse authors.', filters: 'Filters', count: '{n} articles',
+  kicker: 'Article library', title: 'Articles', subtitle: 'In-depth technical articles covering system architecture, software design patterns, performance tuning, and real-world engineering lessons from TechVerse authors. Every post is peer-reviewed and packed with practical code examples you can apply right away.', filters: 'Filters', count: '{n} articles',
   search: 'Search articles', searchPlaceholder: 'Search articles…', clearSearch: 'Clear keyword', submitSearch: 'Search', topics: 'Topics', allTopics: 'All', tag: 'Tag', allTags: 'All tags',
   sort: 'Sort', newest: 'Newest', oldest: 'Oldest', optionsError: 'Unable to load topics and tags.', list: 'Articles',
   emptyFiltered: 'No matching articles', emptyFilteredText: 'Try another keyword or filter.', empty: 'No articles yet', emptyText: 'Articles appear here once they are published.',

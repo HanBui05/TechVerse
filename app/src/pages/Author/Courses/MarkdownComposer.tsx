@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { courseErrorText, courseText } from '../../../data/courseI18n'
 import { ApiError } from '../../../services/api/client'
 import { authorCourses } from '../../../services/courseService'
+import { MarkdownToolbar, markdownStats } from '../MarkdownToolbar'
 import type { ImageIssue } from '../../../types/articles'
 import type { Language } from '../../../types/preferences'
 
@@ -67,20 +68,30 @@ export function MarkdownComposer({ language, value, onChange, disabled, upload, 
     <input ref={el => { files.current[name] = el }} type="file" className="sr-only" tabIndex={-1} aria-label={aria} accept={accept}
       onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) onFile(file) }} />
 
-  return <section className="flex min-w-0 flex-col gap-3">
-    <div className="flex flex-wrap items-center gap-2">
-      {input('import', t('importInput'), file => void importFile(file), '.md,.txt,text/markdown,text/plain')}
-      <Button type="button" size="sm" variant="outline" className={touch} disabled={disabled || busy} onClick={() => files.current.import?.click()}><FileUp />{t('importFile')}</Button>
-      {input('insert', t('insertInput'), file => void insertImage(file), IMAGE_TYPES.join(','))}
-      <Button type="button" size="sm" variant="outline" className={touch} disabled={disabled || busy || !upload} onClick={() => files.current.insert?.click()}><ImagePlus />{t('insertImage')}</Button>
-      {extra}
+  const stats = markdownStats(value)
+
+  return <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-2xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {input('import', t('importInput'), file => void importFile(file), '.md,.txt,text/markdown,text/plain')}
+        <Button type="button" size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={disabled || busy} onClick={() => files.current.import?.click()}><FileUp />{t('importFile')}</Button>
+        {input('insert', t('insertInput'), file => void insertImage(file), IMAGE_TYPES.join(','))}
+        <Button type="button" size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={disabled || busy || !upload} onClick={() => files.current.insert?.click()}><ImagePlus />{t('insertImage')}</Button>
+        {extra}
+      </div>
       {!upload && <span className="text-xs text-muted-foreground">{t('saveLessonFirst')}</span>}
     </div>
+    <MarkdownToolbar language={language} textareaRef={area} value={value} onChange={onChange} disabled={disabled || busy} />
     {busy && <p role="status" className="text-xs text-muted-foreground">{t('uploading')}</p>}
     {notice && <p role="status" className="text-xs text-tone-green-fg">{notice}</p>}
-    {message && <p role="alert" className="text-sm text-danger">{message}</p>}
+    {message && <p role="alert" className="rounded-lg border border-tone-rose-border bg-tone-rose-bg px-3 py-2 text-sm text-danger">{message}</p>}
     <Label htmlFor={`${uid}-md`} className="sr-only">{label}</Label>
     <Textarea id={`${uid}-md`} ref={area} readOnly={disabled} spellCheck={false} value={value} onChange={e => onChange(e.target.value)} aria-invalid={invalid || undefined} aria-describedby={describedBy}
-      className="h-[45vh] max-h-[70vh] resize-y overflow-y-auto font-mono text-sm leading-relaxed [field-sizing:fixed]" />
+      placeholder={language === 'vi' ? 'Nhập nội dung bằng Markdown hoặc dùng thanh công cụ phía trên...' : 'Write content in Markdown or use the formatting toolbar above...'}
+      className="h-[46vh] max-h-[70vh] resize-y overflow-y-auto rounded-xl bg-background px-4 py-3 font-mono text-sm leading-relaxed [field-sizing:fixed]" />
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <span className="tabular-nums">{language === 'vi' ? `${stats.words} từ · ${stats.chars} ký tự` : `${stats.words} words · ${stats.chars} chars`}</span>
+      <span>{language === 'vi' ? 'Hỗ trợ Markdown, khối mã và ảnh tải lên' : 'Supports Markdown, code blocks & uploaded images'}</span>
+    </div>
   </section>
 }

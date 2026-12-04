@@ -73,13 +73,18 @@ export function ProfilePage({ language, profile, onLogout, onLogoutAll, onProfil
   const canChangePassword = profile.hasLocalPassword === true
   const active = canChangePassword ? panel : 'personal'
   const navItem = (value: typeof panel, icon: ReactNode, label: string) =>
-    <Button type="button" variant="ghost" className={cn('w-full justify-start', active === value && 'bg-accent text-accent-foreground')}
+    <Button type="button" variant="ghost" className={cn('w-full justify-start rounded-xl', active === value && 'border border-primary-soft-border bg-primary-soft font-semibold text-accent-text hover:bg-primary-soft hover:text-accent-text')}
       aria-current={active === value ? 'page' : undefined} onClick={() => setPanel(value)}>{icon}{label}</Button>
 
-  return <main className="tw-page mx-auto flex min-h-svh w-full max-w-7xl flex-col gap-6 px-6 py-8 lg:px-8">
-    <header className="flex flex-col gap-1"><h1 className="text-2xl font-bold">{t.title}</h1><p className="text-sm text-muted-foreground">{t.subtitle}</p></header>
-    <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <Card className="gap-4 rounded-2xl p-5">
+  return <main className="tw-page flex min-h-svh w-full flex-col pb-12">
+    <section className="tv-hero-wash w-full border-b border-border">
+      <header className="mx-auto flex w-full max-w-7xl flex-col gap-1 px-6 py-8 lg:px-8">
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{t.title}</h1>
+        <p className="text-sm text-muted-foreground">{t.subtitle}</p>
+      </header>
+    </section>
+    <div className="mx-auto grid w-full max-w-7xl items-start gap-6 px-6 py-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:px-8">
+      <Card className="gap-4 rounded-2xl p-5 shadow-2xs dark:shadow-none">
         <div className="flex min-w-0 items-center gap-3">
           <UserAvatar className="size-17 text-xl" name={profile.fullName} url={profile.avatarUrl} />
           <div className="flex min-w-0 flex-col"><strong className="truncate text-base">{profile.fullName}</strong><span className="truncate text-xs text-muted-foreground">{profile.email}</span></div>
@@ -91,20 +96,20 @@ export function ProfilePage({ language, profile, onLogout, onLogoutAll, onProfil
         <Separator />
         <SessionActions t={t} onLogout={onLogout} onLogoutAll={onLogoutAll} />
       </Card>
-      <Card className="gap-0 rounded-2xl py-0" aria-labelledby="profile-panel-title" role="region">
+      <Card className="gap-0 overflow-hidden rounded-2xl py-0 shadow-2xs dark:shadow-none" aria-labelledby="profile-panel-title" role="region">
         {active === 'personal'
           ? <PersonalForm t={t} language={language} profile={profile} onProfileChange={onProfileChange} avatar={<AvatarUpload profile={profile} onProfileChange={onProfileChange} language={language} />} />
-          : <><PanelHeader icon={<KeyRound />} title={t.password} description={t.passwordDesc} /><div className="p-5"><ChangePasswordPanel language={language} /></div></>}
+          : <><PanelHeader icon={<KeyRound />} title={t.password} description={t.passwordDesc} /><div className="p-6"><ChangePasswordPanel language={language} /></div></>}
       </Card>
     </div>
   </main>
 }
 
 function PanelHeader({ icon, title, description, action }: { icon: ReactNode; title: string; description: string; action?: ReactNode }) {
-  return <header className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
+  return <header className="flex items-center justify-between gap-4 border-b border-border bg-muted/25 px-6 py-4">
     <div className="flex min-w-0 items-center gap-3">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent text-accent-text [&_svg]:size-4" aria-hidden="true">{icon}</span>
-      <div className="min-w-0"><h2 id="profile-panel-title" className="text-sm font-semibold">{title}</h2><p className="text-xs text-muted-foreground">{description}</p></div>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text [&_svg]:size-4" aria-hidden="true">{icon}</span>
+      <div className="min-w-0"><h2 id="profile-panel-title" className="text-sm font-bold">{title}</h2><p className="text-xs text-muted-foreground">{description}</p></div>
     </div>
     {action}
   </header>
@@ -156,7 +161,7 @@ function PersonalForm({ t, language, profile, onProfileChange, avatar }: { t: Pr
   const cancel = () => { setForm(current => ({ ...current, values: current.baseline })); setErrors({}); setEditing(false) }
 
   const header = <PanelHeader icon={<UserRound />} title={t.personal} description={t.personalDesc}
-    action={!editing && <Button type="button" variant="outline" size="sm" onClick={startEditing}><PencilLine aria-hidden="true" />{t.edit}</Button>} />
+    action={!editing && <Button type="button" variant="outline" size="sm" className="rounded-full px-4" onClick={startEditing}><PencilLine aria-hidden="true" />{t.edit}</Button>} />
 
   // Same field grid in both modes (read-only until Edit) so switching modes never shifts the layout.
   const field = (key: Field, label: string, props: { type?: string; maxLength?: number; autoComplete?: string; inputMode?: 'numeric' | 'tel'; placeholder?: string }, format = (value: string) => value, extra?: ReactNode) => <div className="flex flex-col gap-2">
@@ -199,8 +204,8 @@ function PersonalForm({ t, language, profile, onProfileChange, avatar }: { t: Pr
       </div>
       {notice && <Notice {...notice} />}
       {editing && <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" disabled={saving} onClick={cancel}>{t.cancel}</Button>
-        <Button type="submit" disabled={saving || !dirty.length}>{saving ? t.saving : t.save}</Button>
+        <Button type="button" variant="outline" className="rounded-full px-4" disabled={saving} onClick={cancel}>{t.cancel}</Button>
+        <Button type="submit" className="rounded-full px-5" disabled={saving || !dirty.length}>{saving ? t.saving : t.save}</Button>
       </div>}
     </form>
   </div></>

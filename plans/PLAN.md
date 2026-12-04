@@ -2,7 +2,7 @@
 
 Mỗi module có đúng một spec `plans/<module>.md` và một nhật ký `plans/<module>.log.md`. [`PROJECT_CONTEXT.md`](../docs/PROJECT_CONTEXT.md): Codex đọc mục 1–3, 5 trước mọi task; Claude chỉ đọc khi task đụng tới. Lý do các quyết định cũ: [`DECISIONS.md`](DECISIONS.md).
 
-Module đang làm: [frontend-test-fix](frontend-test-fix.md)
+Module đang làm: [paid-course-payout-guard](paid-course-payout-guard.md)
 
 <!-- Hook SessionStart của Claude đọc đúng dòng trên (dạng `[slug](slug.md)`, “—” nếu không có) để tự nạp mục “Bắt đầu từ đây” của log. Đổi module thì sửa dòng này. -->
 
@@ -32,6 +32,9 @@ Module đang làm: [frontend-test-fix](frontend-test-fix.md)
 | Deploy readiness | — (làn nhẹ, [brief](deploy-readiness.md), 2026-11-23) | Hoàn tất | Claude | Task 1–2 đã nhận, brief đồng bộ; PR #16 đã merge vào `main` 2026-11-23, CI đạt. Còn deploy thật theo RUNBOOK khi có tên miền. Làm trước Dashboard stats. | [log](deploy-readiness.log.md) |
 | AI docs optimization | — (làn nhẹ, [brief](ai-docs-optimization.brief.md), 2026-11-13) | Đóng | Claude | Người dùng đóng 2026-11-24: giữ phần đã làm (`PLAN.md` ≤ 60 dòng, có `DECISIONS.md`), không làm phần còn lại (rút gọn `PROJECT_CONTEXT.md`, `plans/archive/`, job frontend trong CI). | — |
 | Frontend test fix | — (làn nhẹ, 2026-11-24) | Xong | Claude | Task đã nhận (2026-11-24): sửa 4 test frontend lỗi thời; chờ PR nhánh `fix/frontend-tests`. Xem log. | [log](frontend-test-fix.log.md) |
+| Interview browse | [spec](interview-browse.md) | Đang làm | Claude | Task 1 + 2 đã nhận (2026-12-04), commit cục bộ; chờ đồng bộ spec + PR. Xem log. | [log](interview-browse.log.md) |
+| UI redesign | [spec](ui-redesign.md) | Đang thực hiện | Claude | Code dở của phiên song song đã commit `fb01fdf` trên `feature/ui-redesign` (2026-12-04); chưa test đầy đủ, chưa có log riêng. | — |
+| Paid course payout guard | — (làn nhẹ, [brief](paid-course-payout-guard.md), 2026-12-04) | Đã chốt | Claude | Task 1, 2 đã nhận (2026-12-04); còn đồng bộ spec cuối module. | [log](paid-course-payout-guard.log.md) |
 
 Đã xong: Author profile (Backend) — [spec](author-profile.md), [log](author-profile.log.md) · UI foundation v2 (shadcn) — [spec](ui-foundation-v2.md), [log](ui-foundation-v2.log.md) · Article flow (2026-11-04, PR #2) — [spec](article-flow.md), [log](article-flow.log.md) · AI assist (2026-11-06, PR #3) — [spec](ai-assist.md), [log](ai-assist.log.md).
 

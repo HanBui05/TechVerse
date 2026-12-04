@@ -199,165 +199,169 @@ export function ForumQuestionEditorPage({ language = 'vi' }: { language?: Langua
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="tw-page flex min-w-0 flex-1 flex-col pb-12">
       {dataRouter && <LeaveGuard dirty={dirtyNow} language={language} />}
 
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <div className="flex items-center gap-3">
-          <Button asChild variant="ghost" size="sm" className={touch}>
-            <Link to={id ? `/forum/${id}` : '/forum'}>
-              <ArrowLeft aria-hidden />
-              {t('heading')}
-            </Link>
-          </Button>
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+      <section className="tv-hero-wash w-full border-b border-border">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <Link
+            to={id ? `/forum/${id}` : '/forum'}
+            className={`inline-flex items-center gap-1.5 self-start rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${touch}`}
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            {t('heading')}
+          </Link>
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
             {id ? t('editQuestion') : t('askQuestion')}
           </h1>
         </div>
-      </header>
+      </section>
 
-      {error && (
-        <p role="alert" className="rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+        {error && (
+          <p role="alert" className="rounded-xl border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+            {error}
+          </p>
+        )}
 
-      <form onSubmit={e => void submit(e)} noValidate>
-        <fieldset disabled={busy} className="flex flex-col gap-5">
-          <Card className="gap-5 rounded-xl p-6">
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="forum-title" className={fieldLabel}>{t('titleField')} *</Label>
-                <span className="text-xs tabular-nums text-muted-foreground">{form.title.trim().length}/150</span>
-              </div>
-              <Input
-                id="forum-title"
-                value={form.title}
-                placeholder={t('titlePlaceholder')}
-                aria-invalid={Boolean(problems.title)}
-                aria-describedby="forum-title-error"
-                className={touch}
-                onChange={e => setForm({ ...form, title: e.target.value })}
-              />
-              {problems.title && (
-                <p id="forum-title-error" role="alert" className="text-xs text-danger">
-                  {t(problems.title)}
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="forum-topic-select" className={fieldLabel}>{t('topic')} *</Label>
-              <NativeSelect
-                id="forum-topic-select"
-                value={form.topicId}
-                aria-invalid={Boolean(problems.topicId)}
-                aria-describedby="forum-topic-error"
-                className={`w-full ${touch}`}
-                onChange={e => setForm({ ...form, topicId: e.target.value })}
-              >
-                <NativeSelectOption value="">{t('chooseTopic')}</NativeSelectOption>
-                {topics.map(o => (
-                  <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>
-                ))}
-                {question && !topics.some(o => o.id === question.topic.id) && (
-                  <NativeSelectOption value={question.topic.id}>{question.topic.name}</NativeSelectOption>
-                )}
-              </NativeSelect>
-              {problems.topicId && (
-                <p id="forum-topic-error" role="alert" className="text-xs text-danger">
-                  {t(problems.topicId)}
-                </p>
-              )}
-              {topicsError && (
-                <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-tone-rose-bg px-3 py-2 text-xs text-danger">
-                  <span>{topicsError}</span>
-                  <Button type="button" size="sm" variant="outline" className={touch} onClick={loadTopics}>
-                    <RefreshCw aria-hidden />
-                    {t('retry')}
-                  </Button>
+        <form onSubmit={e => void submit(e)} noValidate>
+          <fieldset disabled={busy} className="flex flex-col gap-5">
+            <Card className="gap-5 rounded-2xl p-6 shadow-2xs sm:p-8 dark:shadow-none">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="forum-title" className={fieldLabel}>{t('titleField')} *</Label>
+                  <span className="text-xs tabular-nums text-muted-foreground">{form.title.trim().length}/150</span>
                 </div>
-              )}
-            </div>
+                <Input
+                  id="forum-title"
+                  value={form.title}
+                  placeholder={t('titlePlaceholder')}
+                  aria-invalid={Boolean(problems.title)}
+                  aria-describedby="forum-title-error"
+                  className={touch}
+                  onChange={e => setForm({ ...form, title: e.target.value })}
+                />
+                {problems.title && (
+                  <p id="forum-title-error" role="alert" className="text-xs text-danger">
+                    {t(problems.title)}
+                  </p>
+                )}
+              </div>
 
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label htmlFor="forum-content" className={fieldLabel}>{t('contentField')} *</Label>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs tabular-nums text-muted-foreground">{form.content.trim().length}/10.000</span>
-                  <div className="inline-flex rounded-lg border border-border p-0.5">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={tab === 'write' ? 'default' : 'ghost'}
-                      aria-pressed={tab === 'write'}
-                      className={`h-7 px-2.5 text-xs ${touch}`}
-                      onClick={() => setTab('write')}
-                    >
-                      <PencilLine aria-hidden className="size-3.5" />
-                      {t('writeTab')}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={tab === 'preview' ? 'default' : 'ghost'}
-                      aria-pressed={tab === 'preview'}
-                      className={`h-7 px-2.5 text-xs ${touch}`}
-                      onClick={() => setTab('preview')}
-                    >
-                      <Eye aria-hidden className="size-3.5" />
-                      {t('previewTab')}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="forum-topic-select" className={fieldLabel}>{t('topic')} *</Label>
+                <NativeSelect
+                  id="forum-topic-select"
+                  value={form.topicId}
+                  aria-invalid={Boolean(problems.topicId)}
+                  aria-describedby="forum-topic-error"
+                  className={`w-full ${touch}`}
+                  onChange={e => setForm({ ...form, topicId: e.target.value })}
+                >
+                  <NativeSelectOption value="">{t('chooseTopic')}</NativeSelectOption>
+                  {topics.map(o => (
+                    <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>
+                  ))}
+                  {question && !topics.some(o => o.id === question.topic.id) && (
+                    <NativeSelectOption value={question.topic.id}>{question.topic.name}</NativeSelectOption>
+                  )}
+                </NativeSelect>
+                {problems.topicId && (
+                  <p id="forum-topic-error" role="alert" className="text-xs text-danger">
+                    {t(problems.topicId)}
+                  </p>
+                )}
+                {topicsError && (
+                  <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-tone-rose-bg px-3 py-2 text-xs text-danger">
+                    <span>{topicsError}</span>
+                    <Button type="button" size="sm" variant="outline" className={touch} onClick={loadTopics}>
+                      <RefreshCw aria-hidden />
+                      {t('retry')}
                     </Button>
                   </div>
-                </div>
+                )}
               </div>
 
-              {tab === 'write' ? (
-                <Textarea
-                  id="forum-content"
-                  rows={10}
-                  value={form.content}
-                  placeholder={t('contentPlaceholder')}
-                  aria-invalid={Boolean(contentProblemText)}
-                  aria-describedby="forum-content-error"
-                  onChange={e => {
-                    setForm({ ...form, content: e.target.value })
-                    if (contentServerError) setContentServerError('')
-                  }}
-                />
-              ) : (
-                <div
-                  role="region"
-                  aria-label={t('previewTab')}
-                  className="min-h-52 rounded-lg border border-border bg-muted/20 p-4"
-                >
-                  {form.content.trim() ? (
-                    <MarkdownContent content={form.content} language={language} imageAllowed={() => false} />
-                  ) : (
-                    <p className="text-sm text-muted-foreground">{t('previewEmpty')}</p>
-                  )}
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="forum-content" className={fieldLabel}>{t('contentField')} *</Label>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs tabular-nums text-muted-foreground">{form.content.trim().length}/10.000</span>
+                    <div className="inline-flex rounded-full border border-border bg-muted/60 p-0.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={tab === 'write' ? 'default' : 'ghost'}
+                        aria-pressed={tab === 'write'}
+                        className={`h-7 rounded-full px-3 text-xs ${touch}`}
+                        onClick={() => setTab('write')}
+                      >
+                        <PencilLine aria-hidden className="size-3.5" />
+                        {t('writeTab')}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={tab === 'preview' ? 'default' : 'ghost'}
+                        aria-pressed={tab === 'preview'}
+                        className={`h-7 rounded-full px-3 text-xs ${touch}`}
+                        onClick={() => setTab('preview')}
+                      >
+                        <Eye aria-hidden className="size-3.5" />
+                        {t('previewTab')}
+                      </Button>
+                    </div>
+                  </div>
                 </div>
-              )}
 
-              {contentProblemText && (
-                <p id="forum-content-error" role="alert" className="text-xs text-danger">
-                  {contentProblemText}
-                </p>
-              )}
-            </div>
+                {tab === 'write' ? (
+                  <Textarea
+                    id="forum-content"
+                    rows={10}
+                    value={form.content}
+                    placeholder={t('contentPlaceholder')}
+                    aria-invalid={Boolean(contentProblemText)}
+                    aria-describedby="forum-content-error"
+                    className="rounded-xl bg-background"
+                    onChange={e => {
+                      setForm({ ...form, content: e.target.value })
+                      if (contentServerError) setContentServerError('')
+                    }}
+                  />
+                ) : (
+                  <div
+                    role="region"
+                    aria-label={t('previewTab')}
+                    className="min-h-52 rounded-xl border border-border bg-muted/20 p-4"
+                  >
+                    {form.content.trim() ? (
+                      <MarkdownContent content={form.content} language={language} imageAllowed={() => false} />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">{t('previewEmpty')}</p>
+                    )}
+                  </div>
+                )}
 
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-              <Button asChild type="button" variant="outline" className={touch}>
-                <Link to={id ? `/forum/${id}` : '/forum'}>{t('cancel')}</Link>
-              </Button>
-              <Button type="submit" className={touch} disabled={!canSubmit}>
-                <Send aria-hidden />
-                {busy ? t('saving') : id ? t('save') : t('postQuestion')}
-              </Button>
-            </div>
-          </Card>
-        </fieldset>
-      </form>
+                {contentProblemText && (
+                  <p id="forum-content-error" role="alert" className="text-xs text-danger">
+                    {contentProblemText}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+                <Button asChild type="button" variant="outline" className={`rounded-full px-4 ${touch}`}>
+                  <Link to={id ? `/forum/${id}` : '/forum'}>{t('cancel')}</Link>
+                </Button>
+                <Button type="submit" className={`rounded-full px-5 ${touch}`} disabled={!canSubmit}>
+                  <Send aria-hidden />
+                  {busy ? t('saving') : id ? t('save') : t('postQuestion')}
+                </Button>
+              </div>
+            </Card>
+          </fieldset>
+        </form>
+      </div>
     </main>
   )
 }

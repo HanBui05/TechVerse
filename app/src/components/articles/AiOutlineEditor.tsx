@@ -54,18 +54,18 @@ export function AiOutlineEditor({ value, tags, onChange, showErrors, disabled = 
   </div>
 
   return <div ref={root} className="flex flex-col gap-4">
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       <div className="flex justify-between gap-2"><Label htmlFor={`${uid}-title`} className={label}>{t('outlineTitle')} *</Label><span className="text-xs tabular-nums text-muted-foreground">{value.title.length}/255</span></div>
-      <Input id={`${uid}-title`} value={value.title} maxLength={255} readOnly={disabled} className={touch} onChange={e => set({ title: e.target.value })} {...described('title')} />
+      <Input id={`${uid}-title`} value={value.title} maxLength={255} readOnly={disabled} className={`h-10 rounded-xl bg-background font-medium ${touch}`} onChange={e => set({ title: e.target.value })} {...described('title')} />
       {error('title')}
     </div>
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       <div className="flex justify-between gap-2"><Label htmlFor={`${uid}-summary`} className={label}>{t('summary')} *</Label><span className="text-xs tabular-nums text-muted-foreground">{value.summary.length}/500</span></div>
-      <Textarea id={`${uid}-summary`} rows={3} maxLength={500} readOnly={disabled} value={value.summary} onChange={e => set({ summary: e.target.value })} {...described('summary')} />
+      <Textarea id={`${uid}-summary`} rows={3} maxLength={500} readOnly={disabled} className="rounded-xl bg-background" value={value.summary} onChange={e => set({ summary: e.target.value })} {...described('summary')} />
       {error('summary')}
     </div>
 
-    <div role="group" aria-labelledby={`${uid}-tags`} className="flex flex-col gap-2">
+    <div role="group" aria-labelledby={`${uid}-tags`} className="flex flex-col gap-2 rounded-xl border border-border/70 bg-muted/15 p-3.5">
       <span id={`${uid}-tags`} className={label}>{t('tags')} ({value.tagIds.length}/{MAX_TAGS})</span>
       <div className="flex flex-wrap items-center gap-1.5">
         {value.tagIds.filter(id => !suggestions.includes(id)).map(id => <Badge key={id} tone={toneFor(name(id) ?? id)} className="max-w-full gap-1 whitespace-normal pr-0.5 [overflow-wrap:anywhere]">
@@ -88,33 +88,36 @@ export function AiOutlineEditor({ value, tags, onChange, showErrors, disabled = 
       {value.sections.map((section, i) => {
         const sectionName = t('section', { n: i + 1 })
         const updateSection = (patch: Partial<typeof section>) => setSections(value.sections.map((s, k) => k === i ? { ...s, ...patch } : s))
-        return <li key={i} className="flex flex-col gap-3 rounded-xl border border-border p-3 sm:p-4">
+        return <li key={i} className="flex flex-col gap-3 rounded-xl border border-border bg-muted/15 p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-semibold">{sectionName}</span>
+            <span className="inline-flex items-center gap-2 text-sm font-bold text-foreground">
+              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-lg border border-primary-soft-border bg-primary-soft px-1.5 text-xs font-bold tabular-nums text-accent-text">H2</span>
+              {sectionName}
+            </span>
             {arrows(`h-${i}`, sectionName, i, value.sections.length, to => setSections(move(value.sections, i, to)), () => setSections(value.sections.filter((_, k) => k !== i)))}
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor={`${uid}-h-${i}`} className="sr-only">{t('heading', { n: i + 1 })}</Label>
-            <Input id={`${uid}-h-${i}`} value={section.heading} maxLength={120} readOnly={disabled} placeholder="H2" className={touch} onChange={e => updateSection({ heading: e.target.value })} {...described(`h-${i}`)} />
+            <Input id={`${uid}-h-${i}`} value={section.heading} maxLength={120} readOnly={disabled} placeholder="H2" className={`h-9 rounded-lg bg-background font-medium ${touch}`} onChange={e => updateSection({ heading: e.target.value })} {...described(`h-${i}`)} />
             {error(`h-${i}`)}
           </div>
           {section.subsections.map((sub, j) => {
             const subName = t('sub', { n: i + 1, m: j + 1 })
-            return <div key={j} className="flex flex-col gap-1 sm:pl-6">
+            return <div key={j} className="flex flex-col gap-1 border-l-2 border-primary/30 pl-3 sm:ml-2 sm:pl-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Label htmlFor={`${uid}-h-${i}-${j}`} className="sr-only">{subName}</Label>
-                <Input id={`${uid}-h-${i}-${j}`} value={sub} maxLength={120} readOnly={disabled} placeholder="H3" className={`min-w-0 flex-1 basis-48 ${touch}`} onChange={e => updateSection({ subsections: section.subsections.map((s, k) => k === j ? e.target.value : s) })} {...described(`h-${i}-${j}`)} />
+                <Input id={`${uid}-h-${i}-${j}`} value={sub} maxLength={120} readOnly={disabled} placeholder="H3" className={`h-9 min-w-0 flex-1 basis-48 rounded-lg bg-background ${touch}`} onChange={e => updateSection({ subsections: section.subsections.map((s, k) => k === j ? e.target.value : s) })} {...described(`h-${i}-${j}`)} />
                 {arrows(`h-${i}-${j}`, subName, j, section.subsections.length, to => updateSection({ subsections: move(section.subsections, j, to) }), () => updateSection({ subsections: section.subsections.filter((_, k) => k !== j) }))}
               </div>
               {error(`h-${i}-${j}`)}
             </div>
           })}
-          <Button type="button" size="sm" variant="ghost" className={`self-start ${touch}`} disabled={disabled || section.subsections.length >= 4} onClick={() => updateSection({ subsections: [...section.subsections, ''] })}><Plus />{t('addSub')}</Button>
+          <Button type="button" size="sm" variant="ghost" className={`self-start rounded-lg text-xs text-muted-foreground hover:text-foreground ${touch}`} disabled={disabled || section.subsections.length >= 4} onClick={() => updateSection({ subsections: [...section.subsections, ''] })}><Plus />{t('addSub')}</Button>
         </li>
       })}
     </ol>
     <div className="flex flex-wrap items-center gap-3">
-      <Button type="button" size="sm" variant="outline" className={touch} disabled={disabled || value.sections.length >= 8} onClick={() => setSections([...value.sections, { heading: '', subsections: [] }])}><Plus />{t('addSection')}</Button>
+      <Button type="button" size="sm" variant="outline" className={`rounded-full ${touch}`} disabled={disabled || value.sections.length >= 8} onClick={() => setSections([...value.sections, { heading: '', subsections: [] }])}><Plus />{t('addSection')}</Button>
       <span className="text-xs tabular-nums text-muted-foreground">{value.sections.length}/8</span>
       {error('sections')}
     </div>

@@ -1,13 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, matchPath, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import type { ComponentType, ReactNode } from 'react'
-import { Menu, Moon } from 'lucide-react'
-import { Brand } from './components/brand/Brand'
 import { Sidebar } from './components/layout/Sidebar'
 import { ModeratorSidebar } from './components/layout/ModeratorSidebar'
 import { AdminSidebar } from './components/layout/AdminSidebar'
-import { SidebarProvider, useSidebar } from '@/components/ui/sidebar'
-import { Button } from '@/components/ui/button'
+import { Topbar } from './components/layout/Topbar'
+import { SidebarProvider } from '@/components/ui/sidebar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { copy } from './data/i18n'
 import { HomePage } from './pages/Home/HomePage'
@@ -17,6 +15,7 @@ import { login as loginWithApi, logout as logoutFromApi, logoutAll as logoutAllF
 import { setAccessToken } from './services/api/client'
 import { register as registerWithApi } from './services/registerService'
 import { getMyProfile, type UserProfile } from './services/profileService'
+import { clearTutorHistory } from './services/courseService'
 
 // Pages export by name; each lazy page becomes its own chunk, so the first visit loads only the shell and its route.
 function lazyPage<K extends string, M extends Record<K, ComponentType<any>>>(load: () => Promise<M>, name: K) {
@@ -51,6 +50,8 @@ const PracticeAttemptReviewPage = lazyPage(() => import('./pages/Practice/Practi
 const PracticeHistoryPage = lazyPage(() => import('./pages/Practice/PracticeHistoryPage'), 'PracticeHistoryPage')
 const InterviewListPage = lazyPage(() => import('./pages/Interview/InterviewListPage'), 'InterviewListPage')
 const InterviewDetailPage = lazyPage(() => import('./pages/Interview/InterviewDetailPage'), 'InterviewDetailPage')
+const InterviewTopicsPage = lazyPage(() => import('./pages/Interview/InterviewTopicsPage'), 'InterviewTopicsPage')
+const InterviewStudyPage = lazyPage(() => import('./pages/Interview/InterviewStudyPage'), 'InterviewStudyPage')
 const ForumListPage = lazyPage(() => import('./pages/Forum/ForumListPage'), 'ForumListPage')
 const ForumQuestionEditorPage = lazyPage(() => import('./pages/Forum/ForumQuestionEditorPage'), 'ForumQuestionEditorPage')
 const ForumQuestionDetailPage = lazyPage(() => import('./pages/Forum/ForumQuestionDetailPage'), 'ForumQuestionDetailPage')
@@ -131,6 +132,15 @@ export default function App() {
   const t = copy[language]
   useEffect(() => { localStorage.setItem('techverse-theme', theme); document.documentElement.dataset.theme = theme }, [theme])
   useEffect(() => { localStorage.setItem('techverse-language', language); document.documentElement.lang = language }, [language])
+  // Every way of losing the session (sign-out, all devices, expiry, a fresh Google callback) passes through here.
+  useEffect(() => { if (!authenticated) clearTutorHistory() }, [authenticated])
+  const toggleTheme = useCallback(() => setTheme(prev => prev === 'dark' ? 'light' : 'dark'), [])
+  const toggleLanguage = useCallback(() => setLanguage(prev => prev === 'vi' ? 'en' : 'vi'), [])
+  useEffect(() => {
+    const onToggle = (event: Event) => { event.preventDefault(); toggleTheme() }
+    window.addEventListener('techverse-toggle-theme', onToggle)
+    return () => window.removeEventListener('techverse-toggle-theme', onToggle)
+  }, [toggleTheme])
   useEffect(() => {
     if (!authenticated || isGoogleCallback || profile) return
     let cancelled = false
@@ -208,7 +218,7 @@ export default function App() {
   const routes = authenticated && !profile && !isAuthPage
       ? <main className={LOADING_MAIN}><p role="status">Đang đồng bộ phiên đăng nhập và quyền truy cập...</p></main>
       : <Suspense fallback={<main className={LOADING_MAIN} aria-busy="true"><Skeleton className="h-8 w-full max-w-md" /></main>}><Routes>
-      <Route path="/" element={<ReaderRoute roles={roles}><HomePage t={t} /></ReaderRoute>} />
+      <Route path="/" element={<ReaderRoute roles={roles}><HomePage t={t} language={language} /></ReaderRoute>} />
       <Route path="/blogs" element={<AuthRoute authenticated={authenticated}><ReaderRoute roles={roles}><BlogsPage language={language} canSave={canSave} /></ReaderRoute></AuthRoute>} />
       <Route path="/blogs/:id" element={<AuthRoute authenticated={authenticated}><ReaderRoute roles={roles}><BlogDetailPage language={language} canSave={canSave} /></ReaderRoute></AuthRoute>} />
       <Route path="/me/saved-articles" element={<AuthRoute authenticated={authenticated}><ReaderRoute roles={roles}><SavedArticlesPage language={language} /></ReaderRoute></AuthRoute>} />
@@ -221,7 +231,9 @@ export default function App() {
       <Route path="/practice/:id/attempt" element={<AuthRoute authenticated={authenticated} returnTo={location.pathname}><ReaderRoute roles={roles}><PracticeAttemptPage language={language} /></ReaderRoute></AuthRoute>} />
       <Route path="/me/practice" element={<AuthRoute authenticated={authenticated} returnTo="/me/practice"><ReaderRoute roles={roles}><PracticeHistoryPage language={language} /></ReaderRoute></AuthRoute>} />
       <Route path="/me/practice/:attemptId" element={<AuthRoute authenticated={authenticated} returnTo={location.pathname}><ReaderRoute roles={roles}><PracticeAttemptReviewPage language={language} /></ReaderRoute></AuthRoute>} />
-      <Route path="/interview" element={<ReaderRoute roles={roles}><InterviewListPage language={language} authenticated={authenticated} /></ReaderRoute>} />
+      <Route path="/interview" element={<ReaderRoute roles={roles}><InterviewTopicsPage language={language} authenticated={authenticated} /></ReaderRoute>} />
+      <Route path="/interview/topics/:topicId" element={<ReaderRoute roles={roles}><InterviewStudyPage language={language} authenticated={authenticated} /></ReaderRoute>} />
+      <Route path="/interview/questions" element={<ReaderRoute roles={roles}><InterviewListPage language={language} authenticated={authenticated} /></ReaderRoute>} />
       <Route path="/interview/:id" element={<ReaderRoute roles={roles}><InterviewDetailPage language={language} authenticated={authenticated} /></ReaderRoute>} />
       <Route path="/forum" element={<ForumListPage language={language} authenticated={authenticated} />} />
       <Route path="/forum/new" element={<AuthRoute authenticated={authenticated} returnTo="/forum/new"><ForumQuestionEditorPage language={language} /></AuthRoute>} />
@@ -290,22 +302,17 @@ export default function App() {
   // SidebarProvider is controlled by techverse-sidebar; its sidebar-gap reserves the desktop width, so pages need no margin.
   return <SidebarProvider open={!collapsed} onOpenChange={setSidebarOpen}>
     {sidebar}
-    <div className="flex min-w-0 flex-1 flex-col">
-      <MobileTopbar />
+    <div className="flex min-w-0 flex-1 flex-col bg-background">
+      <Topbar
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        language={language}
+        onToggleLanguage={toggleLanguage}
+        t={t}
+        authenticated={authenticated}
+        profile={profile}
+      />
       {routes}
     </div>
   </SidebarProvider>
-}
-
-// Mobile-only bar (< md): opens the sidebar sheet; the sheet itself handles focus, Escape and overlay.
-function MobileTopbar() {
-  const { setOpenMobile } = useSidebar()
-  const { pathname } = useLocation()
-  // Any navigation (menu link, logo, account link) closes the mobile sheet.
-  useEffect(() => { setOpenMobile(false) }, [pathname, setOpenMobile])
-  return <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-sidebar px-4 md:hidden">
-    <Button variant="ghost" size="icon" onClick={() => setOpenMobile(true)} aria-label="Open menu"><Menu /></Button>
-    <Brand compact />
-    <Button asChild variant="ghost" size="icon"><Link to="/settings/theme" aria-label="Theme settings"><Moon /></Link></Button>
-  </header>
 }

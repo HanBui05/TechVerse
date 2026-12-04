@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ChevronDown, ChevronUp, FileUp, ImagePlus, Images, Info, RefreshCw, Send, Sparkles, Trash2, Upload, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Circle, Columns2, Eye, FileText, FileUp, ImagePlus, Images, Info, PanelLeft, RefreshCw, Send, Sparkles, Trash2, Upload, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -18,6 +18,7 @@ import { TagPicker } from '../../components/TagPicker'
 import { ArticlePreview } from '../../components/articles/ArticlePreview'
 import { ArticleStatusBadges } from '../../components/articles/ArticleStatusBadges'
 import { ArticleActionMenu, fieldLabel, useArticleActions } from './AuthorBlogsPage'
+import { MarkdownToolbar, markdownStats } from './MarkdownToolbar'
 import { ApiError } from '../../services/api/client'
 import { articleErrorText, articleText } from '../../data/articleI18n'
 import { aiText } from '../../data/aiAssistI18n'
@@ -61,6 +62,7 @@ export function ArticleEditorPage({ language = 'vi' }: { language?: Language } =
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({})
   const [metaOpen, setMetaOpen] = useState(!id) // wireframe 2a-2: open for a new article, collapsed for an existing one
   const [view, setView] = useState<'preview' | 'published'>('preview')
+  const [studioLayout, setStudioLayout] = useState<'split' | 'write' | 'read'>('split')
   const [mobileTab, setMobileTab] = useState<'compose' | 'preview'>('compose')
   const [issuesSheet, setIssuesSheet] = useState(false)
   const [leaveTo, setLeaveTo] = useState<string | null>(null)
@@ -254,10 +256,19 @@ export function ArticleEditorPage({ language = 'vi' }: { language?: Language } =
   const submitBlocked = issues.length > 0
   const describe = (key: FieldKey) => fieldErrors[key] ? { 'aria-invalid': true, 'aria-describedby': `${uid}-${key}-error` } : {}
   const fieldError = (key: FieldKey) => fieldErrors[key] && <p id={`${uid}-${key}-error`} className="text-xs text-danger">{fieldErrors[key]}</p>
+  const selectedTopicName = topics.find(o => o.id === form.topicId)?.name
+  const stats = markdownStats(form.content)
+  const readinessItems = [
+    { key: 'title', ok: Boolean(form.title.trim()), label: language === 'vi' ? '1. Tiêu đề' : '1. Title' },
+    { key: 'topic', ok: Boolean(form.topicId), label: language === 'vi' ? '2. Chủ đề' : '2. Topic' },
+    { key: 'summary', ok: Boolean(form.summary.trim()), label: language === 'vi' ? '3. Tóm tắt' : '3. Summary' },
+    { key: 'content', ok: Boolean(form.content.trim()), label: language === 'vi' ? '4. Nội dung' : '4. Content' },
+  ]
+  const readyCount = readinessItems.filter(item => item.ok).length
 
   const saveButtons = !readOnly && <>
-    <Button variant="outline" className={touch} disabled={busy} onClick={() => void save('SAVE')}>{t('saveDraft')}</Button>
-    <Button className={touch} disabled={busy || submitBlocked} aria-describedby={submitBlocked ? `${uid}-blocked` : undefined} onClick={() => void save('SUBMIT')}><Send />{t('submit')}</Button>
+    <Button variant="outline" className={`rounded-full bg-card/85 ${touch}`} disabled={busy} onClick={() => void save('SAVE')}>{t('saveDraft')}</Button>
+    <Button className={`rounded-full ${touch}`} disabled={busy || submitBlocked} aria-describedby={submitBlocked ? `${uid}-blocked` : undefined} onClick={() => void save('SUBMIT')}><Send />{t('submit')}</Button>
   </>
 
   const issuePanel = <div role="region" aria-label={t('issues', { n: issues.length })} className="flex flex-col gap-3">
@@ -265,131 +276,243 @@ export function ArticleEditorPage({ language = 'vi' }: { language?: Language } =
     <ul className={`m-0 flex max-h-80 list-none flex-col divide-y divide-border p-0 ${scroll}`}>
       {issues.map((issue, i) => {
         const row = rows[issueKey(issue)] ?? {}
-        return <li key={issueKey(issue)} className="flex flex-col gap-2 py-2">
-          <span className="text-sm [overflow-wrap:anywhere]"><span className="font-medium">{issue.alt ? `“${issue.alt}”` : t('noAlt')}</span> · <code className="text-xs">{issue.source}</code> · <span className="text-muted-foreground">{t('line', { line: issue.line, column: issue.column })}</span></span>
+        return <li key={issueKey(issue)} className="flex flex-col gap-2 py-2.5">
+          <span className="text-sm [overflow-wrap:anywhere]"><span className="font-medium">{issue.alt ? `“${issue.alt}”` : t('noAlt')}</span> · <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{issue.source}</code> · <span className="text-muted-foreground">{t('line', { line: issue.line, column: issue.column })}</span></span>
           <div className="flex flex-wrap items-center gap-2">
             {fileInput(`issue-${i}`, t('replaceInput', { n: i + 1 }), files => void replaceIssue(issue, files[0]))}
-            <Button size="sm" variant="outline" className={touch} disabled={row.uploading || locked} onClick={() => pick(`issue-${i}`)}><Upload />{t('replace')}</Button>
-            <Button size="sm" variant="ghost" className={touch} disabled={row.uploading || locked} onClick={() => dropIssue(issue)}><X />{t('removeImage')}</Button>
+            <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={row.uploading || locked} onClick={() => pick(`issue-${i}`)}><Upload />{t('replace')}</Button>
+            <Button size="sm" variant="ghost" className={`rounded-lg ${touch}`} disabled={row.uploading || locked} onClick={() => dropIssue(issue)}><X />{t('removeImage')}</Button>
             {row.uploading && <span role="status" className="text-xs text-muted-foreground">{t('uploading')}</span>}
             {row.error && <span className="text-xs text-danger">{row.error}</span>}
-            {row.error && row.file && <Button size="sm" variant="outline" className={touch} disabled={locked} onClick={() => void replaceIssue(issue, row.file!)}><RefreshCw />{t('retry')}</Button>}
+            {row.error && row.file && <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={locked} onClick={() => void replaceIssue(issue, row.file!)}><RefreshCw />{t('retry')}</Button>}
           </div>
         </li>
       })}
     </ul>
     {fileInput('many', t('pickManyInput'), files => void matchFiles(files), IMAGE_TYPES.join(','), true)}
-    <Button size="sm" variant="secondary" className={`self-start ${touch}`} disabled={locked} onClick={() => pick('many')}><Images />{t('pickMany')}</Button>
+    <Button size="sm" variant="secondary" className={`self-start rounded-lg ${touch}`} disabled={locked} onClick={() => pick('many')}><Images />{t('pickMany')}</Button>
     {panelMessage && <p role="status" className="text-sm text-tone-amber-fg">{panelMessage}</p>}
   </div>
 
-  const metadata = <Card className="gap-0 rounded-2xl py-0">
-    <button type="button" aria-expanded={metaOpen} aria-controls={`${uid}-meta`} onClick={() => setMetaOpen(open => !open)} className={`flex w-full items-center justify-between gap-2 rounded-2xl border-0 bg-transparent px-6 py-4 text-left font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring ${touch}`}>
-      {t('metadata')}<span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">{metaOpen ? t('collapse') : t('expand')}{metaOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}</span>
+  const metadata = <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+    <button type="button" aria-expanded={metaOpen} aria-controls={`${uid}-meta`} onClick={() => setMetaOpen(open => !open)} className={`flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 border-0 bg-muted/20 px-5 py-4 text-left text-foreground transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring sm:px-6 ${touch}`}>
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text">
+          <FileText aria-hidden className="size-4" />
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-sm font-bold text-foreground sm:text-base">{t('metadata')}</span>
+          {!metaOpen && <span className="truncate text-xs text-muted-foreground">
+            {[
+              form.title.trim() || (language === 'vi' ? 'Chưa có tiêu đề' : 'Untitled'),
+              selectedTopicName || (language === 'vi' ? 'Chưa chọn chủ đề' : 'No topic'),
+              language === 'vi' ? `${form.tagIds.length} thẻ` : `${form.tagIds.length} tags`,
+              form.coverImageUrl ? (language === 'vi' ? 'Có ảnh bìa' : 'Cover set') : null,
+            ].filter(Boolean).join(' · ')}
+          </span>}
+        </span>
+      </span>
+      <span className="flex items-center gap-2">
+        {!readOnly && <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${readyCount === 4 && !submitBlocked ? 'border-tone-green-border bg-tone-green-bg text-tone-green-fg' : 'border-tone-amber-border bg-tone-amber-bg/70 text-tone-amber-fg'}`}>
+          {readyCount === 4 && !submitBlocked ? <CheckCircle2 aria-hidden className="size-3" /> : null}
+          {language === 'vi' ? `${readyCount}/4 mục bắt buộc` : `${readyCount}/4 required`}
+        </span>}
+        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">{metaOpen ? t('collapse') : t('expand')}{metaOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}</span>
+      </span>
     </button>
-    {metaOpen && <div id={`${uid}-meta`} className="grid gap-4 border-t border-border p-6 md:grid-cols-2">
-      <div className="flex flex-col gap-2 md:col-span-2">
-        <Label htmlFor={`${uid}-title`} className={fieldLabel}>{t('titleField')}</Label>
-        <Input id={`${uid}-title`} value={form.title} maxLength={255} readOnly={locked} className={touch} onChange={e => set('title', e.target.value)} {...describe('title')} />
+    {metaOpen && <div id={`${uid}-meta`} className="flex flex-col gap-5 border-t border-border p-5 sm:p-6">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1"><Label htmlFor={`${uid}-title`} className={fieldLabel}>{t('titleField')}</Label><span aria-hidden className="text-xs font-bold text-danger">*</span></span>
+          <span className="text-xs tabular-nums text-muted-foreground">{form.title.length}/255</span>
+        </div>
+        <Input id={`${uid}-title`} value={form.title} maxLength={255} readOnly={locked}
+          placeholder={language === 'vi' ? 'Nhập tiêu đề bài viết rõ ràng, hấp dẫn...' : 'Enter a clear, descriptive article title...'}
+          className={`h-10 rounded-xl bg-background text-sm font-medium ${touch}`} onChange={e => set('title', e.target.value)} {...describe('title')} />
         {fieldError('title')}
       </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={`${uid}-topic`} className={fieldLabel}>{t('topic')}</Label>
-        <NativeSelect id={`${uid}-topic`} value={form.topicId} disabled={locked} className={touch} onChange={e => set('topicId', e.target.value)} {...describe('topicId')}>
-          <NativeSelectOption value="">{t('chooseTopic')}</NativeSelectOption>
-          {topics.map(o => <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>)}
-        </NativeSelect>
-        {fieldError('topicId')}
-      </div>
-      <TagPicker language={language} options={tags} selected={form.tagIds} disabled={locked} onChange={ids => set('tagIds', ids)} />
-      <div className="flex flex-col gap-2 md:col-span-2">
-        <div className="flex justify-between gap-2"><Label htmlFor={`${uid}-summary`} className={fieldLabel}>{t('summary')}</Label><span className="text-xs tabular-nums text-muted-foreground">{form.summary.length}/500</span></div>
-        <Textarea id={`${uid}-summary`} rows={2} maxLength={500} readOnly={locked} className="max-h-32 overflow-y-auto" value={form.summary} onChange={e => set('summary', e.target.value)} {...describe('summary')} />
-        {fieldError('summary')}
-      </div>
-      <div className="flex flex-col gap-2 md:col-span-2">
-        <span className={fieldLabel}>{t('cover')}</span>
-        <div className="flex flex-wrap items-center gap-3">
-          {form.coverImageUrl && allowed(form.coverImageUrl) && <img src={form.coverImageUrl} alt="" className="h-16 w-28 rounded-md border border-border object-cover" />}
-          {fileInput('cover', t('coverFile'), files => void uploadOther(files[0], 'cover'))}
-          <Button size="sm" variant="outline" className={touch} disabled={busy || readOnly || (!article && !canAutoSave)} onClick={() => pick('cover')}><ImagePlus />{t('uploadCover')}</Button>
-          {form.coverImageUrl && <Button size="sm" variant="ghost" className={touch} disabled={locked} onClick={() => set('coverImageUrl', null)}><Trash2 />{t('removeCover')}</Button>}
+
+      <div className="grid gap-5 md:grid-cols-12">
+        <div className="flex flex-col gap-4 md:col-span-7">
+          <div className="flex flex-col gap-1.5">
+            <span className="inline-flex items-center gap-1"><Label htmlFor={`${uid}-topic`} className={fieldLabel}>{t('topic')}</Label><span aria-hidden className="text-xs font-bold text-danger">*</span></span>
+            <NativeSelect id={`${uid}-topic`} value={form.topicId} disabled={locked} className={`h-10 rounded-xl bg-background ${touch}`} onChange={e => set('topicId', e.target.value)} {...describe('topicId')}>
+              <NativeSelectOption value="">{t('chooseTopic')}</NativeSelectOption>
+              {topics.map(o => <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>)}
+            </NativeSelect>
+            {fieldError('topicId')}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1"><Label htmlFor={`${uid}-summary`} className={fieldLabel}>{t('summary')}</Label><span aria-hidden className="text-xs font-bold text-danger">*</span></span>
+              <span className="text-xs tabular-nums text-muted-foreground">{form.summary.length}/500</span>
+            </div>
+            <Textarea id={`${uid}-summary`} rows={3} maxLength={500} readOnly={locked}
+              placeholder={language === 'vi' ? 'Viết 1–2 câu mô tả ngắn giúp người đọc nắm nhanh nội dung bài...' : 'Write 1–2 sentences summarizing what readers will learn...'}
+              className="max-h-36 overflow-y-auto rounded-xl bg-background text-sm" value={form.summary} onChange={e => set('summary', e.target.value)} {...describe('summary')} />
+            {fieldError('summary')}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5 md:col-span-5">
+          <span className={fieldLabel}>{t('cover')}</span>
+          <div className="flex flex-1 flex-col justify-between gap-3 rounded-xl border border-dashed border-border bg-muted/20 p-3.5">
+            {form.coverImageUrl && allowed(form.coverImageUrl)
+              ? <img src={form.coverImageUrl} alt="" className="aspect-video w-full rounded-lg border border-border object-cover" />
+              : <div className="flex aspect-video w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-background/70 px-3 text-center">
+                  <ImagePlus aria-hidden className="size-6 text-muted-foreground/70" />
+                  <span className="text-xs font-medium text-muted-foreground">{language === 'vi' ? 'Tỉ lệ gợi ý 16:9 · JPG, PNG, WebP' : 'Recommended 16:9 · JPG, PNG, WebP'}</span>
+                  <span className="text-[11px] text-muted-foreground/80">{language === 'vi' ? 'Tối đa 5 MB' : 'Max 5 MB'}</span>
+                </div>}
+            <div className="flex flex-wrap items-center gap-2">
+              {fileInput('cover', t('coverFile'), files => void uploadOther(files[0], 'cover'))}
+              <Button size="sm" variant="outline" className={`rounded-lg bg-card ${touch}`} disabled={busy || readOnly || (!article && !canAutoSave)} onClick={() => pick('cover')}><ImagePlus />{t('uploadCover')}</Button>
+              {form.coverImageUrl && <Button size="sm" variant="ghost" className={`rounded-lg text-danger hover:bg-tone-rose-bg/50 hover:text-danger ${touch}`} disabled={locked} onClick={() => set('coverImageUrl', null)}><Trash2 />{t('removeCover')}</Button>}
+            </div>
+            {!article && !canAutoSave && <p className="text-[11px] text-muted-foreground">{language === 'vi' ? 'Điền tiêu đề và chủ đề trước khi tải ảnh bìa.' : 'Fill in title and topic before uploading a cover.'}</p>}
+          </div>
         </div>
       </div>
+
+      <div className="rounded-xl border border-border/70 bg-muted/15 p-3.5 sm:p-4">
+        <TagPicker language={language} options={tags} selected={form.tagIds} disabled={locked} onChange={ids => set('tagIds', ids)} />
+      </div>
+
+      {!readOnly && <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-3.5">
+        <span className="text-[11px] font-semibold uppercase tracking-[.05em] text-muted-foreground">{language === 'vi' ? 'Điều kiện gửi duyệt:' : 'Ready to submit:'}</span>
+        {readinessItems.map(item => (
+          <span key={item.key} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${item.ok ? 'border-tone-green-border bg-tone-green-bg/80 text-tone-green-fg' : 'border-border bg-muted/35 text-muted-foreground'}`}>
+            {item.ok ? <CheckCircle2 aria-hidden className="size-3" /> : <Circle aria-hidden className="size-3 opacity-60" />}
+            {item.label}
+          </span>
+        ))}
+      </div>}
     </div>}
   </Card>
 
-  const source = <section className="flex min-w-0 flex-col gap-3">
-    <div className="flex flex-wrap items-center gap-2">
-      {fileInput('import', t('importInput'), files => void importFile(files[0]), '.md,.txt,text/markdown,text/plain')}
-      <Button size="sm" variant="outline" className={touch} disabled={busy || readOnly} onClick={() => pick('import')}><FileUp />{t('importFile')}</Button>
-      {fileInput('insert', t('insertInput'), files => void uploadOther(files[0], 'insert'))}
-      <Button size="sm" variant="outline" className={touch} disabled={busy || readOnly || (!article && !canAutoSave)} onClick={() => pick('insert')}><ImagePlus />{t('insertImage')}</Button>
+  const source = <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-2xs sm:p-5">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {fileInput('import', t('importInput'), files => void importFile(files[0]), '.md,.txt,text/markdown,text/plain')}
+        <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={busy || readOnly} onClick={() => pick('import')}><FileUp />{t('importFile')}</Button>
+        {fileInput('insert', t('insertInput'), files => void uploadOther(files[0], 'insert'))}
+        <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={busy || readOnly || (!article && !canAutoSave)} onClick={() => pick('insert')}><ImagePlus />{t('insertImage')}</Button>
+      </div>
       {!article && !canAutoSave && <span className="text-xs text-muted-foreground">{t('saveFirst')}</span>}
     </div>
-    {contentMessage && <p role="alert" className="text-sm text-danger">{contentMessage}</p>}
+    <MarkdownToolbar language={language} textareaRef={editorRef} value={form.content} onChange={next => set('content', next)} disabled={locked} />
+    {contentMessage && <p role="alert" className="rounded-lg border border-tone-rose-border bg-tone-rose-bg px-3 py-2 text-sm text-danger">{contentMessage}</p>}
     <Label htmlFor={`${uid}-content`} className="sr-only">{t('content')}</Label>
     <Textarea id={`${uid}-content`} ref={editorRef} readOnly={locked} spellCheck={false} value={form.content} onChange={e => set('content', e.target.value)} {...describe('content')}
-      className="h-[60vh] max-h-[75vh] resize-y overflow-y-auto font-mono text-sm leading-relaxed [field-sizing:fixed] lg:h-[70vh]" />
+      placeholder={language === 'vi' ? 'Bắt đầu viết nội dung bài viết bằng Markdown hoặc dùng thanh công cụ phía trên...' : 'Start writing your article in Markdown or use the formatting bar above...'}
+      className="h-[58vh] max-h-[75vh] resize-y overflow-y-auto rounded-xl bg-background px-4 py-3 font-mono text-sm leading-relaxed [field-sizing:fixed] lg:h-[66vh]" />
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <span className="tabular-nums">{language === 'vi' ? `${stats.words} từ · ${stats.chars} ký tự` : `${stats.words} words · ${stats.chars} chars`}</span>
+      <span>{language === 'vi' ? 'Hỗ trợ Markdown, khối mã và ảnh tải lên' : 'Supports Markdown, code blocks & uploaded images'}</span>
+    </div>
     {fieldError('content')}
   </section>
 
   const preview = <section role="region" aria-label={view === 'published' && published ? t('published', { n: published.versionNumber }) : t('preview')} tabIndex={0}
-    className={`flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-6 lg:h-[calc(70vh+3rem)] ${scroll}`}>
-    {published && <div role="group" aria-label={t('previewMode')} className="flex gap-2">
-      {(['preview', 'published'] as const).map(mode => <Button key={mode} size="sm" variant={view === mode ? 'default' : 'outline'} aria-pressed={view === mode} className={`rounded-full ${touch}`} onClick={() => setView(mode)}>
-        {mode === 'preview' ? t('preview') : t('published', { n: published.versionNumber })}
-      </Button>)}
-    </div>}
+    className={`flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-2xs ${studioLayout === 'split' ? 'lg:h-[calc(66vh+10rem)]' : 'min-h-[60vh]'} ${scroll}`}>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[.05em] text-muted-foreground">
+        <Eye aria-hidden className="size-3.5 text-accent-text" />
+        {view === 'published' && published ? t('published', { n: published.versionNumber }) : (language === 'vi' ? 'Xem trước trực tiếp' : 'Live preview')}
+      </span>
+      {published && <div role="group" aria-label={t('previewMode')} className="flex w-fit items-center gap-1 rounded-xl border border-border/70 bg-muted/60 p-1">
+        {(['preview', 'published'] as const).map(mode => <Button key={mode} size="sm" variant={view === mode ? 'default' : 'ghost'} aria-pressed={view === mode} className={`h-8 rounded-lg ${touch}`} onClick={() => setView(mode)}>
+          {mode === 'preview' ? t('preview') : t('published', { n: published.versionNumber })}
+        </Button>)}
+      </div>}
+    </div>
     {view === 'published' && published
       ? <ArticlePreview title={published.title} summary={published.summary ?? ''} topic={published.topic.name} tags={published.tags.map(tag => tag.name)} coverUrl={published.coverImageUrl} content={published.content} imageAllowed={allowed} imagePlaceholder={t('imagePlaceholder')} untitled={t('untitled')} />
-      : <ArticlePreview title={form.title} summary={form.summary} topic={topics.find(o => o.id === form.topicId)?.name} tags={form.tagIds.map(tagId => tags.find(o => o.id === tagId)?.name ?? '').filter(Boolean)} coverUrl={form.coverImageUrl} content={form.content} imageAllowed={allowed} imagePlaceholder={t('imagePlaceholder')} untitled={t('untitled')} />}
+      : <ArticlePreview title={form.title} summary={form.summary} topic={selectedTopicName} tags={form.tagIds.map(tagId => tags.find(o => o.id === tagId)?.name ?? '').filter(Boolean)} coverUrl={form.coverImageUrl} content={form.content} imageAllowed={allowed} imagePlaceholder={t('imagePlaceholder')} untitled={t('untitled')} />}
   </section>
 
-  return <main className={`tw-page mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8 ${isMobile && !readOnly ? 'pb-24' : ''}`}>
-    <header className="sticky top-16 z-10 -mx-4 md:top-0 flex flex-col gap-2 border-b border-border bg-background/95 px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-      <Link to="/author/blogs" onClick={leave('/author/blogs')} className={`inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-4" />{t('back')}</Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-bold sm:text-2xl">{!article ? t('newTitle') : readOnly ? t('viewTitle') : t('editTitle')}</h1>
-        {article && <ArticleStatusBadges article={article} language={language} />}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {article && <span className="text-xs text-muted-foreground">{t('savedAt', { time: new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', { timeStyle: 'short' }).format(new Date(article.updatedAt)) })}</span>}
-          {!isMobile && saveButtons}
-          {article && <ArticleActionMenu article={article} language={language} onAsk={actions.ask} disabled={actions.busy} />}
+  return <main className={`tw-page flex w-full flex-col ${isMobile && !readOnly ? 'pb-24' : ''}`}>
+    <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-2.5 px-4 py-3.5 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link to="/author/blogs" onClick={leave('/author/blogs')} className={`inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-3.5" />{t('back')}</Link>
+          {!article && <Link to="/author/blogs/ai" onClick={leave('/author/blogs/ai')} className={`inline-flex items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-3 py-1 text-xs font-semibold text-accent-text transition-colors hover:bg-primary-soft/80 ${touch}`}>
+            <Sparkles aria-hidden className="size-3.5" />
+            {language === 'vi' ? 'Soạn nháp nhanh bằng AI' : 'Draft faster with AI'}
+          </Link>}
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">{!article ? t('newTitle') : readOnly ? t('viewTitle') : t('editTitle')}</h1>
+          {article && <ArticleStatusBadges article={article} language={language} />}
+          {dirty && !readOnly && <span className="inline-flex items-center gap-1.5 rounded-full border border-tone-amber-border bg-tone-amber-bg px-2.5 py-0.5 text-xs font-semibold text-tone-amber-fg">
+            <span aria-hidden className="size-1.5 rounded-full bg-current" />
+            {language === 'vi' ? 'Chưa lưu' : 'Unsaved'}
+          </span>}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {article && <span className="rounded-full border border-border bg-card/80 px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">{t('savedAt', { time: new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', { timeStyle: 'short' }).format(new Date(article.updatedAt)) })}</span>}
+            {!isMobile && saveButtons}
+            {article && <ArticleActionMenu article={article} language={language} onAsk={actions.ask} disabled={actions.busy} />}
+          </div>
+        </div>
+        {submitBlocked && !readOnly && <p id={`${uid}-blocked`} className="text-xs font-medium text-tone-amber-fg sm:text-right">{t('submitBlocked', { n: issues.length })}</p>}
       </div>
-      {submitBlocked && !readOnly && <p id={`${uid}-blocked`} className="text-xs text-tone-amber-fg sm:text-right">{t('submitBlocked', { n: issues.length })}</p>}
     </header>
 
-    {banner && <div className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${banner[0]}`}><span className="inline-flex items-start gap-2 [overflow-wrap:anywhere]"><Info aria-hidden className="mt-0.5 size-4 shrink-0" />{banner[1]}</span>{banner[2]}</div>}
-    {article?.aiAssisted && !aiBannerClosed && <div className="flex items-start justify-between gap-3 rounded-lg border border-tone-blue-border bg-tone-blue-bg px-4 py-3 text-sm text-tone-blue-fg">
-      <span className="inline-flex items-start gap-2 [overflow-wrap:anywhere]"><Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" /><span className="flex flex-col gap-0.5"><strong>{aiText(language)('aiBadge')}</strong><span>{aiText(language)('aiBanner')}</span></span></span>
-      <Button size="icon" variant="ghost" className={`size-7 shrink-0 ${touch}`} aria-label={aiText(language)('closeBanner')} onClick={() => setAiBannerClosed(true)}><X /></Button>
-    </div>}
-    {(error || actions.error) && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
-      <span>{error || actions.error}</span>
-      {article && <Button size="sm" variant="outline" className={touch} onClick={() => void load(article.id)}><RefreshCw />{t('reload')}</Button>}
-    </div>}
-    {optionsError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
-      <span>{optionsError}</span>
-      <Button size="sm" variant="outline" className={touch} onClick={loadOptions}><RefreshCw />{t('retry')}</Button>
-    </div>}
-    {message && <p role="status" className="rounded-lg border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{message}</p>}
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      {banner && <div className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${banner[0]}`}><span className="inline-flex items-start gap-2 [overflow-wrap:anywhere]"><Info aria-hidden className="mt-0.5 size-4 shrink-0" />{banner[1]}</span>{banner[2]}</div>}
+      {article?.aiAssisted && !aiBannerClosed && <div className="flex items-start justify-between gap-3 rounded-xl border border-primary-soft-border bg-primary-soft/60 px-4 py-3 text-sm text-accent-text">
+        <span className="inline-flex items-start gap-2 [overflow-wrap:anywhere]"><Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" /><span className="flex flex-col gap-0.5"><strong>{aiText(language)('aiBadge')}</strong><span className="text-foreground/85">{aiText(language)('aiBanner')}</span></span></span>
+        <Button size="icon" variant="ghost" className={`size-7 shrink-0 rounded-full ${touch}`} aria-label={aiText(language)('closeBanner')} onClick={() => setAiBannerClosed(true)}><X /></Button>
+      </div>}
+      {(error || actions.error) && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+        <span>{error || actions.error}</span>
+        {article && <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} onClick={() => void load(article.id)}><RefreshCw />{t('reload')}</Button>}
+      </div>}
+      {optionsError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+        <span>{optionsError}</span>
+        <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} onClick={loadOptions}><RefreshCw />{t('retry')}</Button>
+      </div>}
+      {message && <p role="status" className="rounded-xl border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{message}</p>}
 
-    {isMobile && <div role="group" aria-label={t('mobileView')} className="grid grid-cols-2 gap-2">
-      {(['compose', 'preview'] as const).map(tab => <Button key={tab} variant={mobileTab === tab ? 'default' : 'outline'} aria-pressed={mobileTab === tab} className="h-11" onClick={() => setMobileTab(tab)}>{t(tab)}</Button>)}
-    </div>}
+      {isMobile && <div role="group" aria-label={t('mobileView')} className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-muted/60 p-1">
+        {(['compose', 'preview'] as const).map(tab => <Button key={tab} variant={mobileTab === tab ? 'default' : 'ghost'} aria-pressed={mobileTab === tab} className="h-10 rounded-lg" onClick={() => setMobileTab(tab)}>{t(tab)}</Button>)}
+      </div>}
 
-    {(!isMobile || mobileTab === 'compose') && metadata}
-    {issues.length > 0 && (!isMobile || mobileTab === 'compose') && (isMobile
-      ? <Button variant="outline" className="h-11 justify-between border-tone-amber-border text-tone-amber-fg" onClick={() => setIssuesSheet(true)}>{t('issuesShort', { n: issues.length })}<ChevronDown className="-rotate-90" /></Button>
-      : <Card className="gap-3 rounded-2xl border-tone-amber-border px-6 py-4"><h2 className="inline-flex items-center gap-2 text-sm font-semibold text-tone-amber-fg"><AlertTriangle aria-hidden className="size-4" />{t('issues', { n: issues.length })}</h2>{issuePanel}</Card>)}
+      {(!isMobile || mobileTab === 'compose') && metadata}
+      {issues.length > 0 && (!isMobile || mobileTab === 'compose') && (isMobile
+        ? <Button variant="outline" className="h-11 justify-between rounded-xl border-tone-amber-border bg-tone-amber-bg/30 text-tone-amber-fg" onClick={() => setIssuesSheet(true)}>{t('issuesShort', { n: issues.length })}<ChevronDown className="-rotate-90" /></Button>
+        : <Card className="gap-3 rounded-2xl border-tone-amber-border bg-tone-amber-bg/20 px-6 py-4 shadow-2xs"><h2 className="inline-flex items-center gap-2 text-sm font-bold text-tone-amber-fg"><AlertTriangle aria-hidden className="size-4" />{t('issues', { n: issues.length })}</h2>{issuePanel}</Card>)}
 
-    {isMobile
-      ? (mobileTab === 'compose' ? source : preview)
-      : <div className="grid gap-6 lg:grid-cols-2">{source}{preview}</div>}
+      {!isMobile && <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-bold text-foreground">{language === 'vi' ? 'Nội dung bài viết' : 'Article content'}</h2>
+          <span className="text-xs text-muted-foreground">{language === 'vi' ? 'Soạn bằng Markdown và xem trước song song' : 'Write in Markdown with live side-by-side preview'}</span>
+        </div>
+        <div role="group" aria-label={language === 'vi' ? 'Bố cục trình soạn thảo' : 'Editor layout'} className="flex items-center gap-1 rounded-xl border border-border/80 bg-muted/50 p-1">
+          {([
+            { id: 'split', icon: Columns2, label: language === 'vi' ? 'Chia đôi' : 'Split view' },
+            { id: 'write', icon: PanelLeft, label: language === 'vi' ? 'Tập trung viết' : 'Focus write' },
+            { id: 'read', icon: Eye, label: language === 'vi' ? 'Đọc toàn màn' : 'Full preview' },
+          ] as const).map(opt => {
+            const Icon = opt.icon
+            const active = studioLayout === opt.id
+            return <Button key={opt.id} type="button" size="sm" variant={active ? 'default' : 'ghost'} aria-pressed={active} className={`h-8 rounded-lg px-2.5 text-xs ${touch}`} onClick={() => setStudioLayout(opt.id)}>
+              <Icon aria-hidden className="size-3.5" />{opt.label}
+            </Button>
+          })}
+        </div>
+      </div>}
 
-    {isMobile && !readOnly && <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t border-border bg-background p-3">{saveButtons}</div>}
+      {isMobile
+        ? (mobileTab === 'compose' ? source : preview)
+        : studioLayout === 'split'
+          ? <div className="grid gap-6 lg:grid-cols-2">{source}{preview}</div>
+          : studioLayout === 'write'
+            ? <div className="w-full">{source}</div>
+            : <div className="w-full">{preview}</div>}
+    </div>
+
+    {isMobile && !readOnly && <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t border-border bg-card/95 p-3 backdrop-blur-md">{saveButtons}</div>}
 
     <Sheet open={isMobile && issuesSheet && issues.length > 0} onOpenChange={setIssuesSheet}>
       <SheetContent side="bottom" closeLabel={t('close')} className="max-h-[85svh] gap-0">

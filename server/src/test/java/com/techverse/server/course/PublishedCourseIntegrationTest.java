@@ -55,7 +55,7 @@ class PublishedCourseIntegrationTest extends CourseIntegrationTestBase {
                 .andExpect(jsonPath("$.data.currency").value("VND"))
                 .andExpect(jsonPath("$.data.viewer.canStart").value(true));
         // A new amount reaches readers at once, without a review round.
-        send(patch(AUTHOR + "/" + paid), authorToken, Map.of("action", "SAVE", "priceAmount", 200_000)).andExpect(status().isOk());
+        setPrice(paid, 200_000);
         get(PUBLIC + "/" + paid, null).andExpect(jsonPath("$.data.priceAmount").value(200_000));
         get(PUBLIC, null).andExpect(jsonPath("$.data.content[0].priceAmount").value(200_000));
     }

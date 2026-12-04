@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
+  ArrowLeft,
   Check,
   CheckCircle2,
   Eye,
@@ -33,7 +34,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { toneFor } from '@/lib/utils'
 import { EmptyState } from '../../components/EmptyState'
 import { CopyButton, MarkdownContent } from '../../components/MarkdownContent'
 import { UserAvatar } from '../../components/UserAvatar'
@@ -222,11 +222,11 @@ function ReactionsListModal({
 
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose() }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('reactionsDialogTitle')}</DialogTitle>
+      <DialogContent className="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-md">
+        <DialogHeader className="tv-hero-wash border-b border-border px-6 py-4 text-left">
+          <DialogTitle className="text-base font-bold">{t('reactionsDialogTitle')}</DialogTitle>
         </DialogHeader>
-        {body}
+        <div className="p-6">{body}</div>
       </DialogContent>
     </Dialog>
   )
@@ -441,11 +441,11 @@ function ReportPostDialog({
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('report')}</DialogTitle>
+      <DialogContent className="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-md">
+        <DialogHeader className="tv-hero-wash border-b border-border px-6 py-4 text-left">
+          <DialogTitle className="flex items-center gap-2 text-base font-bold"><Flag className="size-4 text-accent-text" aria-hidden />{t('report')}</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="report-reason" className={fieldLabel}>{t('reportReason')} *</Label>
             <NativeSelect
@@ -489,11 +489,11 @@ function ReportPostDialog({
             </p>
           )}
         </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" className={touch} disabled={busy} onClick={onClose}>
+        <DialogFooter className="border-t border-border bg-muted/25 px-6 py-4">
+          <Button type="button" variant="outline" className={`rounded-full ${touch}`} disabled={busy} onClick={onClose}>
             {t('cancel')}
           </Button>
-          <Button type="button" className={touch} disabled={busy} onClick={() => void submit()}>
+          <Button type="button" className={`rounded-full px-5 ${touch}`} disabled={busy} onClick={() => void submit()}>
             {t('submitReport')}
           </Button>
         </DialogFooter>
@@ -542,11 +542,11 @@ function ModeratorHidePostDialog({
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('hide')}</DialogTitle>
+      <DialogContent className="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-md">
+        <DialogHeader className="tv-hero-wash border-b border-border px-6 py-4 text-left">
+          <DialogTitle className="flex items-center gap-2 text-base font-bold"><EyeOff className="size-4 text-danger" aria-hidden />{t('hide')}</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 p-6">
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor="mod-hide-note" className={fieldLabel}>{t('hideReason')} *</Label>
             <span className="text-xs tabular-nums text-muted-foreground">{note.trim().length}/1.000</span>
@@ -567,11 +567,11 @@ function ModeratorHidePostDialog({
             </p>
           )}
         </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" className={touch} disabled={busy} onClick={onClose}>
+        <DialogFooter className="border-t border-border bg-muted/25 px-6 py-4">
+          <Button type="button" variant="outline" className={`rounded-full ${touch}`} disabled={busy} onClick={onClose}>
             {t('cancel')}
           </Button>
-          <Button type="button" variant="destructive" className={touch} disabled={busy} onClick={() => void submit()}>
+          <Button type="button" variant="destructive" className={`rounded-full px-5 ${touch}`} disabled={busy} onClick={() => void submit()}>
             {t('hide')}
           </Button>
         </DialogFooter>
@@ -826,15 +826,15 @@ export function ForumQuestionDetailPage({
     <>
       <Link
         to="/forum"
-        className={`inline-flex items-center gap-1 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground ${touch}`}
+        className={`inline-flex items-center gap-1.5 self-start rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${touch}`}
       >
-        ‹ {t('heading')}
+        <ArrowLeft className="size-3.5" aria-hidden /> {t('heading')}
       </Link>
 
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger"
         >
           <span>{error}</span>
         </div>
@@ -845,7 +845,7 @@ export function ForumQuestionDetailPage({
       {message && (
         <p
           role="status"
-          className="rounded-lg border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg"
+          className="rounded-xl border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm font-medium text-tone-green-fg"
         >
           {message}
         </p>
@@ -853,26 +853,26 @@ export function ForumQuestionDetailPage({
 
       {/* Question Card */}
       {question.deleted ? (
-        <Card className="gap-3 rounded-xl border-dashed p-6">
+        <Card className="gap-3 rounded-2xl border-dashed p-6">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={toneFor(question.topic.name)}>{question.topic.name}</Badge>
+            <Badge variant="secondary" className="border-primary-soft-border bg-primary-soft font-semibold text-accent-text">{question.topic.name}</Badge>
           </div>
           <p className="text-sm font-medium text-muted-foreground">{t('deletedQuestionNotice')}</p>
         </Card>
       ) : (
-        <Card className="gap-5 rounded-xl p-6 sm:p-8">
+        <Card className="gap-5 rounded-2xl p-6 shadow-2xs sm:p-8 dark:shadow-none">
           <header className="flex flex-col gap-3 border-b border-border pb-4">
             <div className="flex flex-wrap items-center gap-2">
               {question.solved && (
-                <Badge tone="green">
+                <Badge tone="green" className="font-semibold">
                   <CheckCircle2 aria-hidden className="size-3.5" />
                   {t('solved')}
                 </Badge>
               )}
-              <Badge tone={toneFor(question.topic.name)}>{question.topic.name}</Badge>
+              <Badge variant="secondary" className="border-primary-soft-border bg-primary-soft font-semibold text-accent-text">{question.topic.name}</Badge>
             </div>
 
-            <h1 className="text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">
+            <h1 className="text-xl font-extrabold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">
               {question.title}
             </h1>
 
@@ -976,8 +976,8 @@ export function ForumQuestionDetailPage({
               return (
                 <li key={ans.id}>
                   <Card
-                    className={`gap-4 rounded-xl p-6 ${
-                      ans.accepted ? 'border-tone-green-border bg-tone-green-bg/15' : ''
+                    className={`gap-4 rounded-2xl p-6 shadow-2xs dark:shadow-none ${
+                      ans.accepted ? 'border-tone-green-border border-l-4 border-l-tone-green-fg bg-tone-green-bg/15' : ''
                     }`}
                   >
                     <header className="flex flex-wrap items-center justify-between gap-2">
@@ -1166,21 +1166,23 @@ export function ForumQuestionDetailPage({
       {/* Answer Composer or Guest Sign-in Prompt */}
       {!question.deleted && (
         !authenticated ? (
-          <Card className="flex-row flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/40 p-5">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Lock aria-hidden className="size-4 shrink-0 text-foreground" />
+          <Card className="tv-hero-wash flex-row flex-wrap items-center justify-between gap-3 rounded-2xl border-primary-soft-border p-5">
+            <p className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+              <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary-soft-border bg-primary-soft text-accent-text">
+                <Lock className="size-4" />
+              </span>
               <span>{t('guestPrompt')}</span>
             </p>
             <Button
               type="button"
-              className={touch}
+              className={`rounded-full px-5 ${touch}`}
               onClick={() => navigate('/login', { state: { returnTo } })}
             >
               {t('signIn')}
             </Button>
           </Card>
         ) : qActions.canAnswer ? (
-          <Card className="gap-4 rounded-xl p-6">
+          <Card className="gap-4 rounded-2xl p-6 shadow-2xs dark:shadow-none">
             <form onSubmit={e => void submitAnswer(e)} className="flex flex-col gap-4" noValidate>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label htmlFor="forum-new-answer" className="text-base font-bold">

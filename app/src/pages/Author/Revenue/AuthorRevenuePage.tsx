@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { CalendarDays, CheckCircle2, ChevronRight, Clock, Landmark, Percent, Receipt, RefreshCw, TrendingUp, TriangleAlert, Wallet, X } from 'lucide-react'
 import { enUS, vi as viLocale } from 'date-fns/locale'
 import { cn } from 'cn'
@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '../../../components/EmptyState'
 import { Pagination } from '../../../components/Pagination'
@@ -18,6 +18,7 @@ import { courseErrorText, payAdminText } from '../../../data/courseI18n'
 import { payoutAccount, payouts, revenue, revenueByCourse, vnd } from '../../../services/courseService'
 import { ApiError } from '../../../services/api/client'
 import { formatDate } from '../AuthorBlogsPage'
+import { AuthorHeader } from '../AuthorHeader'
 import { touch } from '../../Courses/courseParts'
 import type { PayoutAccountView } from '../../../types/courses'
 import type { Language } from '../../../types/preferences'
@@ -34,13 +35,13 @@ const isoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() 
 const shown = (iso: string) => iso.split('-').reverse().join('/')
 
 type AuthorKpiKey = 'orders' | 'gross' | 'platformShare' | 'yourShare' | 'paidOutTile' | 'pendingTile'
-const AUTHOR_KPI_ICON: Record<AuthorKpiKey, ComponentType<{ className?: string }>> = {
-  orders: Receipt,
-  gross: TrendingUp,
-  platformShare: Percent,
-  yourShare: Wallet,
-  paidOutTile: CheckCircle2,
-  pendingTile: Clock,
+const AUTHOR_KPI_ICON: Record<AuthorKpiKey, [ComponentType<{ className?: string }>, string]> = {
+  orders: [Receipt, 'border-tone-blue-border bg-tone-blue-bg text-tone-blue-fg'],
+  gross: [TrendingUp, 'border-primary-soft-border bg-primary-soft text-accent-text'],
+  platformShare: [Percent, 'border-tone-slate-border bg-tone-slate-bg text-tone-slate-fg'],
+  yourShare: [Wallet, 'border-tone-green-border bg-tone-green-bg text-tone-green-fg'],
+  paidOutTile: [CheckCircle2, 'border-tone-green-border bg-tone-green-bg text-tone-green-fg'],
+  pendingTile: [Clock, 'border-tone-amber-border bg-tone-amber-bg text-tone-amber-fg'],
 }
 
 /** One request per key; a newer key or a retry wins, a stale answer is dropped. `run = null` means nothing to load. */
@@ -105,16 +106,18 @@ function AccountForm({ view, language, t, onSaved }: { view: PayoutAccountView; 
   }
   return <form onSubmit={e => void submit(e)} noValidate className="flex flex-col gap-4 p-6">
     {error && <div role="alert" className={alertBox}><span>{error}</span></div>}
-    <div className="flex flex-col gap-1.5"><Label htmlFor="payout-bank">{t('bank')}</Label>
-      <NativeSelect id="payout-bank" className={cn('w-full', touch)} value={bankId} onChange={e => setBankId(e.target.value)}>
+    <div className="flex flex-col gap-1.5"><Label htmlFor="payout-bank" className={fieldLabel}>{t('bank')}</Label>
+      <NativeSelect id="payout-bank" className={cn('h-9 w-full rounded-lg bg-background', touch)} value={bankId} onChange={e => setBankId(e.target.value)}>
         <NativeSelectOption value="">{t('pickBank')}</NativeSelectOption>
         {banks.map(b => <NativeSelectOption key={b.id} value={b.id}>{b.name}</NativeSelectOption>)}
       </NativeSelect></div>
-    <div className="flex flex-col gap-1.5"><Label htmlFor="payout-no">{t('accountNo')}</Label>
-      <Input id="payout-no" inputMode="numeric" autoComplete="off" maxLength={30} className="pointer-coarse:h-11" value={accountNo} onChange={e => setAccountNo(e.target.value)} /></div>
-    <div className="flex flex-col gap-1.5"><Label htmlFor="payout-name">{t('accountName')}</Label>
-      <Input id="payout-name" autoComplete="off" maxLength={100} className="pointer-coarse:h-11" value={accountName} onChange={e => setAccountName(e.target.value)} /></div>
-    <Button type="submit" className={touch} disabled={saving}>{saving ? t('saving') : t('saveAccount')}</Button>
+    <div className="flex flex-col gap-1.5"><Label htmlFor="payout-no" className={fieldLabel}>{t('accountNo')}</Label>
+      <Input id="payout-no" inputMode="numeric" autoComplete="off" maxLength={30} className="h-9 rounded-lg bg-background tabular-nums pointer-coarse:h-11" value={accountNo} onChange={e => setAccountNo(e.target.value)} /></div>
+    <div className="flex flex-col gap-1.5"><Label htmlFor="payout-name" className={fieldLabel}>{t('accountName')}</Label>
+      <Input id="payout-name" autoComplete="off" maxLength={100} className="h-9 rounded-lg bg-background pointer-coarse:h-11" value={accountName} onChange={e => setAccountName(e.target.value)} /></div>
+    <div className="flex justify-end border-t border-border pt-4">
+      <Button type="submit" className={cn('rounded-full', touch)} disabled={saving}>{saving ? t('saving') : t('saveAccount')}</Button>
+    </div>
   </form>
 }
 
@@ -149,134 +152,160 @@ export function AuthorRevenuePage({ language = 'vi' }: { language?: Language }) 
   const tiles = rev.data && [['orders', String(rev.data.totals.itemCount)], ['gross', vnd(rev.data.totals.grossAmount, language)], ['platformShare', vnd(rev.data.totals.platformAmount, language)], ['yourShare', vnd(rev.data.totals.authorAmount, language)]] as const
   const allTime = rev.data && [['paidOutTile', vnd(rev.data.totals.paidOutAmount, language)], ['pendingTile', vnd(rev.data.totals.balanceAmount, language)]] as const
   const tile = ([key, value]: readonly [AuthorKpiKey, string]) => {
-    const Icon = AUTHOR_KPI_ICON[key]
-    return <div key={key} className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-5">
+    const [Icon, tileClass] = AUTHOR_KPI_ICON[key]
+    return <div key={key} className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xs">
       <div className="flex min-w-0 flex-col gap-1.5">
         <dt className={fieldLabel}>{t(key)}</dt>
-        <dd className="m-0 text-2xl font-semibold tracking-tight text-foreground tabular-nums [overflow-wrap:anywhere]">{value}</dd>
+        <dd className="m-0 text-2xl font-extrabold tracking-tight text-foreground tabular-nums [overflow-wrap:anywhere]">{value}</dd>
       </div>
-      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl border', tileClass)}>
+        <Icon className="size-4" />
+      </span>
     </div>
   }
-  const skeletonRows = <>{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}</>
+  const skeletonRows = <>{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</>
   const accountView = account.data
+  // Linked from the course form (#payout-account): open the account form once the account has loaded.
+  const { hash } = useLocation()
+  const linked = useRef(false)
+  useEffect(() => { if (hash === '#payout-account' && accountView && !linked.current) { linked.current = true; setFormOpen(true) } }, [hash, accountView])
   const accountBox = accountView && (accountView.account
-    ? <section aria-labelledby="payout-account-title" className={cn(card, 'gap-4')}>
-        <div className="flex items-center justify-between gap-3">
+    ? <section aria-labelledby="payout-account-title" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-2xs sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Landmark className="size-4 text-muted-foreground" aria-hidden />
-            <h2 id="payout-account-title" className="text-sm font-semibold">{t('accountTitle')}</h2>
+            <span aria-hidden className="flex size-9 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text">
+              <Landmark className="size-4" />
+            </span>
+            <h2 id="payout-account-title" className="text-base font-bold text-foreground">{t('accountTitle')}</h2>
           </div>
-          <Button type="button" variant="outline" size="sm" className={touch} onClick={() => setFormOpen(true)}>{t('editAccount')}</Button>
+          <Button type="button" variant="outline" size="sm" className={cn('rounded-full', touch)} onClick={() => setFormOpen(true)}>{t('editAccount')}</Button>
         </div>
-        <dl className="m-0 grid gap-4 rounded-lg border border-border bg-background/50 p-4 sm:grid-cols-3">{([['bank', accountView.account.bankName], ['accountNo', accountView.account.accountNo], ['accountName', accountView.account.accountName]] as const).map(([key, value]) =>
-          <div key={key} className="flex flex-col gap-1"><dt className={fieldLabel}>{t(key)}</dt><dd className="m-0 font-semibold tabular-nums [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
+        <dl className="m-0 grid gap-4 rounded-xl border border-border bg-background/60 p-4 sm:grid-cols-3">{([['bank', accountView.account.bankName], ['accountNo', accountView.account.accountNo], ['accountName', accountView.account.accountName]] as const).map(([key, value]) =>
+          <div key={key} className="flex flex-col gap-1"><dt className={fieldLabel}>{t(key)}</dt><dd className="m-0 font-semibold text-foreground tabular-nums [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
         <p className="text-xs text-muted-foreground">{t('payoutNote')}</p>
       </section>
-    : <EmptyState icon={Landmark} title={t('accountTitle')} description={t('noAccount')} action={<Button type="button" className={touch} onClick={() => setFormOpen(true)}>{t('addAccount')}</Button>} />)
+    : <EmptyState icon={Landmark} title={t('accountTitle')} description={t('noAccount')} action={<Button type="button" className={cn('rounded-full', touch)} onClick={() => setFormOpen(true)}>{t('addAccount')}</Button>} />)
 
   const maxCourseGross = Math.max(1, ...(byCourse.data?.content.map(c => c.grossAmount) ?? [1]))
 
-  return <main className="tw-page mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
-      <div className="flex flex-col gap-1">
-        <span className={fieldLabel}>{t('authorSpace')}</span>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('revenueTitle')}</h1>
+  return <main className="tw-page flex w-full flex-col">
+    <AuthorHeader
+      section={language === 'vi' ? 'Doanh thu' : 'Revenue'}
+      icon={Wallet}
+      title={t('revenueTitle')}
+      description={language === 'vi' ? 'Theo dõi doanh thu từ khóa học, tỷ lệ chia sẻ và lịch sử chi trả về tài khoản ngân hàng.' : 'Track course sales revenue, commission share, and bank payout history.'}
+      activePath="/author/revenue"
+      language={language}
+      actions={
+        tab !== 'payouts' ? (
+          <div className="flex flex-wrap items-end gap-2.5">
+            <DateField label={t('fromDate')} value={from} onChange={v => update({ from: v })} language={language} t={t} />
+            <DateField label={t('toDate')} value={to} onChange={v => update({ to: v })} language={language} t={t} invalid={rangeInvalid} />
+            {filtered && <Button type="button" variant="ghost" size="sm" className={cn('rounded-lg text-muted-foreground hover:text-foreground', touch)} onClick={() => update({ from: '', to: '', courseId: '', course: '' })}>{t('clearFilters')}</Button>}
+          </div>
+        ) : undefined
+      }
+    />
+
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+      {notice && <p role="status" className="rounded-xl border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{notice}</p>}
+      {account.error && <RetryAlert message={account.error} t={t} onRetry={() => void account.reload()} />}
+      {accountView && !accountView.account && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tone-amber-border bg-tone-amber-bg/70 px-4 py-3 text-sm text-tone-amber-fg">
+        <span className="flex items-center gap-2 font-medium"><TriangleAlert className="size-4 shrink-0" aria-hidden />{t('noAccount')}</span>
+        <Button type="button" size="sm" variant="outline" className={cn('rounded-full bg-card', touch)} onClick={() => setFormOpen(true)}>{t('addAccount')}</Button></div>}
+
+      {rev.error
+        ? <RetryAlert message={rev.error} t={t} onRetry={() => void rev.reload()} />
+        : rev.loading
+          ? <div role="status" aria-label={t('revenueLoading')} className="grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}</div>
+          : tiles && allTime && <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <section aria-label={t('filteredHeading')} className="flex flex-col gap-3">
+                <h2 className={fieldLabel}>{t('filteredHeading')}</h2>
+                <dl className="m-0 grid grid-cols-2 gap-4 sm:grid-cols-4">{tiles.map(tile)}</dl>
+              </section>
+              <section aria-label={t('allTimeHeading')} className="flex flex-col gap-3">
+                <h2 className={fieldLabel}>{t('allTimeHeading')}</h2>
+                <dl className="m-0 grid grid-cols-2 gap-4">{allTime.map(tile)}</dl>
+                <p className="text-xs text-muted-foreground">{t('allTimeNote')}</p>
+              </section>
+            </div>}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div role="tablist" aria-label={t('tabs')} className="inline-flex items-center gap-1 rounded-xl border border-border/70 bg-muted/60 p-1">
+          {TABS.map(key => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => update({ tab: key === 'sales' ? '' : key, ...(key === 'courses' ? { courseId: '', course: '' } : {}), ...(key === 'payouts' ? { courseId: '', course: '', from: '', to: '' } : {}) } )}
+            className={cn('inline-flex h-8 cursor-pointer items-center rounded-lg px-3.5 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring', touch, tab === key ? 'bg-card text-foreground shadow-xs ring-1 ring-border/80' : 'text-muted-foreground hover:text-foreground')}>{t(TAB_KEY[key])}</button>)}
+        </div>
+        {tab !== 'payouts' && courseId && <p className="flex items-center gap-2 text-sm"><span className="inline-flex items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-3 py-1 text-xs font-semibold text-accent-text">
+          <span>{t('filtering', { course: courseName })}</span>
+          <button type="button" aria-label={t('removeCourse')} className={cn('rounded-full text-accent-text/80 hover:text-accent-text', touch)} onClick={() => update({ courseId: '', course: '' })}><X className="size-3.5" aria-hidden /></button></span></p>}
       </div>
-      {tab !== 'payouts' && <div className="flex flex-wrap items-end gap-2.5">
-        <DateField label={t('fromDate')} value={from} onChange={v => update({ from: v })} language={language} t={t} />
-        <DateField label={t('toDate')} value={to} onChange={v => update({ to: v })} language={language} t={t} invalid={rangeInvalid} />
-        {filtered && <Button type="button" variant="ghost" size="sm" className={touch} onClick={() => update({ from: '', to: '', courseId: '', course: '' })}>{t('clearFilters')}</Button>}
-      </div>}
-    </header>
+      {tab !== 'payouts' && rangeInvalid && <p className="text-sm font-medium text-danger">{t('rangeInvalid')}</p>}
 
-    {notice && <p role="status" className="rounded-lg border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{notice}</p>}
-    {account.error && <RetryAlert message={account.error} t={t} onRetry={() => void account.reload()} />}
-    {accountView && !accountView.account && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm">
-      <span className="flex items-center gap-2"><TriangleAlert className="size-4 text-muted-foreground" aria-hidden />{t('noAccount')}</span>
-      <Button type="button" size="sm" variant="outline" className={touch} onClick={() => setFormOpen(true)}>{t('addAccount')}</Button></div>}
-
-    {rev.error
-      ? <RetryAlert message={rev.error} t={t} onRetry={() => void rev.reload()} />
-      : rev.loading
-        ? <div role="status" aria-label={t('revenueLoading')} className="grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
-        : tiles && allTime && <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <section aria-label={t('filteredHeading')} className="flex flex-col gap-3">
-              <h2 className={fieldLabel}>{t('filteredHeading')}</h2>
-              <dl className="m-0 grid grid-cols-2 gap-4 sm:grid-cols-4">{tiles.map(tile)}</dl>
-            </section>
-            <section aria-label={t('allTimeHeading')} className="flex flex-col gap-3">
-              <h2 className={fieldLabel}>{t('allTimeHeading')}</h2>
-              <dl className="m-0 grid grid-cols-2 gap-4">{allTime.map(tile)}</dl>
-              <p className="text-xs text-muted-foreground">{t('allTimeNote')}</p>
-            </section>
-          </div>}
-
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-      <div role="tablist" aria-label={t('tabs')} className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
-        {TABS.map(key => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => update({ tab: key === 'sales' ? '' : key, ...(key === 'courses' ? { courseId: '', course: '' } : {}), ...(key === 'payouts' ? { courseId: '', course: '', from: '', to: '' } : {}) } )}
-          className={cn('inline-flex h-8 cursor-pointer items-center rounded-md px-3.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring', touch, tab === key ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground')}>{t(TAB_KEY[key])}</button>)}
-      </div>
-      {tab !== 'payouts' && courseId && <p className="flex items-center gap-2 text-sm"><span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 text-xs font-medium">
-        <span>{t('filtering', { course: courseName })}</span>
-        <button type="button" aria-label={t('removeCourse')} className={cn('rounded-full text-muted-foreground hover:text-foreground', touch)} onClick={() => update({ courseId: '', course: '' })}><X className="size-3.5" aria-hidden /></button></span></p>}
-    </div>
-    {tab !== 'payouts' && rangeInvalid && <p className="text-sm text-danger">{t('rangeInvalid')}</p>}
-
-    <div role="tabpanel" className="flex flex-col gap-3.5">
-      {tab === 'sales' && !rev.error && (rev.loading ? skeletonRows : rev.data && (!rev.data.items.content.length
-        ? <EmptyState icon={Wallet} title={filtered ? t('filterEmpty') : t('revenueEmpty')} description={filtered ? undefined : t('revenueEmptyText')} />
-        : <Card className="gap-0 overflow-hidden rounded-xl py-0">
-            <div className="border-b border-border bg-muted/20 px-6 py-3"><p className="text-xs text-muted-foreground">{t('snapshotNote')}</p></div>
-            <ul aria-busy={rev.loading} className="m-0 flex list-none flex-col divide-y divide-border p-0">{rev.data.items.content.map((item, i) => <li key={`${item.courseId}-${item.paidAt}-${i}`} className="flex flex-col gap-1.5 px-6 py-4 transition-colors hover:bg-muted/30">
-              <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><span className="font-semibold text-foreground [overflow-wrap:anywhere]">{item.courseTitle}</span><span className="text-xs text-muted-foreground tabular-nums">{t('paidOn', { when: formatDate(item.paidAt, language, true) })}</span></p>
-              <p className="text-xs text-muted-foreground">{t('itemLine', { price: vnd(item.unitPriceAmount, language), rate: item.commissionRateBps / 100, platform: vnd(item.commissionAmount, language), author: vnd(item.authorNetAmount, language) })}</p>
-            </li>)}</ul>
-            <div className="border-t border-border px-6 py-4"><Pagination language={language} page={page} totalPages={rev.data.items.totalPages} loading={rev.loading} onPageChange={goPage} /></div>
-          </Card>))}
-
-      {tab === 'courses' && (byCourse.error ? <RetryAlert message={byCourse.error} t={t} onRetry={() => void byCourse.reload()} />
-        : byCourse.loading ? skeletonRows
-        : byCourse.data && (!byCourse.data.content.length
+      <div role="tabpanel" className="flex flex-col gap-4">
+        {tab === 'sales' && !rev.error && (rev.loading ? skeletonRows : rev.data && (!rev.data.items.content.length
           ? <EmptyState icon={Wallet} title={filtered ? t('filterEmpty') : t('revenueEmpty')} description={filtered ? undefined : t('revenueEmptyText')} />
-          : <Card className="gap-0 overflow-hidden rounded-xl py-0">
-              <ul aria-busy={byCourse.loading} className="m-0 flex list-none flex-col divide-y divide-border p-0">{byCourse.data.content.map(row => {
-                const barPct = Math.max(4, Math.round((row.grossAmount / maxCourseGross) * 100))
-                return <li key={row.courseId}>
-                  <button type="button" onClick={() => update({ tab: '', courseId: row.courseId, course: row.courseTitle })} className={cn('group flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-ring', touch)}>
-                    <span className="flex min-w-0 flex-1 flex-col gap-2">
-                      <span className="font-semibold text-foreground [overflow-wrap:anywhere]">{row.courseTitle}</span>
-                      <span aria-hidden className="h-1 w-full max-w-md overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-foreground/70" style={{ width: `${barPct}%` }} /></span>
-                      <span className="text-xs text-muted-foreground">{t('courseLine', { n: row.itemCount, gross: vnd(row.grossAmount, language), platform: vnd(row.platformAmount, language), author: vnd(row.authorAmount, language) })}</span>
-                    </span>
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden />
-                  </button>
-                </li>
-              })}</ul>
-              <div className="border-t border-border px-6 py-4"><Pagination language={language} page={page} totalPages={byCourse.data.totalPages} loading={byCourse.loading} onPageChange={goPage} /></div>
+          : <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+              <div className="border-b border-border bg-muted/25 px-6 py-3.5"><p className="text-xs text-muted-foreground">{t('snapshotNote')}</p></div>
+              <ul aria-busy={rev.loading} className="m-0 flex list-none flex-col divide-y divide-border p-0">{rev.data.items.content.map((item, i) => <li key={`${item.courseId}-${item.paidAt}-${i}`} className="flex flex-col gap-1.5 px-6 py-4 transition-colors hover:bg-muted/35">
+                <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><span className="font-semibold text-foreground [overflow-wrap:anywhere]">{item.courseTitle}</span><span className="text-xs text-muted-foreground tabular-nums">{t('paidOn', { when: formatDate(item.paidAt, language, true) })}</span></p>
+                <p className="text-xs text-muted-foreground tabular-nums">{t('itemLine', { price: vnd(item.unitPriceAmount, language), rate: item.commissionRateBps / 100, platform: vnd(item.commissionAmount, language), author: vnd(item.authorNetAmount, language) })}</p>
+              </li>)}</ul>
+              <div className="border-t border-border bg-muted/15 px-6 py-4"><Pagination language={language} page={page} totalPages={rev.data.items.totalPages} loading={rev.loading} onPageChange={goPage} /></div>
             </Card>))}
 
-      {tab === 'payouts' && <>
-        {accountBox}
-        <h2 className="mt-2 text-sm font-semibold">{t('payoutHistory')}</h2>
-        {history.error ? <RetryAlert message={history.error} t={t} onRetry={() => void history.reload()} />
-          : history.loading && !history.data ? skeletonRows
-          : history.data && (!history.data.content.length
-            ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">{t('payoutEmpty')}</p>
-            : <Card className="gap-0 overflow-hidden rounded-xl py-0">
-                <ul aria-busy={history.loading} className="m-0 flex list-none flex-col divide-y divide-border p-0">{history.data.content.map(p => <li key={`${p.bankReference}`} className="flex flex-col gap-1 px-6 py-4">
-                  <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-semibold text-foreground tabular-nums">{vnd(p.amount, language)}</span><span className="text-xs text-muted-foreground tabular-nums">{formatDate(p.createdAt, language, true)}</span></p>
-                  <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{t('payoutLine', { ref: p.bankReference, account: p.accountNo })}</p></li>)}</ul>
-                <div className="border-t border-border px-6 py-4"><Pagination language={language} page={page} totalPages={history.data.totalPages} loading={history.loading} onPageChange={goPage} /></div>
-              </Card>)}
-      </>}
+        {tab === 'courses' && (byCourse.error ? <RetryAlert message={byCourse.error} t={t} onRetry={() => void byCourse.reload()} />
+          : byCourse.loading ? skeletonRows
+          : byCourse.data && (!byCourse.data.content.length
+            ? <EmptyState icon={Wallet} title={filtered ? t('filterEmpty') : t('revenueEmpty')} description={filtered ? undefined : t('revenueEmptyText')} />
+            : <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+                <ul aria-busy={byCourse.loading} className="m-0 flex list-none flex-col divide-y divide-border p-0">{byCourse.data.content.map(row => {
+                  const barPct = Math.max(4, Math.round((row.grossAmount / maxCourseGross) * 100))
+                  return <li key={row.courseId}>
+                    <button type="button" onClick={() => update({ tab: '', courseId: row.courseId, course: row.courseTitle })} className={cn('group flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-muted/35 focus-visible:outline-2 focus-visible:outline-ring', touch)}>
+                      <span className="flex min-w-0 flex-1 flex-col gap-2">
+                        <span className="font-semibold text-foreground group-hover:text-accent-text [overflow-wrap:anywhere]">{row.courseTitle}</span>
+                        <span aria-hidden className="h-1.5 w-full max-w-md overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary/85" style={{ width: `${barPct}%` }} /></span>
+                        <span className="text-xs text-muted-foreground tabular-nums">{t('courseLine', { n: row.itemCount, gross: vnd(row.grossAmount, language), platform: vnd(row.platformAmount, language), author: vnd(row.authorAmount, language) })}</span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-accent-text" aria-hidden />
+                    </button>
+                  </li>
+                })}</ul>
+                <div className="border-t border-border bg-muted/15 px-6 py-4"><Pagination language={language} page={page} totalPages={byCourse.data.totalPages} loading={byCourse.loading} onPageChange={goPage} /></div>
+              </Card>))}
+
+        {tab === 'payouts' && <>
+          {accountBox}
+          <h2 className="mt-2 text-sm font-bold text-foreground">{t('payoutHistory')}</h2>
+          {history.error ? <RetryAlert message={history.error} t={t} onRetry={() => void history.reload()} />
+            : history.loading && !history.data ? skeletonRows
+            : history.data && (!history.data.content.length
+              ? <p className="rounded-2xl border border-dashed border-border bg-card/50 p-8 text-center text-sm text-muted-foreground">{t('payoutEmpty')}</p>
+              : <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+                  <ul aria-busy={history.loading} className="m-0 flex list-none flex-col divide-y divide-border p-0">{history.data.content.map(p => <li key={`${p.bankReference}`} className="flex flex-col gap-1 px-6 py-4 transition-colors hover:bg-muted/35">
+                    <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-bold text-foreground tabular-nums">{vnd(p.amount, language)}</span><span className="text-xs text-muted-foreground tabular-nums">{formatDate(p.createdAt, language, true)}</span></p>
+                    <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{t('payoutLine', { ref: p.bankReference, account: p.accountNo })}</p></li>)}</ul>
+                  <div className="border-t border-border bg-muted/15 px-6 py-4"><Pagination language={language} page={page} totalPages={history.data.totalPages} loading={history.loading} onPageChange={goPage} /></div>
+                </Card>)}
+        </>}
+      </div>
     </div>
 
-    <Sheet open={formOpen && accountView !== null} onOpenChange={setFormOpen}>
-      <SheetContent closeLabel={t('close')} className="w-full gap-0 overflow-y-auto sm:max-w-[480px]">
-        <SheetHeader className="gap-1 border-b border-border p-6"><SheetTitle>{t('accountTitle')}</SheetTitle><SheetDescription>{t('payoutNote')}</SheetDescription></SheetHeader>
-        {accountView && <AccountForm view={accountView} language={language} t={t} onSaved={() => { setFormOpen(false); setNotice(t('accountSaved')); void account.reload() }} />}
-      </SheetContent>
-    </Sheet>
+    <Dialog open={formOpen && accountView !== null} onOpenChange={setFormOpen}>
+      <DialogContent closeLabel={t('close')} onOpenAutoFocus={e => { e.preventDefault(); document.getElementById('payout-bank')?.focus() }} className="flex max-h-[90vh] w-full flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-lg">
+        <DialogHeader className="tv-hero-wash border-b border-border px-6 py-5 pr-14 text-left">
+          <DialogTitle className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-foreground">
+            <span aria-hidden className="flex size-8 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text">
+              <Landmark className="size-4" />
+            </span>
+            {t('accountTitle')}
+          </DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">{t('payoutNote')}</DialogDescription>
+        </DialogHeader>
+        <div className="flex-1 overflow-y-auto">
+          {accountView && <AccountForm view={accountView} language={language} t={t} onSaved={() => { setFormOpen(false); setNotice(t('accountSaved')); void account.reload() }} />}
+        </div>
+      </DialogContent>
+    </Dialog>
   </main>
 }

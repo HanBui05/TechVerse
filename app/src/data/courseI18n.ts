@@ -134,6 +134,8 @@ const vi = {
   aiSheetTitle: 'Soạn bài học bằng AI', aiNote: 'Dùng chủ đề và thẻ của khóa học.', useDraft: 'Dùng bản nháp này cho bài học', aiInvalid: 'Bản nháp AI không còn hợp lệ. Hãy tạo lại.',
   replaceContent: 'Thay nội dung đang có?', replaceContentText: 'Bản nháp AI sẽ thay tiêu đề, tóm tắt và nội dung đang soạn của bài này.', replace: 'Thay nội dung',
   price: 'Giá (VND)', priceFree: 'Miễn phí', priceHelp: 'Miễn phí hoặc từ 10.000 đến 50.000.000 ₫. Giá được áp dụng ngay cho đơn mới, không cần gửi duyệt; đơn cũ giữ giá lúc tạo.',
+  payoutTitle: 'Cần tài khoản nhận tiền', payoutBody: 'Để bán khóa học có phí, hãy khai tài khoản ngân hàng nhận doanh thu trước.',
+  payoutUnsaved: 'Thay đổi chưa lưu sẽ mất — hãy lưu nháp trước.', payoutKeepFree: 'Để miễn phí', payoutAdd: 'Khai tài khoản',
   priceLocked: 'Khóa đã công khai không đổi giữa miễn phí và trả phí.', priceInvalid: 'Giá khóa học không hợp lệ.', share: 'Nền tảng giữ {rate}%, bạn nhận {amount}',
   studentsTitle: 'Học viên', studentsTotal: 'Tổng học viên', studentsNotStarted: 'Chưa học', studentsCompleted: 'Đã hoàn thành', studentsInProgress: 'Đang học', studentProgress: 'Tiến độ',
   studentSearch: 'Tìm theo tên học viên', studentLessons: '{done}/{total} bài', studentNone: 'Chưa học bài nào', studentsEmpty: 'Khóa học chưa có học viên.', studentsNoMatch: 'Không có học viên khớp bộ lọc.',
@@ -176,6 +178,8 @@ const en: CourseCopy = {
   aiSheetTitle: 'Write the lesson with AI', aiNote: 'Uses the course topic and tags.', useDraft: 'Use this draft for the lesson', aiInvalid: 'The AI draft is no longer valid. Generate it again.',
   replaceContent: 'Replace the current content?', replaceContentText: 'The AI draft replaces this lesson’s title, summary and content.', replace: 'Replace content',
   price: 'Price (VND)', priceFree: 'Free', priceHelp: 'Free or between 10,000 and 50,000,000 ₫. A new price applies to new orders right away, with no review; existing orders keep the price they were created with.',
+  payoutTitle: 'Payout account required', payoutBody: 'To sell a paid course, add the bank account that receives your earnings first.',
+  payoutUnsaved: 'Unsaved changes will be lost — save a draft first.', payoutKeepFree: 'Keep it free', payoutAdd: 'Add account',
   priceLocked: 'A published course cannot switch between free and paid.', priceInvalid: 'The course price is invalid.', share: 'Platform keeps {rate}%; you receive {amount}',
   studentsTitle: 'Students', studentsTotal: 'Total students', studentsNotStarted: 'Not started', studentsCompleted: 'Completed', studentsInProgress: 'In progress', studentProgress: 'Progress',
   studentSearch: 'Search by student name', studentLessons: '{done}/{total} lessons', studentNone: 'Not started', studentsEmpty: 'This course has no students yet.', studentsNoMatch: 'No students match the filters.',
@@ -247,7 +251,7 @@ export type ModeratorCourseText = ReturnType<typeof moderatorCourseText>
 
 // Reader (catalog, overview, lesson frame, my courses): wireframe section 5.
 const readerVi = {
-  kicker: 'Học trực tuyến', title: 'Khóa học', subtitle: 'Lộ trình có chương và bài học, học thử trước khi bắt đầu.', myCourses: 'Khóa học của tôi', allCourses: 'Tất cả khóa học',
+  kicker: 'Học trực tuyến', title: 'Khóa học', subtitle: 'Hệ thống khóa học lập trình bài bản chia theo từng chương bài rõ ràng, kết hợp video hướng dẫn, tài liệu chi tiết và trợ lý AI giải đáp ngay trong bài học. Bạn có thể học thử các bài mở đầu và theo dõi tiến độ hoàn thành theo từng chặng.', myCourses: 'Khóa học của tôi', allCourses: 'Tất cả khóa học',
   filters: 'Bộ lọc', search: 'Tìm khóa học', searchPlaceholder: 'Tìm khóa học…', clearSearch: 'Xóa từ khóa', tag: 'Thẻ', allTags: 'Mọi thẻ', level: 'Trình độ', allLevels: 'Mọi trình độ', sort: 'Sắp xếp',
   newest: 'Mới nhất', oldest: 'Cũ nhất', topics: 'Chủ đề', allTopics: 'Tất cả', count: '{n} khóa học', list: 'Danh sách khóa học', loading: 'Đang tải khóa học...', loadError: 'Không thể tải khóa học.',
   retry: 'Thử lại', optionsError: 'Không tải được bộ lọc.', empty: 'Chưa có khóa học nào', emptyText: 'Khóa học mới sẽ xuất hiện ở đây.', emptyFiltered: 'Không tìm thấy khóa học phù hợp', emptyFilteredText: 'Thử đổi hoặc xóa bộ lọc.', clearFilters: 'Xóa bộ lọc',
@@ -268,7 +272,7 @@ const readerVi = {
 }
 type ReaderCourseCopy = typeof readerVi
 const readerEn: ReaderCourseCopy = {
-  kicker: 'Online learning', title: 'Courses', subtitle: 'Paths with chapters and lessons; preview before you start.', myCourses: 'My courses', allCourses: 'All courses',
+  kicker: 'Online learning', title: 'Courses', subtitle: 'Structured programming courses organized into clear chapters and lessons, combining guided videos, written walkthroughs, and a built-in lesson AI tutor. Preview introductory lessons anytime and track your learning progress step by step.', myCourses: 'My courses', allCourses: 'All courses',
   filters: 'Filters', search: 'Search courses', searchPlaceholder: 'Search courses…', clearSearch: 'Clear search', tag: 'Tag', allTags: 'All tags', level: 'Level', allLevels: 'All levels', sort: 'Sort',
   newest: 'Newest', oldest: 'Oldest', topics: 'Topics', allTopics: 'All', count: '{n} courses', list: 'Courses', loading: 'Loading courses...', loadError: 'Unable to load courses.',
   retry: 'Retry', optionsError: 'Unable to load the filters.', empty: 'No courses yet', emptyText: 'New courses will appear here.', emptyFiltered: 'No matching courses', emptyFilteredText: 'Try changing or clearing the filters.', clearFilters: 'Clear filters',

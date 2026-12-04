@@ -45,6 +45,12 @@ public class PublishedInterviewController {
         return ok("Interview options retrieved", service.options());
     }
 
+    @GetMapping("/interview-questions/topics")
+    @Operation(summary = "Topics with public question counts per level (guests allowed); reviewed is null for guests")
+    public ApiResponse<List<TopicOverview>> topics(@AuthenticationPrincipal Jwt jwt) {
+        return ok("Interview topics retrieved", service.topics(actor(jwt)));
+    }
+
     @GetMapping("/interview-questions/{id}")
     @Operation(summary = "One published question without hint or sample answer")
     public ApiResponse<Published> detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

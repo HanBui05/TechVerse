@@ -15,8 +15,52 @@
   body {
     min-width: 320px;
     background-color: var(--background);
-    transition: background-color .28s ease, color .28s ease;
+    transition: background-color .2s ease, color .2s ease;
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+}
+
+@keyframes tv-page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tv-float {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-9px) rotate(2deg); }
+}
+
+@keyframes tv-float-alt {
+  0%, 100% { transform: translateY(0) rotate(3deg); }
+  50% { transform: translateY(9px) rotate(-2deg); }
+}
+
+.tv-page-enter,
+.tw-page {
+  animation: tv-page-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.tv-float {
+  animation: tv-float 6.5s ease-in-out infinite;
+}
+
+.tv-float-alt {
+  animation: tv-float-alt 7.8s ease-in-out infinite;
+}
+
+.tv-hero-wash {
+  background-color: var(--card);
+  background-image: radial-gradient(ellipse 58% 95% at 92% 46%, var(--hero-tint), transparent 72%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-page-enter, .tw-page, .tv-float, .tv-float-alt { animation: none; }
 }
 
 /* Dark is the default (no attribute); light is data-theme='light'. No dark class on <html>. */
@@ -39,6 +83,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-border: var(--primary-soft-border);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);

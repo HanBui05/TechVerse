@@ -76,9 +76,9 @@ export function CourseActionMenu({ course, language, onAsk, disabled }: { course
   const [open, setOpen] = useState(false)
   const item = `flex min-h-9 w-full items-center rounded-md border-0 bg-transparent px-3 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted ${touch}`
   return <Popover open={open} onOpenChange={setOpen}>
-    <PopoverTrigger asChild><Button variant="outline" size="icon" disabled={disabled} aria-label={t('more', { title: course.title })} className={touch}><MoreHorizontal /></Button></PopoverTrigger>
-    <PopoverContent align="end" className="w-56 p-1">
-      <div role="menu" aria-label={t('moreShort')} className="flex flex-col">
+    <PopoverTrigger asChild><Button variant="outline" size="icon" disabled={disabled} aria-label={t('more', { title: course.title })} className={`rounded-lg ${touch}`}><MoreHorizontal /></Button></PopoverTrigger>
+    <PopoverContent align="end" className="w-56 rounded-xl p-1.5 shadow-lg">
+      <div role="menu" aria-label={t('moreShort')} className="flex flex-col gap-0.5">
         {authorActions(course).menu.map(action => action === 'viewLive'
           ? <Link key={action} role="menuitem" to={`/courses/${course.id}`} target="_blank" rel="noopener" className={item}>{t('viewLive')}</Link>
           : <button key={action} type="button" role="menuitem" className={`${item} ${DANGER.includes(action) ? 'text-danger' : ''}`} onClick={() => { setOpen(false); onAsk(action, course) }}>{t(action as 'withdraw')}</button>)}

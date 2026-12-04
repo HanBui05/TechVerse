@@ -18,8 +18,8 @@ import {
   SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarSeparator, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar'
 
-// NavLink sets aria-current on the active route; style it instead of re-matching paths.
-export const activeLink = 'aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-foreground'
+// NavLink sets aria-current on the active route; style it with a left vertical accent bar and soft brand tint.
+export const activeLink = "relative before:pointer-events-none before:absolute before:top-1/2 before:left-0 before:hidden before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-primary aria-[current=page]:before:block aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:[&_svg]:text-sidebar-accent-foreground"
 // Clean monochrome icons in the sidebar; `data-tone` is preserved on SVGs for semantic hooks.
 const cleanIcon = 'text-muted-foreground transition-colors group-hover/menu-button:text-foreground'
 export const toneText: Record<string, string> = { blue: cleanIcon, green: cleanIcon, violet: cleanIcon, purple: cleanIcon, amber: cleanIcon, rose: cleanIcon, cyan: cleanIcon, sky: cleanIcon }
@@ -30,9 +30,9 @@ export function useSidebarNav() {
   return { iconOnly: !isMobile && state === 'collapsed', close: () => setOpenMobile(false) }
 }
 
-type FrameProps = { mobileTitle: string; toggleLabel: string; closeLabel: string; footer: ReactNode; children: ReactNode }
+type FrameProps = { mobileTitle: string; toggleLabel: string; closeLabel: string; footer: ReactNode; footerClassName?: string; children: ReactNode }
 // Shared shell for the user, admin and moderator sidebars: brand + toggle, scrollable menu, footer.
-export function SidebarFrame({ mobileTitle, toggleLabel, closeLabel, footer, children }: FrameProps) {
+export function SidebarFrame({ mobileTitle, toggleLabel, closeLabel, footer, footerClassName, children }: FrameProps) {
   const { isMobile, setOpenMobile } = useSidebar()
   const { iconOnly } = useSidebarNav()
   return <UiSidebar collapsible="icon" mobileTitle={mobileTitle}>
@@ -43,7 +43,7 @@ export function SidebarFrame({ mobileTitle, toggleLabel, closeLabel, footer, chi
         : <SidebarTrigger label={toggleLabel} className="size-8 text-muted-foreground" />}
     </SidebarHeader>
     <SidebarContent><nav className="flex flex-1 flex-col">{children}</nav></SidebarContent>
-    <SidebarFooter className="border-t border-sidebar-border group-data-[collapsible=icon]:px-1">{footer}</SidebarFooter>
+    <SidebarFooter className={`border-t border-sidebar-border group-data-[collapsible=icon]:px-1 ${footerClassName ?? ''}`}>{footer}</SidebarFooter>
   </UiSidebar>
 }
 
@@ -71,7 +71,7 @@ export function SettingsMenu({ label, links, className, icon: Icon = Settings, t
 }
 
 export function SidebarAccount({ profile, onLogout, logoutLabel }: { profile: UserProfile | null; onLogout: () => void; logoutLabel: string }) {
-  return <div className="flex min-w-0 items-center gap-2 rounded-xl border border-sidebar-border/80 bg-card/60 p-1.5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
+  return <div className="flex min-w-0 items-center gap-2 rounded-xl border border-sidebar-border bg-background/60 p-1.5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
     <AccountIdentity profile={profile} />
     <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground hover:text-foreground" onClick={onLogout} aria-label={logoutLabel}><LogOut /></Button>
   </div>
@@ -106,11 +106,11 @@ export function Sidebar({ language, t, authenticated, roles, profile, onLogout }
   ]
   const footer = authenticated
     ? <SidebarAccount profile={profile} onLogout={onLogout} logoutLabel="Log out" />
-    : <SidebarMenu>
-      <SidebarMenuItem><SidebarMenuButton asChild tooltip={t.login} className="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"><Link to="/login" onClick={close}><ArrowRight /><span>{t.login}</span></Link></SidebarMenuButton></SidebarMenuItem>
-      <SidebarMenuItem><SidebarMenuButton asChild variant="outline" tooltip={t.signup}><Link to="/register" onClick={close}><UserRoundPlus /><span>{t.signup}</span></Link></SidebarMenuButton></SidebarMenuItem>
+    : <SidebarMenu className="gap-1.5 sm:hidden">
+      <SidebarMenuItem><SidebarMenuButton asChild tooltip={t.login} className="rounded-lg bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"><Link to="/login" onClick={close}><ArrowRight /><span>{t.login}</span></Link></SidebarMenuButton></SidebarMenuItem>
+      <SidebarMenuItem><SidebarMenuButton asChild variant="outline" tooltip={t.signup} className="rounded-lg"><Link to="/register" onClick={close}><UserRoundPlus /><span>{t.signup}</span></Link></SidebarMenuButton></SidebarMenuItem>
     </SidebarMenu>
-  return <SidebarFrame mobileTitle={t.mainMenu} toggleLabel={iconOnly ? 'Expand menu' : 'Collapse menu'} closeLabel="Close menu" footer={footer}>
+  return <SidebarFrame mobileTitle={t.mainMenu} toggleLabel={iconOnly ? 'Expand menu' : 'Collapse menu'} closeLabel="Close menu" footer={footer} footerClassName={!authenticated ? 'sm:hidden' : undefined}>
     <SidebarGroup>
       <SidebarGroupLabel className="uppercase tracking-[.05em]">{t.mainMenu}</SidebarGroupLabel>
       <SidebarMenu>
