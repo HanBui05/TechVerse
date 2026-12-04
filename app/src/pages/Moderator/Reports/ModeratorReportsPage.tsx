@@ -3,7 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeftRight,
   Ban,
+  CalendarDays,
   Check,
+  CheckCircle2,
   ExternalLink,
   EyeOff,
   Inbox,
@@ -12,22 +14,16 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldAlert,
+  SlidersHorizontal,
   Unlock,
 } from 'lucide-react'
+import { cn } from 'cn'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '../../../components/EmptyState'
@@ -67,6 +63,7 @@ import type {
 } from '../../../types/forum'
 import type { ConversationMessage, LockedConversationItem } from '../../../types/messaging'
 import type { Language } from '../../../types/preferences'
+import { ModeratorHeader } from '../ModeratorHeader'
 
 const PAGE_SIZE = 20
 const touch = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11'
@@ -100,7 +97,7 @@ function CollapsibleMarkdown({ content, language }: { content: string; language:
           type="button"
           variant="ghost"
           size="sm"
-          className={`self-start text-xs ${touch}`}
+          className={cn('self-start rounded-lg text-xs text-accent-text', touch)}
           onClick={() => setExpanded(v => !v)}
         >
           {expanded ? t('collapseContent') : t('expandContent')}
@@ -110,7 +107,7 @@ function CollapsibleMarkdown({ content, language }: { content: string; language:
   )
 }
 
-type ViewerSheetTarget = {
+type ViewerModalTarget = {
   conversation: ModeratedConversation
   reportItem?: ModeratorReportItem
   fromLockedList?: boolean
@@ -118,6 +115,7 @@ type ViewerSheetTarget = {
 
 export function ModeratorReportsPage({ language = 'vi' }: { language?: Language } = {}) {
   const t = moderatorReportText(language)
+  const vi = language === 'vi'
   const [searchParams, setSearchParams] = useSearchParams()
   const filter = moderatorReportsFilter(searchParams)
   const targetType: ReportTargetType = filter.targetType ?? 'FORUM_POST'
@@ -149,8 +147,8 @@ export function ModeratorReportsPage({ language = 'vi' }: { language?: Language 
   const [dialogError, setDialogError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  // Read-only conversation message viewer Sheet state
-  const [viewerTarget, setViewerTarget] = useState<ViewerSheetTarget | null>(null)
+  // Read-only conversation message viewer Modal state
+  const [viewerTarget, setViewerTarget] = useState<ViewerModalTarget | null>(null)
   const [sheetMessages, setSheetMessages] = useState<ConversationMessage[]>([])
   const [sheetHasMore, setSheetHasMore] = useState(false)
   const [sheetLoading, setSheetLoading] = useState(false)
@@ -267,7 +265,7 @@ export function ModeratorReportsPage({ language = 'vi' }: { language?: Language 
     [language, t],
   )
 
-  const openConversationViewer = (target: ViewerSheetTarget) => {
+  const openConversationViewer = (target: ViewerModalTarget) => {
     setViewerTarget(target)
     setSheetMessages([])
     setSheetHasMore(false)
@@ -393,574 +391,643 @@ export function ModeratorReportsPage({ language = 'vi' }: { language?: Language 
   const currentPage = (filter.tab === 'hidden' ? hiddenData?.page : reportsData?.page) ?? 0
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      <header className="flex flex-col gap-1.5 border-b border-border pb-5">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t('heading')}</h1>
-        <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
-      </header>
-
-      <Card className="gap-4 rounded-xl p-5">
-        <div role="tablist" aria-label={t('heading')} className="flex flex-wrap gap-2">
-          {tabs.map(tab => (
+    <main className="tw-page flex min-w-0 flex-1 flex-col pb-12">
+      <ModeratorHeader
+        section={vi ? 'Báo cáo & An toàn' : 'Reports & Safety'}
+        icon={ShieldAlert}
+        title={t('heading')}
+        description={t('subtitle')}
+        activePath="/moderator/reports"
+        language={language}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div role="tablist" aria-label={t('heading')} className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary/80 p-1">
+              {tabs.map(tab => {
+                const active = filter.tab === tab.key
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={cn(
+                      'inline-flex h-8 cursor-pointer items-center rounded-lg px-3.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      touch,
+                      active ? 'bg-card font-semibold text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+                    )}
+                    onClick={() => updateFilter({ tab: tab.key })}
+                  >
+                    {tab.label}
+                  </button>
+                )
+              })}
+            </div>
             <Button
-              key={tab.key}
               type="button"
-              role="tab"
+              variant="outline"
               size="sm"
-              variant={filter.tab === tab.key ? 'default' : 'outline'}
-              aria-selected={filter.tab === tab.key}
-              className={touch}
-              onClick={() => updateFilter({ tab: tab.key })}
+              disabled={loading}
+              className={cn('h-9 rounded-full px-4 font-semibold', touch)}
+              onClick={() => setReloadTick(x => x + 1)}
             >
-              {tab.label}
+              <RefreshCw aria-hidden className={cn('size-4', loading && 'animate-spin motion-reduce:animate-none')} />
+              {vi ? 'Làm mới' : 'Refresh'}
             </Button>
-          ))}
-        </div>
+          </div>
+        }
+      />
 
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
         {filter.tab !== 'hidden' && (
-          <div className="flex flex-wrap items-end gap-4 border-t border-border pt-4">
-            <div className="flex flex-col gap-1.5">
-              <span className={fieldLabel}>{t('targetTypeFilter')}</span>
-              <div role="group" aria-label={t('targetTypeFilter')} className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={targetType === 'FORUM_POST' ? 'default' : 'outline'}
-                  aria-pressed={targetType === 'FORUM_POST'}
-                  className={touch}
-                  onClick={() => updateFilter({ targetType: 'FORUM_POST' })}
-                >
-                  {t('targetForumPost')}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={targetType === 'CONVERSATION' ? 'default' : 'outline'}
-                  aria-pressed={targetType === 'CONVERSATION'}
-                  className={touch}
-                  onClick={() => updateFilter({ targetType: 'CONVERSATION' })}
-                >
-                  {t('targetConversation')}
-                </Button>
-              </div>
+          <Card className="gap-4 rounded-2xl border border-border bg-card p-4 shadow-2xs sm:p-5 dark:shadow-none">
+            <div className="flex items-center gap-2 border-b border-border/80 pb-3">
+              <SlidersHorizontal className="size-3.5 text-accent-text" aria-hidden />
+              <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
+                {vi ? 'Bộ lọc báo cáo' : 'Report filters'}
+              </span>
             </div>
 
-            {filter.tab === 'handled' && (
+            <div className="flex flex-wrap items-end gap-5">
               <div className="flex flex-col gap-1.5">
-                <span className={fieldLabel}>{t('statusFilter')}</span>
-                <div role="group" aria-label={t('statusFilter')} className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={filter.status === 'ACTIONED' ? 'default' : 'outline'}
-                    aria-pressed={filter.status === 'ACTIONED'}
-                    className={touch}
-                    onClick={() => updateFilter({ status: 'ACTIONED' })}
-                  >
-                    {t(targetType === 'CONVERSATION' ? 'statusConversationLocked' : 'statusActioned')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={filter.status === 'DISMISSED' ? 'default' : 'outline'}
-                    aria-pressed={filter.status === 'DISMISSED'}
-                    className={touch}
-                    onClick={() => updateFilter({ status: 'DISMISSED' })}
-                  >
-                    {t('statusDismissed')}
-                  </Button>
+                <span className={fieldLabel}>{t('targetTypeFilter')}</span>
+                <div role="group" aria-label={t('targetTypeFilter')} className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary/70 p-1">
+                  {([
+                    ['FORUM_POST', t('targetForumPost')],
+                    ['CONVERSATION', t('targetConversation')],
+                  ] as const).map(([value, label]) => {
+                    const active = targetType === value
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={active}
+                        className={cn(
+                          'inline-flex h-7 cursor-pointer items-center rounded-lg px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          touch,
+                          active ? 'bg-card font-semibold text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+                        )}
+                        onClick={() => updateFilter({ targetType: value })}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
-            )}
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="mod-report-reason" className={fieldLabel}>{t('reasonFilter')}</Label>
-              <NativeSelect
-                id="mod-report-reason"
-                value={filter.reason}
-                className={`w-56 ${touch}`}
-                onChange={e => updateFilter({ reason: e.target.value as ReportReason | '' })}
-              >
-                <NativeSelectOption value="">{t('allReasons')}</NativeSelectOption>
-                {REPORT_REASONS.map(r => (
-                  <NativeSelectOption key={r} value={r}>{reportReasonLabel[r][language]}</NativeSelectOption>
-                ))}
-              </NativeSelect>
+              {filter.tab === 'handled' && (
+                <div className="flex flex-col gap-1.5">
+                  <span className={fieldLabel}>{t('statusFilter')}</span>
+                  <div role="group" aria-label={t('statusFilter')} className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary/70 p-1">
+                    {([
+                      ['ACTIONED', t(targetType === 'CONVERSATION' ? 'statusConversationLocked' : 'statusActioned')],
+                      ['DISMISSED', t('statusDismissed')],
+                    ] as const).map(([value, label]) => {
+                      const active = filter.status === value
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={active}
+                          className={cn(
+                            'inline-flex h-7 cursor-pointer items-center rounded-lg px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            touch,
+                            active ? 'bg-card font-semibold text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+                          )}
+                          onClick={() => updateFilter({ status: value })}
+                        >
+                          {label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="mod-report-reason" className={fieldLabel}>{t('reasonFilter')}</Label>
+                <NativeSelect
+                  id="mod-report-reason"
+                  value={filter.reason}
+                  className={cn('h-9 w-56 rounded-lg bg-background/70', touch)}
+                  onChange={e => updateFilter({ reason: e.target.value as ReportReason | '' })}
+                >
+                  <NativeSelectOption value="">{t('allReasons')}</NativeSelectOption>
+                  {REPORT_REASONS.map(r => (
+                    <NativeSelectOption key={r} value={r}>{reportReasonLabel[r][language]}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
             </div>
+          </Card>
+        )}
+
+        {staleMessage && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-tone-amber-border bg-tone-amber-bg px-5 py-3.5 text-sm font-medium text-tone-amber-fg"
+          >
+            <span>{staleMessage}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className={cn('rounded-full', touch)}
+              onClick={() => {
+                setStaleMessage('')
+                setReloadTick(x => x + 1)
+              }}
+            >
+              <RefreshCw aria-hidden />
+              {t('reload')}
+            </Button>
           </div>
         )}
-      </Card>
 
-      {staleMessage && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-tone-amber-border bg-tone-amber-bg px-4 py-3 text-sm text-tone-amber-fg"
-        >
-          <span>{staleMessage}</span>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className={touch}
-            onClick={() => {
-              setStaleMessage('')
-              setReloadTick(x => x + 1)
-            }}
+        {error && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-tone-rose-border bg-tone-rose-bg px-5 py-3.5 text-sm text-danger"
           >
-            <RefreshCw aria-hidden />
-            {t('reload')}
-          </Button>
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger"
-        >
-          <span>{error}</span>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className={touch}
-            onClick={() => setReloadTick(x => x + 1)}
-          >
-            <RefreshCw aria-hidden />
-            {t('retry')}
-          </Button>
-        </div>
-      )}
-
-      {message && (
-        <p
-          role="status"
-          className="rounded-lg border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg"
-        >
-          {message}
-        </p>
-      )}
-
-      {!fresh ? (
-        error && !loading ? null : (
-          <div role="status" aria-label={t('loading')} className="flex flex-col gap-4">
-            {[0, 1, 2].map(i => (
-              <Skeleton key={i} className="h-44 rounded-xl" />
-            ))}
+            <span>{error}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className={cn('rounded-full', touch)}
+              onClick={() => setReloadTick(x => x + 1)}
+            >
+              <RefreshCw aria-hidden />
+              {t('retry')}
+            </Button>
           </div>
-        )
-      ) : filter.tab === 'hidden' ? (
-        hiddenPosts.length === 0 && lockedConversations.length === 0 ? (
-          <EmptyState icon={Inbox} title={t('emptyHidden')} />
-        ) : (
-          <div className="flex flex-col gap-6">
-            {hiddenPosts.length > 0 && (
-              <section aria-label={t('sectionHiddenPosts')} className="flex flex-col gap-3">
-                {lockedConversations.length > 0 && (
-                  <h2 className="text-base font-bold text-foreground">{t('sectionHiddenPosts')}</h2>
-                )}
-                <ul className="m-0 flex list-none flex-col gap-4 p-0">
-                  {hiddenPosts.map(post => (
-                    <li key={post.id}>
-                      <Card className="gap-4 rounded-xl p-5">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge tone="slate">
-                              {post.type === 'QUESTION' ? t('questionLabel') : t('answerLabel')}
-                            </Badge>
-                            {post.questionTitle && (
-                              <span className="font-bold [overflow-wrap:anywhere]">{post.questionTitle}</span>
-                            )}
-                            {post.publiclyVisible ? (
-                              <Link
-                                to={`/forum/${post.questionId}`}
-                                className={`inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline ${touch}`}
-                              >
-                                <ExternalLink aria-hidden className="size-3.5" />
-                                {t('openInForum')}
-                              </Link>
-                            ) : (
-                              <Badge tone="slate">{t('noLongerPublic')}</Badge>
-                            )}
+        )}
+
+        {message && (
+          <p
+            role="status"
+            className="inline-flex items-center gap-2 rounded-2xl border border-tone-green-border bg-tone-green-bg px-5 py-3.5 text-sm font-medium text-tone-green-fg"
+          >
+            <CheckCircle2 aria-hidden className="size-4 shrink-0" />
+            {message}
+          </p>
+        )}
+
+        {!fresh ? (
+          error && !loading ? null : (
+            <div role="status" aria-label={t('loading')} className="flex flex-col gap-4">
+              {[0, 1, 2].map(i => (
+                <Skeleton key={i} className="h-44 rounded-2xl" />
+              ))}
+            </div>
+          )
+        ) : filter.tab === 'hidden' ? (
+          hiddenPosts.length === 0 && lockedConversations.length === 0 ? (
+            <Card className="rounded-2xl border border-border bg-card p-6 shadow-2xs dark:shadow-none">
+              <EmptyState icon={Inbox} title={t('emptyHidden')} />
+            </Card>
+          ) : (
+            <div className="flex flex-col gap-6">
+              {hiddenPosts.length > 0 && (
+                <section aria-label={t('sectionHiddenPosts')} className="flex flex-col gap-3.5">
+                  {lockedConversations.length > 0 && (
+                    <div className="flex items-center gap-2.5">
+                      <span aria-hidden className="h-5 w-1 rounded-full bg-primary" />
+                      <h2 className="text-base font-bold tracking-tight text-foreground">{t('sectionHiddenPosts')}</h2>
+                    </div>
+                  )}
+                  <ul className="m-0 flex list-none flex-col gap-4 p-0">
+                    {hiddenPosts.map(post => (
+                      <li key={post.id}>
+                        <Card className="gap-4 rounded-2xl border border-border border-l-4 border-l-tone-rose-fg bg-card p-5 shadow-2xs dark:shadow-none">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge tone="slate">
+                                {post.type === 'QUESTION' ? t('questionLabel') : t('answerLabel')}
+                              </Badge>
+                              {post.questionTitle && (
+                                <span className="font-bold text-foreground [overflow-wrap:anywhere]">{post.questionTitle}</span>
+                              )}
+                              {post.publiclyVisible ? (
+                                <Link
+                                  to={`/forum/${post.questionId}`}
+                                  className={cn('inline-flex items-center gap-1 text-xs font-semibold text-accent-text hover:underline', touch)}
+                                >
+                                  <ExternalLink aria-hidden className="size-3.5" />
+                                  {t('openInForum')}
+                                </Link>
+                              ) : (
+                                <Badge tone="slate">{t('noLongerPublic')}</Badge>
+                              )}
+                            </div>
+
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className={cn('rounded-xl', touch)}
+                              onClick={() => openRestore(post)}
+                            >
+                              <RotateCcw aria-hidden />
+                              {t('restore')}
+                            </Button>
                           </div>
 
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className={touch}
-                            onClick={() => openRestore(post)}
-                          >
-                            <RotateCcw aria-hidden />
-                            {t('restore')}
-                          </Button>
-                        </div>
+                          <div className="rounded-xl border border-border/80 bg-background/70 p-4 dark:bg-background/50">
+                            <CollapsibleMarkdown content={post.content} language={language} />
+                          </div>
 
-                        <div className="rounded-lg border border-border bg-muted/20 p-4">
-                          <CollapsibleMarkdown content={post.content} language={language} />
-                        </div>
-
-                        {post.moderationNote && (
-                          <p className="rounded-lg border border-tone-amber-border/50 bg-tone-amber-bg/20 px-3 py-2 text-xs text-tone-amber-fg">
-                            “{post.moderationNote}”
-                          </p>
-                        )}
-
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                          <span className="inline-flex items-center gap-1.5">
-                            <span>{t('authorLabel')}:</span>
-                            <UserAvatar name={post.author.fullName} url={post.author.avatarUrl} className="size-5 text-[10px]" />
-                            <strong className="font-medium text-foreground">{post.author.fullName}</strong>
-                          </span>
-                          {post.hiddenBy && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <span>{t('hiddenByLabel')}:</span>
-                              <strong className="font-medium text-foreground">{post.hiddenBy.fullName}</strong>
-                            </span>
+                          {post.moderationNote && (
+                            <p className="rounded-xl border border-tone-amber-border bg-tone-amber-bg px-3.5 py-2.5 text-xs font-medium text-tone-amber-fg">
+                              “{post.moderationNote}”
+                            </p>
                           )}
-                          {post.hiddenAt && <span>· {formatDate(post.hiddenAt, language)}</span>}
-                        </div>
-                      </Card>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
 
-            {lockedConversations.length > 0 && (
-              <section aria-label={t('sectionLockedConversations')} className="flex flex-col gap-3">
-                <h2 className="text-base font-bold text-foreground">{t('sectionLockedConversations')}</h2>
-                <ul className="m-0 flex list-none flex-col gap-4 p-0">
-                  {lockedConversations.map(conv => (
-                    <li key={conv.id}>
-                      <Card className="gap-4 rounded-xl p-5">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="outline">{t('targetConversation')}</Badge>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span>{t('authorLabel')}:</span>
+                              <UserAvatar name={post.author.fullName} url={post.author.avatarUrl} className="size-5 text-[10px]" />
+                              <strong className="font-semibold text-foreground">{post.author.fullName}</strong>
+                            </span>
+                            {post.hiddenBy && (
+                              <span className="inline-flex items-center gap-1.5">
+                                <span>{t('hiddenByLabel')}:</span>
+                                <strong className="font-semibold text-foreground">{post.hiddenBy.fullName}</strong>
+                              </span>
+                            )}
+                            {post.hiddenAt && (
+                              <span className="inline-flex items-center gap-1 tabular-nums">
+                                <CalendarDays aria-hidden className="size-3.5" />
+                                {formatDate(post.hiddenAt, language)}
+                              </span>
+                            )}
+                          </div>
+                        </Card>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {lockedConversations.length > 0 && (
+                <section aria-label={t('sectionLockedConversations')} className="flex flex-col gap-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <span aria-hidden className="h-5 w-1 rounded-full bg-primary" />
+                    <h2 className="text-base font-bold tracking-tight text-foreground">{t('sectionLockedConversations')}</h2>
+                  </div>
+                  <ul className="m-0 flex list-none flex-col gap-4 p-0">
+                    {lockedConversations.map(conv => (
+                      <li key={conv.id}>
+                        <Card className="gap-4 rounded-2xl border border-border border-l-4 border-l-tone-rose-fg bg-card p-5 shadow-2xs dark:shadow-none">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant="outline">{t('targetConversation')}</Badge>
+                              <Badge tone="rose">
+                                <Lock className="size-3" aria-hidden />
+                                {t('statusLocked')}
+                              </Badge>
+                              {conv.blocked && (
+                                <Badge tone="amber">
+                                  <Ban className="size-3" aria-hidden />
+                                  {t('statusBlocked')}
+                                </Badge>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className={cn('rounded-xl', touch)}
+                                onClick={() => openConversationViewer({ conversation: conv, fromLockedList: true })}
+                              >
+                                <MessageCircle aria-hidden />
+                                {t('viewMessages')}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className={cn('rounded-xl', touch)}
+                                onClick={() => openUnlock(conv)}
+                              >
+                                <Unlock aria-hidden />
+                                {t('unlockConversation')}
+                              </Button>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/80 bg-background/70 p-3.5 text-sm dark:bg-background/50">
+                            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                              {t('participants')}:
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <UserAvatar name={conv.learner.fullName} url={conv.learner.avatarUrl} className="size-6 text-[10px]" />
+                              <strong className="font-semibold text-foreground">{conv.learner.fullName}</strong>
+                              <Badge tone="slate" className="text-[11px]">{t('learnerRole')}</Badge>
+                            </span>
+                            <ArrowLeftRight className="size-4 text-muted-foreground" aria-hidden />
+                            <span className="inline-flex items-center gap-1.5">
+                              <UserAvatar name={conv.author.fullName} url={conv.author.avatarUrl} className="size-6 text-[10px]" />
+                              <strong className="font-semibold text-foreground">{conv.author.fullName}</strong>
+                              <Badge tone="slate" className="text-[11px]">{t('authorRole')}</Badge>
+                            </span>
+                          </div>
+
+                          {conv.lockNote && (
+                            <p className="rounded-xl border border-tone-amber-border bg-tone-amber-bg px-3.5 py-2.5 text-xs font-medium text-tone-amber-fg">
+                              “<span>{conv.lockNote}</span>”
+                            </p>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                            {conv.lockedBy && (
+                              <span className="inline-flex items-center gap-1.5">
+                                <span>{t('lockedByLabel')}:</span>
+                                <strong className="font-semibold text-foreground">{conv.lockedBy.fullName}</strong>
+                              </span>
+                            )}
+                            {conv.lockedAt && (
+                              <span className="inline-flex items-center gap-1 tabular-nums">
+                                <CalendarDays aria-hidden className="size-3.5" />
+                                {formatDate(conv.lockedAt, language)}
+                              </span>
+                            )}
+                          </div>
+                        </Card>
+                      </li>
+                    ))}
+                  </ul>
+                  {lockedTotalPages > 1 && (
+                    <Pagination
+                      language={language}
+                      page={lockedPage}
+                      totalPages={lockedTotalPages}
+                      loading={loading}
+                      onPageChange={setLockedPage}
+                    />
+                  )}
+                </section>
+              )}
+            </div>
+          )
+        ) : reports.length === 0 ? (
+          <Card className="rounded-2xl border border-border bg-card p-6 shadow-2xs dark:shadow-none">
+            <EmptyState
+              icon={ShieldAlert}
+              title={t(filter.tab === 'open' ? 'emptyOpen' : 'emptyHandled')}
+            />
+          </Card>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-4 p-0">
+            {reports.map(item => {
+              const conv = item.conversation
+              const isConv = item.targetType === 'CONVERSATION' || Boolean(conv)
+              const borderAccent = item.status === 'OPEN'
+                ? 'border-l-4 border-l-primary'
+                : item.status === 'ACTIONED'
+                  ? 'border-l-4 border-l-tone-rose-fg'
+                  : 'border-l-4 border-l-border'
+
+              if (isConv && conv) {
+                return (
+                  <li key={item.id}>
+                    <Card className={cn('gap-4 rounded-2xl border border-border bg-card p-5 shadow-2xs dark:shadow-none', borderAccent)}>
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge tone={REASON_TONE[item.reason]}>{reportReasonLabel[item.reason][language]}</Badge>
+                          <Badge tone={STATUS_TONE[item.status]}>
+                            {item.status === 'ACTIONED' ? t('statusConversationLocked') : reportStatusLabel[item.status][language]}
+                          </Badge>
+                          <Badge variant="outline">{t('targetConversation')}</Badge>
+                          {conv.blocked && (
+                            <Badge tone="amber">
+                              <Ban className="size-3" aria-hidden />
+                              {t('statusBlocked')}
+                            </Badge>
+                          )}
+                          {conv.locked && (
                             <Badge tone="rose">
                               <Lock className="size-3" aria-hidden />
                               {t('statusLocked')}
                             </Badge>
-                            {conv.blocked && (
-                              <Badge tone="amber">
-                                <Ban className="size-3" aria-hidden />
-                                {t('statusBlocked')}
-                              </Badge>
-                            )}
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className={touch}
-                              onClick={() => openConversationViewer({ conversation: conv, fromLockedList: true })}
-                            >
-                              <MessageCircle aria-hidden />
-                              {t('viewMessages')}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className={touch}
-                              onClick={() => openUnlock(conv)}
-                            >
-                              <Unlock aria-hidden />
-                              {t('unlockConversation')}
-                            </Button>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/20 p-3.5 text-sm">
-                          <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                            {t('participants')}:
-                          </span>
-                          <span className="inline-flex items-center gap-1.5">
-                            <UserAvatar name={conv.learner.fullName} url={conv.learner.avatarUrl} className="size-6 text-[10px]" />
-                            <strong className="font-medium text-foreground">{conv.learner.fullName}</strong>
-                            <Badge tone="slate" className="text-[11px]">{t('learnerRole')}</Badge>
-                          </span>
-                          <ArrowLeftRight className="size-4 text-muted-foreground" aria-hidden />
-                          <span className="inline-flex items-center gap-1.5">
-                            <UserAvatar name={conv.author.fullName} url={conv.author.avatarUrl} className="size-6 text-[10px]" />
-                            <strong className="font-medium text-foreground">{conv.author.fullName}</strong>
-                            <Badge tone="slate" className="text-[11px]">{t('authorRole')}</Badge>
-                          </span>
-                        </div>
-
-                        {conv.lockNote && (
-                          <p className="rounded-lg border border-tone-amber-border/50 bg-tone-amber-bg/20 px-3 py-2 text-xs text-tone-amber-fg">
-                            “<span>{conv.lockNote}</span>”
-                          </p>
-                        )}
-
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                          {conv.lockedBy && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <span>{t('lockedByLabel')}:</span>
-                              <strong className="font-medium text-foreground">{conv.lockedBy.fullName}</strong>
-                            </span>
                           )}
-                          {conv.lockedAt && <span>· {formatDate(conv.lockedAt, language)}</span>}
+                          {item.otherOpenReports > 0 && (
+                            <Badge tone="amber">{t('moreReports', { n: item.otherOpenReports })}</Badge>
+                          )}
                         </div>
-                      </Card>
-                    </li>
-                  ))}
-                </ul>
-                {lockedTotalPages > 1 && (
-                  <Pagination
-                    language={language}
-                    page={lockedPage}
-                    totalPages={lockedTotalPages}
-                    loading={loading}
-                    onPageChange={setLockedPage}
-                  />
-                )}
-              </section>
-            )}
-          </div>
-        )
-      ) : reports.length === 0 ? (
-        <EmptyState
-          icon={ShieldAlert}
-          title={t(filter.tab === 'open' ? 'emptyOpen' : 'emptyHandled')}
-        />
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-4 p-0">
-          {reports.map(item => {
-            const conv = item.conversation
-            const isConv = item.targetType === 'CONVERSATION' || Boolean(conv)
 
-            if (isConv && conv) {
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className={cn('rounded-xl', touch)}
+                            onClick={() => openConversationViewer({ conversation: conv, reportItem: item })}
+                          >
+                            <MessageCircle aria-hidden />
+                            {t('viewMessages')}
+                          </Button>
+                          {item.status === 'OPEN' && (
+                            <>
+                              {!conv.locked && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="destructive"
+                                  className={cn('rounded-xl', touch)}
+                                  onClick={() => openResolve(item, 'LOCK_CONVERSATION')}
+                                >
+                                  <Lock aria-hidden />
+                                  {t('lockConversation')}
+                                </Button>
+                              )}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className={cn('rounded-xl', touch)}
+                                onClick={() => openResolve(item, 'DISMISS')}
+                              >
+                                <Check aria-hidden />
+                                {t('dismiss')}
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {item.description && (
+                        <p className="border-l-3 border-l-primary pl-3.5 text-sm leading-relaxed text-foreground/90 [overflow-wrap:anywhere]">
+                          “<span>{item.description}</span>”
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>{t('reporterLabel')}:</span>
+                          <UserAvatar name={item.reporter.fullName} url={item.reporter.avatarUrl} className="size-5 text-[10px]" />
+                          <strong className="font-semibold text-foreground">{item.reporter.fullName}</strong>
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <CalendarDays aria-hidden className="size-3.5" />
+                          {formatDate(item.createdAt, language)}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/80 bg-background/70 p-4 text-sm dark:bg-background/50">
+                        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                          {t('participants')}:
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <UserAvatar name={conv.learner.fullName} url={conv.learner.avatarUrl} className="size-6 text-[10px]" />
+                          <strong className="font-semibold text-foreground">{conv.learner.fullName}</strong>
+                          <Badge tone="slate" className="text-[11px]">{t('learnerRole')}</Badge>
+                        </span>
+                        <ArrowLeftRight className="size-4 text-muted-foreground" aria-hidden />
+                        <span className="inline-flex items-center gap-1.5">
+                          <UserAvatar name={conv.author.fullName} url={conv.author.avatarUrl} className="size-6 text-[10px]" />
+                          <strong className="font-semibold text-foreground">{conv.author.fullName}</strong>
+                          <Badge tone="slate" className="text-[11px]">{t('authorRole')}</Badge>
+                        </span>
+                      </div>
+
+                      {item.resolutionNote && (
+                        <p className="rounded-xl border border-border/80 bg-muted/35 px-3.5 py-2 text-xs text-muted-foreground">
+                          “{item.resolutionNote}”
+                        </p>
+                      )}
+                    </Card>
+                  </li>
+                )
+              }
+
               return (
                 <li key={item.id}>
-                  <Card className="gap-4 rounded-xl p-5">
+                  <Card className={cn('gap-4 rounded-2xl border border-border bg-card p-5 shadow-2xs dark:shadow-none', borderAccent)}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={REASON_TONE[item.reason]}>{reportReasonLabel[item.reason][language]}</Badge>
-                        <Badge tone={STATUS_TONE[item.status]}>
-                          {item.status === 'ACTIONED' ? t('statusConversationLocked') : reportStatusLabel[item.status][language]}
+                        <Badge tone={STATUS_TONE[item.status]}>{reportStatusLabel[item.status][language]}</Badge>
+                        <Badge variant="outline">
+                          {item.post.type === 'QUESTION' ? t('questionLabel') : t('answerLabel')}
                         </Badge>
-                        <Badge variant="outline">{t('targetConversation')}</Badge>
-                        {conv.blocked && (
-                          <Badge tone="amber">
-                            <Ban className="size-3" aria-hidden />
-                            {t('statusBlocked')}
-                          </Badge>
-                        )}
-                        {conv.locked && (
-                          <Badge tone="rose">
-                            <Lock className="size-3" aria-hidden />
-                            {t('statusLocked')}
-                          </Badge>
-                        )}
                         {item.otherOpenReports > 0 && (
                           <Badge tone="amber">{t('moreReports', { n: item.otherOpenReports })}</Badge>
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className={touch}
-                          onClick={() => openConversationViewer({ conversation: conv, reportItem: item })}
-                        >
-                          <MessageCircle aria-hidden />
-                          {t('viewMessages')}
-                        </Button>
-                        {item.status === 'OPEN' && (
-                          <>
-                            {!conv.locked && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="destructive"
-                                className={touch}
-                                onClick={() => openResolve(item, 'LOCK_CONVERSATION')}
-                              >
-                                <Lock aria-hidden />
-                                {t('lockConversation')}
-                              </Button>
-                            )}
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className={touch}
-                              onClick={() => openResolve(item, 'DISMISS')}
-                            >
-                              <Check aria-hidden />
-                              {t('dismiss')}
-                            </Button>
-                          </>
-                        )}
-                      </div>
+                      {item.status === 'OPEN' && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            className={cn('rounded-xl', touch)}
+                            onClick={() => openResolve(item, 'HIDE_CONTENT')}
+                          >
+                            <EyeOff aria-hidden />
+                            {t('hideContent')}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className={cn('rounded-xl', touch)}
+                            onClick={() => openResolve(item, 'DISMISS')}
+                          >
+                            <Check aria-hidden />
+                            {t('dismiss')}
+                          </Button>
+                        </div>
+                      )}
                     </div>
 
                     {item.description && (
-                      <p className="text-sm [overflow-wrap:anywhere]">“<span>{item.description}</span>”</p>
+                      <p className="border-l-3 border-l-primary pl-3.5 text-sm leading-relaxed text-foreground/90 [overflow-wrap:anywhere]">
+                        “{item.description}”
+                      </p>
                     )}
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1.5">
                         <span>{t('reporterLabel')}:</span>
                         <UserAvatar name={item.reporter.fullName} url={item.reporter.avatarUrl} className="size-5 text-[10px]" />
-                        <strong className="font-medium text-foreground">{item.reporter.fullName}</strong>
+                        <strong className="font-semibold text-foreground">{item.reporter.fullName}</strong>
                       </span>
-                      <span>· {formatDate(item.createdAt, language)}</span>
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <CalendarDays aria-hidden className="size-3.5" />
+                        {formatDate(item.createdAt, language)}
+                      </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/20 p-4 text-sm">
-                      <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                        {t('participants')}:
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <UserAvatar name={conv.learner.fullName} url={conv.learner.avatarUrl} className="size-6 text-[10px]" />
-                        <strong className="font-medium text-foreground">{conv.learner.fullName}</strong>
-                        <Badge tone="slate" className="text-[11px]">{t('learnerRole')}</Badge>
-                      </span>
-                      <ArrowLeftRight className="size-4 text-muted-foreground" aria-hidden />
-                      <span className="inline-flex items-center gap-1.5">
-                        <UserAvatar name={conv.author.fullName} url={conv.author.avatarUrl} className="size-6 text-[10px]" />
-                        <strong className="font-medium text-foreground">{conv.author.fullName}</strong>
-                        <Badge tone="slate" className="text-[11px]">{t('authorRole')}</Badge>
-                      </span>
+                    <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-background/70 p-4 dark:bg-background/50">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          {item.post.questionTitle && (
+                            <span className="font-bold text-foreground [overflow-wrap:anywhere]">
+                              {item.post.questionTitle}
+                            </span>
+                          )}
+                          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                            <span>{t('authorLabel')}:</span>
+                            <UserAvatar name={item.post.author.fullName} url={item.post.author.avatarUrl} className="size-5 text-[10px]" />
+                            <strong className="font-semibold text-foreground">{item.post.author.fullName}</strong>
+                          </span>
+                        </div>
+
+                        {item.post.publiclyVisible ? (
+                          <Link
+                            to={`/forum/${item.post.questionId}`}
+                            className={cn('inline-flex items-center gap-1 text-xs font-semibold text-accent-text hover:underline', touch)}
+                          >
+                            <ExternalLink aria-hidden className="size-3.5" />
+                            {t('openInForum')}
+                          </Link>
+                        ) : (
+                          <Badge tone="slate">{t('noLongerPublic')}</Badge>
+                        )}
+                      </div>
+
+                      <CollapsibleMarkdown content={item.post.content} language={language} />
                     </div>
 
                     {item.resolutionNote && (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="rounded-xl border border-border/80 bg-muted/35 px-3.5 py-2 text-xs text-muted-foreground">
                         “{item.resolutionNote}”
                       </p>
                     )}
                   </Card>
                 </li>
               )
-            }
+            })}
+          </ul>
+        )}
 
-            return (
-              <li key={item.id}>
-                <Card className="gap-4 rounded-xl p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={REASON_TONE[item.reason]}>{reportReasonLabel[item.reason][language]}</Badge>
-                      <Badge tone={STATUS_TONE[item.status]}>{reportStatusLabel[item.status][language]}</Badge>
-                      <Badge variant="outline">
-                        {item.post.type === 'QUESTION' ? t('questionLabel') : t('answerLabel')}
-                      </Badge>
-                      {item.otherOpenReports > 0 && (
-                        <Badge tone="amber">{t('moreReports', { n: item.otherOpenReports })}</Badge>
-                      )}
-                    </div>
+        {totalPages > 1 && (
+          <Pagination
+            language={language}
+            page={currentPage}
+            totalPages={totalPages}
+            loading={loading}
+            onPageChange={page => updateFilter({ page })}
+          />
+        )}
+      </div>
 
-                    {item.status === 'OPEN' && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="destructive"
-                          className={touch}
-                          onClick={() => openResolve(item, 'HIDE_CONTENT')}
-                        >
-                          <EyeOff aria-hidden />
-                          {t('hideContent')}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className={touch}
-                          onClick={() => openResolve(item, 'DISMISS')}
-                        >
-                          <Check aria-hidden />
-                          {t('dismiss')}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-
-                  {item.description && (
-                    <p className="text-sm [overflow-wrap:anywhere]">“{item.description}”</p>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span>{t('reporterLabel')}:</span>
-                      <UserAvatar name={item.reporter.fullName} url={item.reporter.avatarUrl} className="size-5 text-[10px]" />
-                      <strong className="font-medium text-foreground">{item.reporter.fullName}</strong>
-                    </span>
-                    <span>· {formatDate(item.createdAt, language)}</span>
-                  </div>
-
-                  <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        {item.post.questionTitle && (
-                          <span className="font-bold text-foreground [overflow-wrap:anywhere]">
-                            {item.post.questionTitle}
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                          <span>{t('authorLabel')}:</span>
-                          <UserAvatar name={item.post.author.fullName} url={item.post.author.avatarUrl} className="size-5 text-[10px]" />
-                          <strong className="font-medium text-foreground">{item.post.author.fullName}</strong>
-                        </span>
-                      </div>
-
-                      {item.post.publiclyVisible ? (
-                        <Link
-                          to={`/forum/${item.post.questionId}`}
-                          className={`inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline ${touch}`}
-                        >
-                          <ExternalLink aria-hidden className="size-3.5" />
-                          {t('openInForum')}
-                        </Link>
-                      ) : (
-                        <Badge tone="slate">{t('noLongerPublic')}</Badge>
-                      )}
-                    </div>
-
-                    <CollapsibleMarkdown content={item.post.content} language={language} />
-                  </div>
-
-                  {item.resolutionNote && (
-                    <p className="text-xs text-muted-foreground">
-                      “{item.resolutionNote}”
-                    </p>
-                  )}
-                </Card>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      {totalPages > 1 && (
-        <Pagination
-          language={language}
-          page={currentPage}
-          totalPages={totalPages}
-          loading={loading}
-          onPageChange={page => updateFilter({ page })}
-        />
-      )}
-
-      {/* Read-only Conversation Message Viewer Sheet */}
-      <Sheet open={viewerTarget !== null} onOpenChange={open => { if (!open) setViewerTarget(null) }}>
+      {/* Centered Frosted-Backdrop Read-only Conversation Message Viewer Modal */}
+      <Dialog open={viewerTarget !== null} onOpenChange={open => { if (!open) setViewerTarget(null) }}>
         {viewerTarget && (
-          <SheetContent
-            side="right"
+          <DialogContent
             closeLabel={t('close')}
-            className="flex h-dvh w-full flex-col gap-0 p-0 sm:max-w-[560px]"
+            className="flex h-[84vh] max-h-[88vh] w-full flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-2xl"
           >
-            <SheetHeader className="border-b border-border bg-card/60 px-5 py-4">
-              <div className="flex flex-wrap items-center gap-2 pr-8">
-                <SheetTitle className="text-base font-bold">
+            <DialogHeader className="tv-hero-wash gap-2.5 border-b border-border px-6 py-5 pr-14 text-left">
+              <div className="flex flex-wrap items-center gap-2">
+                <DialogTitle className="text-base font-extrabold tracking-tight text-foreground sm:text-lg">
                   {viewerTarget.conversation.learner.fullName} ↔ {viewerTarget.conversation.author.fullName}
-                </SheetTitle>
+                </DialogTitle>
                 {viewerTarget.conversation.blocked && (
                   <Badge tone="amber">{t('statusBlocked')}</Badge>
                 )}
@@ -968,27 +1035,27 @@ export function ModeratorReportsPage({ language = 'vi' }: { language?: Language 
                   <Badge tone="rose">{t('statusLocked')}</Badge>
                 )}
               </div>
-              <SheetDescription className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-foreground">
+              <DialogDescription className="flex items-start gap-2 rounded-xl border border-primary-soft-border bg-primary-soft/45 px-3.5 py-2.5 text-xs font-medium text-foreground">
                 <ShieldAlert className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
                 <span>{t('moderatorPrivacyNote')}</span>
-              </SheetDescription>
-            </SheetHeader>
+              </DialogDescription>
+            </DialogHeader>
 
-            <div className="flex min-h-0 flex-1 flex-col bg-background">
+            <div className="flex min-h-0 flex-1 flex-col bg-background/70">
               {sheetLoading ? (
-                <div role="status" aria-label={t('loading')} className="flex flex-1 flex-col gap-3 p-5">
+                <div role="status" aria-label={t('loading')} className="flex flex-1 flex-col gap-3 p-6">
                   <Skeleton className="h-16 w-2/3 rounded-2xl" />
                   <Skeleton className="h-16 w-2/3 self-end rounded-2xl" />
                   <Skeleton className="h-16 w-1/2 rounded-2xl" />
                 </div>
               ) : sheetError ? (
-                <div role="alert" className="m-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+                <div role="alert" className="m-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
                   <span>{sheetError}</span>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    className={touch}
+                    className={cn('rounded-full', touch)}
                     onClick={() => void loadSheetMessages(viewerTarget.conversation.id)}
                   >
                     <RefreshCw aria-hidden />
@@ -1013,56 +1080,58 @@ export function ModeratorReportsPage({ language = 'vi' }: { language?: Language 
               )}
             </div>
 
-            <SheetFooter className="flex-row flex-wrap items-center justify-end gap-2 border-t border-border bg-card/60 px-5 py-3">
-              {viewerTarget.reportItem?.status === 'OPEN' && (
-                <>
-                  {!viewerTarget.conversation.locked && (
+            {(viewerTarget.reportItem?.status === 'OPEN' || viewerTarget.fromLockedList) && (
+              <DialogFooter className="flex-row flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/25 px-6 py-4">
+                {viewerTarget.reportItem?.status === 'OPEN' && (
+                  <>
+                    {!viewerTarget.conversation.locked && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        className={cn('rounded-xl', touch)}
+                        onClick={() => openResolve(viewerTarget.reportItem!, 'LOCK_CONVERSATION')}
+                      >
+                        <Lock aria-hidden />
+                        {t('lockConversation')}
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="sm"
-                      variant="destructive"
-                      className={touch}
-                      onClick={() => openResolve(viewerTarget.reportItem!, 'LOCK_CONVERSATION')}
+                      variant="outline"
+                      className={cn('rounded-xl', touch)}
+                      onClick={() => openResolve(viewerTarget.reportItem!, 'DISMISS')}
                     >
-                      <Lock aria-hidden />
-                      {t('lockConversation')}
+                      <Check aria-hidden />
+                      {t('dismiss')}
                     </Button>
-                  )}
+                  </>
+                )}
+                {viewerTarget.fromLockedList && (
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    className={touch}
-                    onClick={() => openResolve(viewerTarget.reportItem!, 'DISMISS')}
+                    className={cn('rounded-xl', touch)}
+                    onClick={() => openUnlock(viewerTarget.conversation)}
                   >
-                    <Check aria-hidden />
-                    {t('dismiss')}
+                    <Unlock aria-hidden />
+                    {t('unlockConversation')}
                   </Button>
-                </>
-              )}
-              {viewerTarget.fromLockedList && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className={touch}
-                  onClick={() => openUnlock(viewerTarget.conversation)}
-                >
-                  <Unlock aria-hidden />
-                  {t('unlockConversation')}
-                </Button>
-              )}
-            </SheetFooter>
-          </SheetContent>
+                )}
+              </DialogFooter>
+            )}
+          </DialogContent>
         )}
-      </Sheet>
+      </Dialog>
 
       {/* Resolve / Restore / Unlock Dialog */}
       <Dialog open={dialog !== null} onOpenChange={open => { if (!open && !busy) setDialog(null) }}>
         {dialog && (
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>
+          <DialogContent className="gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-md">
+            <DialogHeader className="tv-hero-wash border-b border-border px-6 py-5 text-left">
+              <DialogTitle className="text-lg font-extrabold tracking-tight text-foreground">
                 {dialog.kind === 'restore'
                   ? t('restoreDialogTitle')
                   : dialog.kind === 'unlock'
@@ -1073,7 +1142,7 @@ export function ModeratorReportsPage({ language = 'vi' }: { language?: Language 
                         ? t('lockDialogTitle')
                         : t('dismissDialogTitle')}
               </DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="text-sm text-muted-foreground">
                 {dialog.kind === 'restore'
                   ? t('restoreDialogDesc')
                   : dialog.kind === 'unlock'
@@ -1088,7 +1157,7 @@ export function ModeratorReportsPage({ language = 'vi' }: { language?: Language 
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 px-6 py-5">
               <div className="flex items-center justify-between gap-2">
                 <Label htmlFor="mod-report-note" className={fieldLabel}>
                   {t(
@@ -1099,11 +1168,12 @@ export function ModeratorReportsPage({ language = 'vi' }: { language?: Language 
                         : 'noteLabelOptional',
                   )}
                 </Label>
-                <span className="text-xs tabular-nums text-muted-foreground">{note.trim().length}/1.000</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{note.trim().length}/1.000</span>
               </div>
               <Textarea
                 id="mod-report-note"
                 rows={4}
+                className="rounded-lg bg-background/70"
                 value={note}
                 disabled={busy}
                 aria-invalid={noteError}
@@ -1112,15 +1182,15 @@ export function ModeratorReportsPage({ language = 'vi' }: { language?: Language 
                   if (noteError) setNoteError(false)
                 }}
               />
-              {noteError && <p role="alert" className="text-xs text-danger">{t('noteMissing')}</p>}
+              {noteError && <p role="alert" className="text-xs font-medium text-danger">{t('noteMissing')}</p>}
               {dialogError && (
-                <p role="alert" className="rounded-lg border border-border bg-tone-rose-bg px-3 py-2 text-sm text-danger">
+                <p role="alert" className="rounded-xl border border-tone-rose-border bg-tone-rose-bg px-3.5 py-2.5 text-sm text-danger">
                   {dialogError}
                 </p>
               )}
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="border-t border-border bg-muted/25 px-6 py-4">
               <Button type="button" variant="outline" className={touch} disabled={busy} onClick={() => setDialog(null)}>
                 {t('cancel')}
               </Button>
@@ -1128,7 +1198,7 @@ export function ModeratorReportsPage({ language = 'vi' }: { language?: Language 
                 type="button"
                 variant={
                   dialog.kind === 'resolve' &&
-                  (dialog.action === 'HIDE_CONTENT' || dialog.action === 'LOCK_CONVERSATION')
+                    (dialog.action === 'HIDE_CONTENT' || dialog.action === 'LOCK_CONVERSATION')
                     ? 'destructive'
                     : 'default'
                 }

@@ -1,13 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, matchPath, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import type { ComponentType, ReactNode } from 'react'
-import { Menu, Moon } from 'lucide-react'
-import { Brand } from './components/brand/Brand'
 import { Sidebar } from './components/layout/Sidebar'
 import { ModeratorSidebar } from './components/layout/ModeratorSidebar'
 import { AdminSidebar } from './components/layout/AdminSidebar'
-import { SidebarProvider, useSidebar } from '@/components/ui/sidebar'
-import { Button } from '@/components/ui/button'
+import { Topbar } from './components/layout/Topbar'
+import { SidebarProvider } from '@/components/ui/sidebar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { copy } from './data/i18n'
 import { HomePage } from './pages/Home/HomePage'
@@ -133,6 +131,13 @@ export default function App() {
   const t = copy[language]
   useEffect(() => { localStorage.setItem('techverse-theme', theme); document.documentElement.dataset.theme = theme }, [theme])
   useEffect(() => { localStorage.setItem('techverse-language', language); document.documentElement.lang = language }, [language])
+  const toggleTheme = useCallback(() => setTheme(prev => prev === 'dark' ? 'light' : 'dark'), [])
+  const toggleLanguage = useCallback(() => setLanguage(prev => prev === 'vi' ? 'en' : 'vi'), [])
+  useEffect(() => {
+    const onToggle = (event: Event) => { event.preventDefault(); toggleTheme() }
+    window.addEventListener('techverse-toggle-theme', onToggle)
+    return () => window.removeEventListener('techverse-toggle-theme', onToggle)
+  }, [toggleTheme])
   useEffect(() => {
     if (!authenticated || isGoogleCallback || profile) return
     let cancelled = false
@@ -210,7 +215,7 @@ export default function App() {
   const routes = authenticated && !profile && !isAuthPage
       ? <main className={LOADING_MAIN}><p role="status">Đang đồng bộ phiên đăng nhập và quyền truy cập...</p></main>
       : <Suspense fallback={<main className={LOADING_MAIN} aria-busy="true"><Skeleton className="h-8 w-full max-w-md" /></main>}><Routes>
-      <Route path="/" element={<ReaderRoute roles={roles}><HomePage t={t} /></ReaderRoute>} />
+      <Route path="/" element={<ReaderRoute roles={roles}><HomePage t={t} language={language} /></ReaderRoute>} />
       <Route path="/blogs" element={<AuthRoute authenticated={authenticated}><ReaderRoute roles={roles}><BlogsPage language={language} canSave={canSave} /></ReaderRoute></AuthRoute>} />
       <Route path="/blogs/:id" element={<AuthRoute authenticated={authenticated}><ReaderRoute roles={roles}><BlogDetailPage language={language} canSave={canSave} /></ReaderRoute></AuthRoute>} />
       <Route path="/me/saved-articles" element={<AuthRoute authenticated={authenticated}><ReaderRoute roles={roles}><SavedArticlesPage language={language} /></ReaderRoute></AuthRoute>} />
@@ -294,22 +299,17 @@ export default function App() {
   // SidebarProvider is controlled by techverse-sidebar; its sidebar-gap reserves the desktop width, so pages need no margin.
   return <SidebarProvider open={!collapsed} onOpenChange={setSidebarOpen}>
     {sidebar}
-    <div className="flex min-w-0 flex-1 flex-col">
-      <MobileTopbar />
+    <div className="flex min-w-0 flex-1 flex-col bg-background">
+      <Topbar
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        language={language}
+        onToggleLanguage={toggleLanguage}
+        t={t}
+        authenticated={authenticated}
+        profile={profile}
+      />
       {routes}
     </div>
   </SidebarProvider>
-}
-
-// Mobile-only bar (< md): opens the sidebar sheet; the sheet itself handles focus, Escape and overlay.
-function MobileTopbar() {
-  const { setOpenMobile } = useSidebar()
-  const { pathname } = useLocation()
-  // Any navigation (menu link, logo, account link) closes the mobile sheet.
-  useEffect(() => { setOpenMobile(false) }, [pathname, setOpenMobile])
-  return <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-sidebar px-4 md:hidden">
-    <Button variant="ghost" size="icon" onClick={() => setOpenMobile(true)} aria-label="Open menu"><Menu /></Button>
-    <Brand compact />
-    <Button asChild variant="ghost" size="icon"><Link to="/settings/theme" aria-label="Theme settings"><Moon /></Link></Button>
-  </header>
 }

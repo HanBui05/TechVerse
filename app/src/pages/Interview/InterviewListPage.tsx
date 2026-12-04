@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CheckCircle2, Lightbulb, MessageSquareQuote, RefreshCw, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Dumbbell, Lightbulb, MessageSquareQuote, RefreshCw, RotateCcw, Search, X } from 'lucide-react'
+import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -157,187 +158,242 @@ export function InterviewListPage({ language = 'vi', authenticated = false }: { 
   }
 
   return (
-    <main className="tw-page mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      <header className="flex flex-col gap-1.5 border-b border-border pb-6">
-        <Link
-          to="/interview"
-          className="inline-flex items-center gap-1 self-start text-sm font-medium text-muted-foreground transition-colors pointer-coarse:min-h-11 hover:text-foreground"
-        >
-          ‹ {t('backToTopics')}
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t('allQuestionsHeading')}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">{t('subtitle')}</p>
-      </header>
+    <main className="tw-page flex min-w-0 flex-1 flex-col pb-12">
+      <section className="tv-hero-wash w-full border-b border-border">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              to="/interview"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors pointer-coarse:min-h-11 hover:border-primary/40 hover:text-foreground"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden />
+              {t('backToTopics')}
+            </Link>
+            <Link
+              to="/practice"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3.5 py-1 text-xs font-semibold text-accent-text transition-colors hover:border-primary/40"
+            >
+              <Dumbbell className="size-3.5" aria-hidden />
+              {language === 'vi' ? 'Luyện tập trắc nghiệm' : 'Practice Quizzes'}
+              <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          </div>
 
-      <Card className="gap-4 rounded-xl p-5">
-        {authenticated && (
-          <div role="group" aria-label={t('markFilter')} className="flex flex-wrap gap-2">
-            {MARKS.map(m => (
-              <Button
-                key={m.key}
-                type="button"
-                size="sm"
-                variant={filter.mark === m.value ? 'default' : 'outline'}
-                aria-pressed={filter.mark === m.value}
-                className={touch}
-                onClick={() => update({ mark: m.value })}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <span aria-hidden className="hidden size-12 shrink-0 items-center justify-center rounded-2xl border border-primary-soft-border bg-primary-soft text-accent-text sm:flex">
+                <MessageSquareQuote className="size-6" />
+              </span>
+              <div className="flex flex-col gap-1">
+                <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{t('allQuestionsHeading')}</h1>
+                <p className="max-w-2xl text-sm text-muted-foreground">{t('subtitle')}</p>
+              </div>
+            </div>
+            {data && (
+              <span className="inline-flex items-center rounded-full border border-primary-soft-border bg-primary-soft px-3.5 py-1 text-xs font-bold tabular-nums text-accent-text">
+                {t('questionsCount', { n: data.totalElements })}
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+        <Card className="gap-4 rounded-2xl p-4 sm:p-5">
+          {authenticated && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5">
+              <div role="group" aria-label={t('markFilter')} className="inline-flex rounded-full border border-border bg-muted/60 p-1">
+                {MARKS.map(m => (
+                  <Button
+                    key={m.key}
+                    type="button"
+                    size="sm"
+                    variant={filter.mark === m.value ? 'default' : 'ghost'}
+                    aria-pressed={filter.mark === m.value}
+                    className={cn('rounded-full px-4', touch)}
+                    onClick={() => update({ mark: m.value })}
+                  >
+                    {t(m.key)}
+                  </Button>
+                ))}
+              </div>
+              {filtered && data && data.content.length > 0 && (
+                <Button type="button" variant="ghost" size="sm" className={cn('rounded-full text-xs text-muted-foreground hover:text-foreground', touch)} onClick={clear}>
+                  <RotateCcw className="size-3.5" aria-hidden />
+                  {t('clearFilters')}
+                </Button>
+              )}
+            </div>
+          )}
+
+          <form
+            role="search"
+            aria-label={t('heading')}
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[200px_180px_minmax(0,1fr)_auto]"
+            onSubmit={e => {
+              e.preventDefault()
+              update({ keyword })
+            }}
+          >
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="iv-topic" className={fieldLabel}>{t('topic')}</Label>
+              <NativeSelect
+                id="iv-topic"
+                value={filter.topicId}
+                className={cn('h-9 w-full rounded-lg bg-background', touch)}
+                onChange={e => update({ topicId: e.target.value })}
               >
-                {t(m.key)}
+                <NativeSelectOption value="">{t('allTopics')}</NativeSelectOption>
+                {topics.map(o => (
+                  <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="iv-level" className={fieldLabel}>{t('level')}</Label>
+              <NativeSelect
+                id="iv-level"
+                value={filter.level}
+                className={cn('h-9 w-full rounded-lg bg-background', touch)}
+                onChange={e => update({ level: e.target.value as InterviewFilter['level'] })}
+              >
+                <NativeSelectOption value="">{t('allLevels')}</NativeSelectOption>
+                {LEVELS.map(l => (
+                  <NativeSelectOption key={l} value={l}>{interviewLevelLabel[l][language]}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+
+            <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
+              <Label htmlFor="iv-search" className={fieldLabel}>{t('search')}</Label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input
+                  id="iv-search"
+                  type="search"
+                  value={keyword}
+                  placeholder={t('searchPlaceholder')}
+                  className={cn('h-9 rounded-lg bg-background pr-9 pl-10 [&::-webkit-search-cancel-button]:hidden', touch)}
+                  onChange={e => setKeyword(e.target.value)}
+                />
+                {keyword && (
+                  <button
+                    type="button"
+                    aria-label={t('clearFilters')}
+                    onClick={() => { setKeyword(''); update({ keyword: '' }) }}
+                    className="absolute top-1/2 right-1.5 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {!authenticated && filtered && data && data.content.length > 0 && (
+              <Button type="button" variant="outline" size="sm" className={cn('h-9 self-end rounded-lg', touch)} onClick={clear}>
+                <RotateCcw className="size-3.5" aria-hidden />
+                {t('clearFilters')}
               </Button>
-            ))}
+            )}
+          </form>
+        </Card>
+
+        {error && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+            <span>{error}</span>
+            <Button type="button" variant="outline" size="sm" className={touch} onClick={() => setRun(r => r + 1)}>
+              <RefreshCw aria-hidden />
+              {t('retry')}
+            </Button>
           </div>
         )}
 
-        <form
-          role="search"
-          aria-label={t('heading')}
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[200px_180px_minmax(0,1fr)_auto]"
-          onSubmit={e => {
-            e.preventDefault()
-            update({ keyword })
-          }}
-        >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="iv-topic" className={fieldLabel}>{t('topic')}</Label>
-            <NativeSelect
-              id="iv-topic"
-              value={filter.topicId}
-              className={`w-full ${touch}`}
-              onChange={e => update({ topicId: e.target.value })}
-            >
-              <NativeSelectOption value="">{t('allTopics')}</NativeSelectOption>
-              {topics.map(o => (
-                <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>
-              ))}
-            </NativeSelect>
+        {loading && !data ? (
+          <div role="status" aria-label={t('loading')} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map(i => (
+              <Skeleton key={i} className="h-48 rounded-2xl" />
+            ))}
           </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="iv-level" className={fieldLabel}>{t('level')}</Label>
-            <NativeSelect
-              id="iv-level"
-              value={filter.level}
-              className={`w-full ${touch}`}
-              onChange={e => update({ level: e.target.value as InterviewFilter['level'] })}
-            >
-              <NativeSelectOption value="">{t('allLevels')}</NativeSelectOption>
-              {LEVELS.map(l => (
-                <NativeSelectOption key={l} value={l}>{interviewLevelLabel[l][language]}</NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="iv-search" className={fieldLabel}>{t('search')}</Label>
-            <Input
-              id="iv-search"
-              type="search"
-              value={keyword}
-              placeholder={t('searchPlaceholder')}
-              className={touch}
-              onChange={e => setKeyword(e.target.value)}
-            />
-          </div>
-
-          {filtered && (
-            <Button type="button" variant="outline" className={`self-end ${touch}`} onClick={clear}>
-              {t('clearFilters')}
-            </Button>
-          )}
-        </form>
-      </Card>
-
-      {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
-          <span>{error}</span>
-          <Button type="button" variant="outline" size="sm" className={touch} onClick={() => setRun(r => r + 1)}>
-            <RefreshCw aria-hidden />
-            {t('retry')}
-          </Button>
-        </div>
-      )}
-
-      {loading && !data ? (
-        <div role="status" aria-label={t('loading')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map(i => (
-            <Skeleton key={i} className="h-44 rounded-xl" />
-          ))}
-        </div>
-      ) : data && data.content.length === 0 ? (
-        <EmptyState
-          icon={filtered ? Search : MessageSquareQuote}
-          title={t(filtered ? 'noMatch' : 'empty')}
-          action={
-            filtered ? (
-              <Button type="button" variant="outline" className={touch} onClick={clear}>
-                {t('clearFilters')}
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : (
-        data && (
-          <>
-            <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
-              {data.content.map(item => (
-                <li key={item.id} className="flex">
-                  <Card className="flex h-full w-full flex-col justify-between gap-4 rounded-xl p-5 transition-colors hover:border-foreground/25">
-                    <div className="flex flex-col gap-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <TopicIcon icon={topicIcons.get(item.topic.id)} name={item.topic.name} icons={icons} className="size-8 rounded-lg" />
-                          <Badge tone={interviewLevelTone(item.level)}>{interviewLevelLabel[item.level][language]}</Badge>
-                          <Badge tone="slate">{item.topic.name}</Badge>
-                          {item.hasHint && (
-                            <Badge variant="outline">
-                              <Lightbulb aria-hidden className="size-3" />
-                              {t('hasHintBadge')}
-                            </Badge>
-                          )}
-                          {authenticated && item.viewer?.reviewed && (
-                            <Badge tone="green">
-                              <CheckCircle2 aria-hidden className="size-3" />
-                              {t('reviewed')}
-                            </Badge>
+        ) : data && data.content.length === 0 ? (
+          <EmptyState
+            icon={filtered ? Search : MessageSquareQuote}
+            title={t(filtered ? 'noMatch' : 'empty')}
+            action={
+              filtered ? (
+                <Button type="button" variant="outline" className={cn('rounded-full', touch)} onClick={clear}>
+                  {t('clearFilters')}
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          data && (
+            <>
+              <ul className="m-0 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+                {data.content.map(item => (
+                  <li key={item.id} className="flex">
+                    <Card className="flex h-full w-full flex-col justify-between gap-4 rounded-2xl p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-md motion-reduce:transition-none dark:shadow-none">
+                      <div className="flex flex-1 flex-col gap-3.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <TopicIcon icon={topicIcons.get(item.topic.id)} name={item.topic.name} icons={icons} className="size-9 rounded-xl" />
+                            <Badge tone={interviewLevelTone(item.level)} className="font-semibold">{interviewLevelLabel[item.level][language]}</Badge>
+                            <Badge variant="secondary" className="font-medium text-muted-foreground">{item.topic.name}</Badge>
+                            {item.hasHint && (
+                              <Badge variant="outline" className="text-muted-foreground">
+                                <Lightbulb aria-hidden className="size-3 text-tone-amber-fg" />
+                                {t('hasHintBadge')}
+                              </Badge>
+                            )}
+                            {authenticated && item.viewer?.reviewed && (
+                              <Badge tone="green">
+                                <CheckCircle2 aria-hidden className="size-3" />
+                                {t('reviewed')}
+                              </Badge>
+                            )}
+                          </div>
+                          {authenticated && (
+                            <InterviewCardSaveButton
+                              questionId={item.id}
+                              initial={item.viewer?.saved ?? false}
+                              language={language}
+                            />
                           )}
                         </div>
-                        {authenticated && (
-                          <InterviewCardSaveButton
-                            questionId={item.id}
-                            initial={item.viewer?.saved ?? false}
-                            language={language}
-                          />
-                        )}
+
+                        <Link
+                          to={`/interview/${item.id}`}
+                          className="group flex flex-1 flex-col justify-between gap-3 text-foreground no-underline focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <h2 className="line-clamp-3 text-base font-bold leading-snug transition-colors group-hover:text-accent-text [overflow-wrap:anywhere]">
+                            {item.question}
+                          </h2>
+                          <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/80 pt-3">
+                            <span className="truncate text-xs text-muted-foreground">{t('by', { name: item.author.fullName })}</span>
+                            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent-text">
+                              {language === 'vi' ? 'Luyện câu này' : 'Practice'}
+                              <ArrowRight aria-hidden className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                            </span>
+                          </div>
+                        </Link>
                       </div>
-
-                      <Link
-                        to={`/interview/${item.id}`}
-                        className="group flex flex-col gap-2 text-foreground no-underline focus-visible:outline-none"
-                      >
-                        <h2 className="line-clamp-3 text-base font-bold leading-snug group-hover:text-primary [overflow-wrap:anywhere]">
-                          {item.question}
-                        </h2>
-                      </Link>
-                    </div>
-
-                    <p className="border-t border-border pt-3 text-xs text-muted-foreground">
-                      {t('by', { name: item.author.fullName })}
-                    </p>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-            <AdminPagination
-              language={language}
-              page={data.page}
-              size={data.size}
-              total={data.totalElements}
-              loading={loading}
-              onPageChange={page => update({ page })}
-            />
-          </>
-        )
-      )}
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+              <AdminPagination
+                language={language}
+                page={data.page}
+                size={data.size}
+                total={data.totalElements}
+                loading={loading}
+                onPageChange={page => update({ page })}
+              />
+            </>
+          )
+        )}
+      </div>
     </main>
   )
 }

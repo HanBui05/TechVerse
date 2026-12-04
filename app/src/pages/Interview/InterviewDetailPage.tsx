@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, Bookmark, CheckCircle2, ChevronRight, Eye, EyeOff, Lightbulb, Lock, RefreshCw, Sparkles } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, CheckCircle2, ChevronRight, CircleAlert, Eye, EyeOff, Lightbulb, Lock, RefreshCw, Sparkles } from 'lucide-react'
+import { cn } from 'cn'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -63,24 +64,23 @@ export function InterviewDetailPage({ language = 'vi', authenticated = false }: 
   }, [id, run, language, authenticated]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const frame = (body: ReactNode) => (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 pb-20 sm:px-6 lg:px-8">{body}</main>
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 pb-20 sm:px-6 lg:px-8">{body}</main>
   )
 
   if (state === 'loading') {
     return frame(
       <div role="status" aria-label={t('loading')} className="flex flex-col gap-4">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-5 w-1/3" />
-        <Skeleton className="h-36 w-full rounded-xl" />
+        <Skeleton className="h-14 w-full rounded-2xl" />
+        <Skeleton className="h-56 w-full rounded-2xl" />
       </div>,
     )
   }
 
   if (state === 'gone') {
     return frame(
-      <div role="status" className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-6 py-12 text-center">
+      <div role="status" className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
         <p className="text-base font-bold">{t('gone')}</p>
-        <Button asChild variant="outline" className={touch}>
+        <Button asChild variant="outline" className={cn('rounded-full', touch)}>
           <Link to="/interview">{t('toList')}</Link>
         </Button>
       </div>,
@@ -89,7 +89,7 @@ export function InterviewDetailPage({ language = 'vi', authenticated = false }: 
 
   if (state === 'error' || !item) {
     return frame(
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
         <span>{error}</span>
         <Button type="button" variant="outline" size="sm" className={touch} onClick={() => setRun(r => r + 1)}>
           <RefreshCw aria-hidden />
@@ -99,29 +99,48 @@ export function InterviewDetailPage({ language = 'vi', authenticated = false }: 
     )
   }
 
-  return frame(
-    <>
-      <nav aria-label={t('back')} className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-        <Link to="/interview" className="inline-flex items-center pointer-coarse:min-h-11 font-medium transition-colors hover:text-foreground">
-          {t('back')}
-        </Link>
-        <ChevronRight aria-hidden className="size-4" />
-        <Link
-          to={`/interview/topics/${item.topic.id}?q=${item.id}`}
-          className="inline-flex items-center pointer-coarse:min-h-11 font-medium text-foreground transition-colors hover:text-accent-text"
-        >
-          {item.topic.name}
-        </Link>
-      </nav>
-      <InterviewQuestionBody
-        key={item.id}
-        item={item}
-        language={language}
-        authenticated={authenticated}
-        returnTo={`/interview/${item.id}`}
-        onGone={() => setState('gone')}
-      />
-    </>,
+  return (
+    <main className="tw-page flex min-w-0 flex-1 flex-col pb-20">
+      <section className="tv-hero-wash w-full border-b border-border">
+        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-6 lg:px-8">
+          <nav aria-label={t('back')} className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+            <Link
+              to="/interview"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors pointer-coarse:min-h-11 hover:border-primary/40 hover:text-foreground"
+            >
+              <ArrowLeft aria-hidden className="size-3.5" />
+              {t('back')}
+            </Link>
+            <ChevronRight aria-hidden className="size-4" />
+            <Link
+              to={`/interview/topics/${item.topic.id}?q=${item.id}`}
+              className="inline-flex items-center rounded-full border border-primary-soft-border bg-primary-soft px-3 py-1 text-xs font-semibold text-accent-text transition-colors pointer-coarse:min-h-11 hover:opacity-90"
+            >
+              {item.topic.name}
+            </Link>
+          </nav>
+
+          <Link
+            to={`/interview/topics/${item.topic.id}?q=${item.id}`}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-text transition-colors hover:underline"
+          >
+            {language === 'vi' ? 'Mở không gian học chủ đề này' : 'Open topic workspace'}
+            <ArrowRight aria-hidden className="size-3.5" />
+          </Link>
+        </div>
+      </section>
+
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+        <InterviewQuestionBody
+          key={item.id}
+          item={item}
+          language={language}
+          authenticated={authenticated}
+          returnTo={`/interview/${item.id}`}
+          onGone={() => setState('gone')}
+        />
+      </div>
+    </main>
   )
 }
 
@@ -289,244 +308,297 @@ export function InterviewQuestionBody({
 
   return (
     <>
-      <Card className="gap-5 rounded-xl p-6 sm:p-8">
-        {toolbar}
-        <header className="flex flex-col gap-3">
+      <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 shadow-2xs dark:shadow-none">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 bg-muted/25 px-6 py-4 sm:px-8">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={interviewLevelTone(item.level)}>{interviewLevelLabel[item.level][language]}</Badge>
-            <Badge tone="slate">{item.topic.name}</Badge>
+            {toolbar}
+            <Badge tone={interviewLevelTone(item.level)} className="font-semibold">{interviewLevelLabel[item.level][language]}</Badge>
+            <Badge variant="secondary" className="font-medium text-muted-foreground">{item.topic.name}</Badge>
             {authenticated && reviewed && (
-              <Badge tone="green">
+              <Badge tone="green" className="font-semibold">
                 <CheckCircle2 aria-hidden className="size-3.5" />
                 {t('reviewed')}
               </Badge>
             )}
-            <span className="text-sm text-muted-foreground">· {t('by', { name: item.author.fullName })}</span>
           </div>
+          <span className="text-xs font-medium text-muted-foreground">{t('by', { name: item.author.fullName })}</span>
           <h1 className="sr-only">{t('heading')}</h1>
         </header>
 
-        <div className="text-base leading-relaxed [overflow-wrap:anywhere]">
+        <div className="px-6 py-6 text-base leading-relaxed text-foreground sm:px-8 sm:py-7 sm:text-lg [overflow-wrap:anywhere]">
           <MarkdownContent content={item.question} language={language} />
         </div>
 
-        {!authenticated ? (
-          <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-border bg-muted/40 p-4 sm:flex-row sm:items-center">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Lock aria-hidden className="size-4 shrink-0 text-foreground" />
-              <span>{t('guestPrompt')}</span>
-            </p>
-            <Button
-              type="button"
-              className={touch}
-              onClick={() => navigate('/login', { state: { returnTo } })}
-            >
-              {t('signIn')}
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4 border-t border-border pt-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {item.hasHint && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className={touch}
-                  disabled={answerLoading}
-                  aria-expanded={hintOpen}
-                  onClick={() => void fetchAnswerIfNeeded('hint')}
-                >
-                  <Lightbulb aria-hidden />
-                  {hintOpen ? t('hideHint') : t('showHint')}
-                </Button>
-              )}
-
+        <div className="flex flex-col gap-4 border-t border-border/70 bg-background/40 px-6 py-5 sm:px-8">
+          {!authenticated ? (
+            <div className="tv-hero-wash flex flex-col items-start justify-between gap-4 rounded-xl border border-primary-soft-border p-4 sm:flex-row sm:items-center sm:px-5">
+              <div className="flex items-center gap-3">
+                <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text">
+                  <Lock className="size-4" />
+                </span>
+                <p className="text-sm font-medium text-foreground">{t('guestPrompt')}</p>
+              </div>
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
-                className={touch}
-                disabled={answerLoading}
-                aria-expanded={sampleOpen}
-                onClick={() => void fetchAnswerIfNeeded('sample')}
+                className={cn('rounded-full px-5', touch)}
+                onClick={() => navigate('/login', { state: { returnTo } })}
               >
-                {sampleOpen ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-                {sampleOpen ? t('hideSampleAnswer') : t('showSampleAnswer')}
-              </Button>
-
-              <Button
-                type="button"
-                variant={reviewed ? 'default' : 'outline'}
-                size="sm"
-                className={touch}
-                aria-pressed={reviewed}
-                onClick={() => void toggleReviewed()}
-              >
-                <CheckCircle2 aria-hidden />
-                {reviewed ? t('reviewed') : t('markReviewed')}
-              </Button>
-
-              <Button
-                type="button"
-                variant={saved ? 'default' : 'outline'}
-                size="sm"
-                className={touch}
-                aria-pressed={saved}
-                onClick={() => void toggleSaved()}
-              >
-                <Bookmark aria-hidden className={saved ? 'fill-current' : undefined} />
-                {saved ? t('saved') : t('save')}
+                {t('signIn')}
               </Button>
             </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                {item.hasHint && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className={cn(
+                      'rounded-full px-4 transition-colors',
+                      hintOpen && 'border-tone-amber-border bg-tone-amber-bg text-tone-amber-fg hover:bg-tone-amber-bg/90',
+                      touch,
+                    )}
+                    disabled={answerLoading}
+                    aria-expanded={hintOpen}
+                    onClick={() => void fetchAnswerIfNeeded('hint')}
+                  >
+                    <Lightbulb aria-hidden />
+                    {hintOpen ? t('hideHint') : t('showHint')}
+                  </Button>
+                )}
 
-            {markError && (
-              <p role="alert" className="text-xs text-danger">{markError}</p>
-            )}
-
-            {answerError && (
-              <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
-                <span>{answerError}</span>
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
-                  className={touch}
-                  onClick={() => void fetchAnswerIfNeeded(pendingReveal.current)}
+                  size="sm"
+                  className={cn(
+                    'rounded-full px-4 transition-colors',
+                    sampleOpen && 'border-primary-soft-border bg-primary-soft text-accent-text hover:bg-primary-soft/90',
+                    touch,
+                  )}
+                  disabled={answerLoading}
+                  aria-expanded={sampleOpen}
+                  onClick={() => void fetchAnswerIfNeeded('sample')}
                 >
-                  <RefreshCw aria-hidden />
-                  {t('retry')}
+                  {sampleOpen ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                  {sampleOpen ? t('hideSampleAnswer') : t('showSampleAnswer')}
                 </Button>
+
+                <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className={cn(
+                      'rounded-full px-4 transition-colors',
+                      reviewed && 'border-tone-green-border bg-tone-green-bg font-semibold text-tone-green-fg hover:bg-tone-green-bg/90',
+                      touch,
+                    )}
+                    aria-pressed={reviewed}
+                    onClick={() => void toggleReviewed()}
+                  >
+                    <CheckCircle2 aria-hidden />
+                    {reviewed ? t('reviewed') : t('markReviewed')}
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className={cn(
+                      'rounded-full px-4 transition-colors',
+                      saved && 'border-primary-soft-border bg-primary-soft font-semibold text-accent-text hover:bg-primary-soft/90',
+                      touch,
+                    )}
+                    aria-pressed={saved}
+                    onClick={() => void toggleSaved()}
+                  >
+                    <Bookmark aria-hidden className={saved ? 'fill-current' : undefined} />
+                    {saved ? t('saved') : t('save')}
+                  </Button>
+                </div>
               </div>
-            )}
 
-            {hintOpen && answerData?.hint && (
-              <section aria-label={t('hintHeading')} className="flex flex-col gap-2 rounded-xl border border-tone-amber-border/60 bg-tone-amber-bg/30 p-4">
-                <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-tone-amber-fg">
-                  <Lightbulb aria-hidden className="size-3.5" />
-                  {t('hintHeading')}
-                </h2>
-                <MarkdownContent content={answerData.hint} language={language} />
-              </section>
-            )}
+              {markError && (
+                <p role="alert" className="text-xs text-danger">{markError}</p>
+              )}
 
-            {sampleOpen && answerData && (
-              <section aria-label={t('sampleAnswerHeading')} className="flex flex-col gap-2 rounded-xl border border-border bg-muted/30 p-5">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  {t('sampleAnswerHeading')}
-                </h2>
-                <MarkdownContent content={answerData.sampleAnswer} language={language} />
-              </section>
-            )}
-          </div>
-        )}
+              {answerError && (
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+                  <span>{answerError}</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className={cn('rounded-full', touch)}
+                    onClick={() => void fetchAnswerIfNeeded(pendingReveal.current)}
+                  >
+                    <RefreshCw aria-hidden />
+                    {t('retry')}
+                  </Button>
+                </div>
+              )}
+
+              {hintOpen && answerData?.hint && (
+                <section aria-label={t('hintHeading')} className="tv-page-enter flex flex-col gap-2.5 rounded-xl border border-tone-amber-border/70 border-l-4 border-l-tone-amber-fg bg-tone-amber-bg/30 p-5">
+                  <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-tone-amber-fg">
+                    <Lightbulb aria-hidden className="size-4" />
+                    {t('hintHeading')}
+                  </h2>
+                  <div className="text-sm leading-relaxed text-foreground">
+                    <MarkdownContent content={answerData.hint} language={language} />
+                  </div>
+                </section>
+              )}
+
+              {sampleOpen && answerData && (
+                <section aria-label={t('sampleAnswerHeading')} className="tv-page-enter flex flex-col gap-2.5 rounded-xl border border-border border-l-4 border-l-primary bg-card p-5 shadow-2xs dark:shadow-none">
+                  <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-accent-text">
+                    <CheckCircle2 aria-hidden className="size-4" />
+                    {t('sampleAnswerHeading')}
+                  </h2>
+                  <div className="text-sm leading-relaxed text-foreground sm:text-base">
+                    <MarkdownContent content={answerData.sampleAnswer} language={language} />
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </div>
       </Card>
 
       {authenticated && (
-        <Card className="gap-5 rounded-xl border-primary/30 p-6 sm:p-8">
-          <div className="flex flex-col gap-1.5">
-            <h2 className="flex items-center gap-2 text-lg font-bold">
-              <Sparkles aria-hidden className="size-5 text-primary" />
-              {t('practiceHeading')}
-            </h2>
-            <p className="text-sm text-muted-foreground">{t('practiceHelper')}</p>
+        <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 shadow-2xs dark:shadow-none">
+          <div className="tv-hero-wash flex flex-wrap items-start gap-3.5 border-b border-border px-6 py-5 sm:px-8">
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text">
+              <Sparkles className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-extrabold tracking-tight text-foreground">{t('practiceHeading')}</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">{t('practiceHelper')}</p>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="iv-practice-answer" className={fieldLabel}>{t('answerLabel')}</Label>
-              <span className="text-xs tabular-nums text-muted-foreground">{userAnswer.trim().length}/4.000</span>
+          <div className="flex flex-col gap-5 px-6 py-6 sm:px-8">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="iv-practice-answer" className={fieldLabel}>{t('answerLabel')}</Label>
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">{userAnswer.trim().length}/4.000</span>
+              </div>
+              <Textarea
+                id="iv-practice-answer"
+                rows={6}
+                disabled={feedbackBusy}
+                placeholder={t('answerPlaceholder')}
+                value={userAnswer}
+                aria-invalid={Boolean(answerValidationError)}
+                className="min-h-36 rounded-xl bg-background text-sm leading-relaxed"
+                onChange={e => {
+                  setUserAnswer(e.target.value)
+                  if (answerValidationError) setAnswerValidationError('')
+                }}
+              />
+              {answerValidationError && (
+                <p role="alert" className="text-xs text-danger">{answerValidationError}</p>
+              )}
             </div>
-            <Textarea
-              id="iv-practice-answer"
-              rows={6}
-              disabled={feedbackBusy}
-              placeholder={t('answerPlaceholder')}
-              value={userAnswer}
-              aria-invalid={Boolean(answerValidationError)}
-              onChange={e => {
-                setUserAnswer(e.target.value)
-                if (answerValidationError) setAnswerValidationError('')
-              }}
-            />
-            {answerValidationError && (
-              <p role="alert" className="text-xs text-danger">{answerValidationError}</p>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                {quota !== null && (
+                  <p className={cn(
+                    'inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium',
+                    quotaOut ? 'border-tone-rose-border bg-tone-rose-bg text-tone-rose-fg' : 'border-border bg-background text-muted-foreground',
+                  )}>
+                    {quotaOut ? t('quotaOut') : t('quotaLeft', { remaining: quota.remaining, limit: quota.limit ?? '—' })}
+                  </p>
+                )}
+              </div>
+
+              <Button
+                type="button"
+                className={cn('rounded-full px-6', touch)}
+                disabled={feedbackBusy || quotaOut}
+                onClick={() => void submitFeedback()}
+              >
+                <Sparkles aria-hidden className={feedbackBusy ? 'motion-safe:animate-pulse' : undefined} />
+                {feedbackBusy ? t('reviewing') : t('getFeedback')}
+              </Button>
+            </div>
+
+            {feedbackError && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+                <span>{feedbackError}</span>
+                {feedbackRetryable && (
+                  <Button type="button" size="sm" variant="outline" className={cn('rounded-full', touch)} onClick={() => void submitFeedback()}>
+                    <RefreshCw aria-hidden />
+                    {t('retry')}
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {feedback && (
+              <section aria-label={interviewVerdictLabel[feedback.verdict][language]} className="tv-page-enter flex flex-col gap-5 rounded-2xl border border-border bg-background/70 p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <Badge tone={VERDICT_TONE[feedback.verdict]} className="rounded-full px-3.5 py-1 text-xs font-bold">
+                      {interviewVerdictLabel[feedback.verdict][language]}
+                    </Badge>
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {language === 'vi' ? 'Đánh giá chi tiết từ trợ lý AI' : 'Detailed AI evaluation'}
+                    </span>
+                  </div>
+                </div>
+
+                {(feedback.strengths.length > 0 || feedback.missing.length > 0) && (
+                  <div className={cn('grid gap-4', feedback.strengths.length > 0 && feedback.missing.length > 0 && 'md:grid-cols-2')}>
+                    {feedback.strengths.length > 0 && (
+                      <div className="flex flex-col gap-2 rounded-xl border border-tone-green-border/70 bg-tone-green-bg/25 p-4">
+                        <h3 className="flex items-center gap-1.5 text-sm font-bold text-tone-green-fg">
+                          <CheckCircle2 aria-hidden className="size-4 shrink-0" />
+                          {t('strengths')}
+                        </h3>
+                        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-foreground">
+                          {feedback.strengths.map((point, idx) => (
+                            <li key={idx} className="[overflow-wrap:anywhere]">{point}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {feedback.missing.length > 0 && (
+                      <div className="flex flex-col gap-2 rounded-xl border border-tone-amber-border/70 bg-tone-amber-bg/25 p-4">
+                        <h3 className="flex items-center gap-1.5 text-sm font-bold text-tone-amber-fg">
+                          <CircleAlert aria-hidden className="size-4 shrink-0" />
+                          {t('missing')}
+                        </h3>
+                        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-foreground">
+                          {feedback.missing.map((point, idx) => (
+                            <li key={idx} className="[overflow-wrap:anywhere]">{point}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-1.5 rounded-xl border border-border border-l-4 border-l-primary bg-card p-4">
+                  <h3 className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+                    <Sparkles aria-hidden className="size-4 shrink-0 text-accent-text" />
+                    {t('advice')}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">{feedback.advice}</p>
+                </div>
+
+                <p className="flex items-center gap-1.5 border-t border-border/70 pt-3 text-xs text-muted-foreground">
+                  <AlertTriangle aria-hidden className="size-3.5 shrink-0" />
+                  <span>{t('aiDisclaimer')}</span>
+                </p>
+              </section>
             )}
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              {quota !== null && (
-                <p className="text-xs text-muted-foreground">
-                  {quotaOut ? t('quotaOut') : t('quotaLeft', { remaining: quota.remaining, limit: quota.limit ?? '—' })}
-                </p>
-              )}
-            </div>
-
-            <Button
-              type="button"
-              className={touch}
-              disabled={feedbackBusy || quotaOut}
-              onClick={() => void submitFeedback()}
-            >
-              <Sparkles aria-hidden className={feedbackBusy ? 'motion-safe:animate-pulse' : undefined} />
-              {feedbackBusy ? t('reviewing') : t('getFeedback')}
-            </Button>
-          </div>
-
-          {feedbackError && (
-            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
-              <span>{feedbackError}</span>
-              {feedbackRetryable && (
-                <Button type="button" size="sm" variant="outline" className={touch} onClick={() => void submitFeedback()}>
-                  <RefreshCw aria-hidden />
-                  {t('retry')}
-                </Button>
-              )}
-            </div>
-          )}
-
-          {feedback && (
-            <section aria-label={interviewVerdictLabel[feedback.verdict][language]} className="flex flex-col gap-4 rounded-xl border border-border bg-muted/20 p-5">
-              <div className="flex items-center gap-2">
-                <Badge tone={VERDICT_TONE[feedback.verdict]} className="text-xs font-semibold">
-                  {interviewVerdictLabel[feedback.verdict][language]}
-                </Badge>
-              </div>
-
-              {feedback.strengths.length > 0 && (
-                <div className="flex flex-col gap-1.5">
-                  <h3 className="text-sm font-bold text-tone-green-fg">{t('strengths')}</h3>
-                  <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm">
-                    {feedback.strengths.map((point, idx) => (
-                      <li key={idx} className="[overflow-wrap:anywhere]">{point}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {feedback.missing.length > 0 && (
-                <div className="flex flex-col gap-1.5">
-                  <h3 className="text-sm font-bold text-tone-amber-fg">{t('missing')}</h3>
-                  <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm">
-                    {feedback.missing.map((point, idx) => (
-                      <li key={idx} className="[overflow-wrap:anywhere]">{point}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="flex flex-col gap-1.5">
-                <h3 className="text-sm font-bold">{t('advice')}</h3>
-                <p className="text-sm leading-relaxed [overflow-wrap:anywhere]">{feedback.advice}</p>
-              </div>
-
-              <p className="flex items-center gap-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
-                <AlertTriangle aria-hidden className="size-3.5 shrink-0" />
-                <span>{t('aiDisclaimer')}</span>
-              </p>
-            </section>
-          )}
         </Card>
       )}
     </>

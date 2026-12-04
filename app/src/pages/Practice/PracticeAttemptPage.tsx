@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, UNSAFE_DataRouterContext, useBlocker, useParams } from 'react-router-dom'
-import { Check, ChevronLeft, ChevronRight, CircleAlert, ListChecks, RefreshCw, RotateCcw, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, CircleAlert, Keyboard, Layers, ListChecks, RefreshCw, RotateCcw, RotateCw, X } from 'lucide-react'
 import { cn } from 'cn'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MarkdownContent } from '../../components/MarkdownContent'
-import { practiceErrorKind, practiceErrorText, practiceText, type PracticeErrorKind } from '../../data/exerciseI18n'
+import { practiceErrorKind, practiceErrorText, practiceText, typeLabel, type PracticeErrorKind } from '../../data/exerciseI18n'
 import { ApiError } from '../../services/api/client'
 import { attemptBody, fenced, practice, unansweredCount } from '../../services/exerciseService'
 import { ProgressBar, touch } from '../Courses/courseParts'
@@ -124,100 +124,209 @@ export function PracticeAttemptPage({ language = 'vi' }: { language?: Language }
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
-  const shell = (body: ReactNode) => <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 pb-32 sm:px-6 lg:pb-8">{body}</main>
-  const notice = (text: string, link: ReactNode = <Button asChild variant="outline" className={touch}><Link to="/practice">{t('toList')}</Link></Button>) =>
-    shell(<div role="status" className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-12 text-center"><p className="text-base font-bold">{text}</p>{link}</div>)
+  const shell = (body: ReactNode) => <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-8 pb-32 sm:px-6 lg:pb-12">{body}</main>
+  const notice = (text: string, link: ReactNode = <Button asChild variant="outline" className={cn('rounded-full', touch)}><Link to="/practice">{t('toList')}</Link></Button>) =>
+    shell(<div role="status" className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center"><p className="text-base font-bold">{text}</p>{link}</div>)
 
   if (load === 'login') return <Navigate to="/login" replace state={{ returnTo: `/practice/${id}/attempt` }} />
   if (load === 'gone') return notice(t('gone'))
   if (load === 'forbidden') return notice(practiceErrorText(new ApiError('', 403, 'ACCESS_DENIED'), language, ''), undefined)
-  if (load === 'loading') return shell(<div role="status" aria-label={t('loading')} className="flex flex-col gap-4"><Skeleton className="h-8 w-1/2" /><Skeleton className="h-3 w-full" /><Skeleton className="h-48 w-full rounded-2xl" /></div>)
-  if (load === 'error') return notice(loadError, <Button type="button" variant="outline" className={touch} onClick={() => setRun(r => r + 1)}><RefreshCw aria-hidden />{t('retry')}</Button>)
+  if (load === 'loading') return shell(<div role="status" aria-label={t('loading')} className="flex flex-col gap-4"><Skeleton className="h-24 w-full rounded-2xl" /><Skeleton className="h-64 w-full rounded-2xl" /></div>)
+  if (load === 'error') return notice(loadError, <Button type="button" variant="outline" className={cn('rounded-full', touch)} onClick={() => setRun(r => r + 1)}><RefreshCw aria-hidden />{t('retry')}</Button>)
 
   const restart = () => setRun(r => r + 1)
-  if (result) return shell(<>
-    <h1 className="text-sm font-semibold text-muted-foreground">{title || result.title}</h1>
-    <PracticeResult attempt={result} language={language} actions={<>
-      <Button type="button" className={touch} onClick={restart}><RotateCcw aria-hidden />{card ? t('reviewAgain') : t('attemptAgain')}</Button>
-      <Button asChild variant="outline" className={touch}><Link to="/practice">{t('toList')}</Link></Button>
-    </>} />
-  </>)
+  if (result) return <main className="tw-page flex min-w-0 flex-1 flex-col pb-12">
+    <section className="tv-hero-wash w-full border-b border-border">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-6 sm:px-6 lg:px-8">
+        <Link to="/practice" className="inline-flex items-center gap-1.5 self-start rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
+          <ArrowLeft className="size-3.5" aria-hidden />{t('back')}
+        </Link>
+        <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl [overflow-wrap:anywhere]">{title || result.title}</h1>
+      </div>
+    </section>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <PracticeResult attempt={result} language={language} actions={<>
+        <Button type="button" className={cn('rounded-full px-5', touch)} onClick={restart}><RotateCcw aria-hidden />{card ? t('reviewAgain') : t('attemptAgain')}</Button>
+        <Button asChild variant="outline" className={cn('rounded-full px-5', touch)}><Link to="/practice">{t('toList')}</Link></Button>
+      </>} />
+    </div>
+  </main>
 
   const total = questions.length
   const current = questions[index]
   const percent = Math.round(((index + 1) / total) * 100)
-  const failure = problem && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+  const answered = (qid: string) => marks[qid] !== undefined && marks[qid] !== null
+  const doneCount = questions.filter(item => answered(item.id)).length
+  const ModeIcon = card ? Layers : ListChecks
+
+  const failure = problem && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
     <span className="flex items-center gap-2"><CircleAlert className="size-4 shrink-0" aria-hidden />{problem.text}</span>
     {problem.kind === 'restart'
-      ? <Button type="button" size="sm" variant="outline" className={touch} onClick={restart}><RotateCcw aria-hidden />{t('attemptAgain')}</Button>
-      : <Button type="button" size="sm" variant="outline" className={touch} onClick={() => void submit(marks)}><RefreshCw aria-hidden />{t(problem.rate ? 'resubmit' : 'retry')}</Button>}
+      ? <Button type="button" size="sm" variant="outline" className={cn('rounded-full', touch)} onClick={restart}><RotateCcw aria-hidden />{t('attemptAgain')}</Button>
+      : <Button type="button" size="sm" variant="outline" className={cn('rounded-full', touch)} onClick={() => void submit(marks)}><RefreshCw aria-hidden />{t(problem.rate ? 'resubmit' : 'retry')}</Button>}
   </div>
 
-  const header = <header className="flex flex-col gap-2.5 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
-    <Link to="/practice" className="inline-flex items-center gap-1 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">‹ {t('back')}</Link>
-    <div className="flex items-baseline justify-between gap-3"><h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">{title}</h1><span className="rounded-md bg-primary/12 px-2.5 py-0.5 text-sm font-bold tabular-nums text-accent-text">{percent}%</span></div>
-    <ProgressBar percent={percent} label={t('progressLabel')} />
+  const topBar = <header className="tv-hero-wash w-full border-b border-border">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/practice" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
+            <ArrowLeft className="size-3.5" aria-hidden />{t('back')}
+          </Link>
+          {data && <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-accent-text">
+            <ModeIcon className="size-3.5" aria-hidden />{typeLabel[data.type][language]}
+          </span>}
+        </div>
+        <div className="flex items-center gap-2">
+          {!card && <span className="rounded-full border border-border bg-card/85 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+            {language === 'vi' ? `Đã làm ${doneCount}/${total}` : `${doneCount}/${total} answered`}
+          </span>}
+          <span className="rounded-full border border-primary-soft-border bg-primary-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-accent-text">{percent}%</span>
+        </div>
+      </div>
+      {title && <h1 className="text-lg font-extrabold tracking-tight text-foreground sm:text-2xl [overflow-wrap:anywhere]">{title}</h1>}
+      <ProgressBar percent={percent} label={t('progressLabel')} />
+    </div>
   </header>
 
   if (card) {
     const c = current as CardQuestion
-    return shell(<>
-      {header}
+    return <main className="tw-page flex min-w-0 flex-1 flex-col pb-36 lg:pb-12">
+      {topBar}
       {dataRouter && <LeaveGuard dirty={dirty} language={language} />}
-      <h2 ref={questionHeading} tabIndex={-1} className="text-sm font-semibold text-muted-foreground outline-none">{t('cardProgress', { n: index + 1, total })}</h2>
-      <Card className="relative min-h-56 cursor-pointer justify-center gap-3 overflow-hidden rounded-2xl border-border/85 bg-linear-to-br from-card via-card to-tone-purple-bg/20 p-6 shadow-md transition hover:border-tone-purple-border sm:p-8 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200" key={`${c.id}-${flipped}`} onClick={() => setFlipped(f => !f)}>
-        <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 size-44 rounded-full bg-tone-purple-fg/10 blur-3xl" />
-        <p className="inline-flex self-start rounded-md border border-tone-purple-border/70 bg-tone-purple-bg/60 px-2.5 py-0.5 text-xs font-bold tracking-wide text-tone-purple-fg uppercase">{flipped ? t('back2') : t('front')}</p>
-        <div aria-live="polite" className="text-base leading-relaxed"><MarkdownContent content={flipped ? c.back : c.front} language={language} />
-          {flipped && c.explanation && <div className="mt-4 rounded-xl border border-border/70 bg-background/50 p-4 text-sm"><p className="mb-1 font-bold text-accent-text">{t('explanation')}</p><MarkdownContent content={c.explanation} language={language} /></div>}</div>
-      </Card>
-      {failure}
-      <div className="flex flex-col gap-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button type="button" variant="outline" className={cn(touch, 'max-lg:h-14')} aria-pressed={flipped} disabled={busy} onClick={() => setFlipped(f => !f)}>{t('flip')}</Button>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-8 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 ref={questionHeading} tabIndex={-1} className="inline-flex items-center rounded-full border border-primary-soft-border bg-primary-soft px-3 py-1 text-xs font-bold uppercase tracking-wide text-accent-text outline-none">{t('cardProgress', { n: index + 1, total })}</h2>
+          <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
+            <Keyboard className="size-3.5" aria-hidden />
+            {language === 'vi' ? 'Nhấn Space hoặc chạm vào thẻ để lật' : 'Press Space or tap card to flip'}
+          </span>
         </div>
-        {flipped && <div className="flex gap-3">
-          <Button type="button" variant="outline" className={cn(touch, 'flex-1 max-lg:h-14')} disabled={busy || frozen} onClick={() => mark(false)}><X aria-hidden />{t('notYet')}</Button>
-          <Button type="button" className={cn(touch, 'flex-1 max-lg:h-14')} disabled={busy || frozen} onClick={() => mark(true)}><Check aria-hidden />{t('remembered')}</Button>
-        </div>}
-        <Button type="button" variant="ghost" className={cn(touch, 'self-start')} disabled={busy || frozen || index === 0} onClick={() => { go(index - 1); setFlipped(true) }}><ChevronLeft aria-hidden />{t('prevCard')}</Button>
+
+        <Card
+          key={`${c.id}-${flipped}`}
+          onClick={() => setFlipped(f => !f)}
+          className={cn(
+            'tv-page-enter min-h-72 cursor-pointer justify-between gap-5 overflow-hidden rounded-2xl border-border border-t-4 bg-card p-6 shadow-sm transition-all duration-200 hover:border-primary/45 sm:min-h-80 sm:p-8 dark:shadow-none',
+            flipped ? 'border-t-primary' : 'border-t-primary/35',
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className={cn(
+              'inline-flex rounded-full border px-3 py-0.5 text-xs font-bold tracking-wide uppercase',
+              flipped ? 'border-primary bg-primary text-primary-foreground' : 'border-primary-soft-border bg-primary-soft text-accent-text',
+            )}>{flipped ? t('back2') : t('front')}</p>
+            <RotateCw className="size-4 text-muted-foreground" aria-hidden />
+          </div>
+
+          <div aria-live="polite" className="my-auto text-base leading-relaxed sm:text-lg">
+            <MarkdownContent content={flipped ? c.back : c.front} language={language} />
+            {flipped && c.explanation && <div className="mt-5 rounded-xl border border-border/80 border-l-4 border-l-primary bg-muted/45 p-4 text-sm">
+              <p className="mb-1 font-bold text-accent-text">{t('explanation')}</p>
+              <MarkdownContent content={c.explanation} language={language} />
+            </div>}
+          </div>
+
+          <p className="border-t border-border/60 pt-3 text-center text-xs text-muted-foreground">
+            {flipped
+              ? (language === 'vi' ? 'Chạm vào thẻ để quay lại mặt trước' : 'Tap card to view front')
+              : (language === 'vi' ? 'Chạm vào thẻ để lật xem mặt sau' : 'Tap card to reveal answer')}
+          </p>
+        </Card>
+
+        {failure}
+
+        <div className="flex flex-col gap-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:backdrop-blur-md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button type="button" variant="ghost" className={cn('rounded-full', touch)} disabled={busy || frozen || index === 0} onClick={() => { go(index - 1); setFlipped(true) }}>
+              <ChevronLeft aria-hidden />{t('prevCard')}
+            </Button>
+            <Button type="button" variant="outline" className={cn('rounded-full px-6 max-lg:h-12', touch)} aria-pressed={flipped} disabled={busy} onClick={() => setFlipped(f => !f)}>
+              <RotateCw className="size-4" aria-hidden />{t('flip')}
+            </Button>
+            <span className="hidden w-24 sm:block" aria-hidden />
+          </div>
+          {flipped && <div className="grid grid-cols-2 gap-3">
+            <Button type="button" variant="outline" className={cn('rounded-full border-tone-rose-border bg-tone-rose-bg/40 text-tone-rose-fg hover:bg-tone-rose-bg max-lg:h-12', touch)} disabled={busy || frozen} onClick={() => mark(false)}>
+              <X aria-hidden />{t('notYet')}
+            </Button>
+            <Button type="button" className={cn('rounded-full max-lg:h-12', touch)} disabled={busy || frozen} onClick={() => mark(true)}>
+              <Check aria-hidden />{t('remembered')}
+            </Button>
+          </div>}
+        </div>
       </div>
-    </>)
+    </main>
   }
 
   const q = current as QuizQuestion
-  const answered = (qid: string) => marks[qid] !== undefined && marks[qid] !== null
   const grid = <ol className="grid list-none grid-cols-5 gap-2">{questions.map((item, i) => {
     const done = answered(item.id)
-    return <li key={item.id}><button type="button" disabled={busy} aria-current={i === index ? 'step' : undefined} aria-label={t('questionState', { n: i + 1, state: t(done ? 'answered' : 'unanswered') })} onClick={() => go(i)}
-      className={cn('flex size-11 cursor-pointer items-center justify-center gap-0.5 rounded-xl border text-sm font-bold transition-all focus-visible:outline-2 focus-visible:outline-ring', i === index ? 'border-primary ring-2 ring-primary' : 'border-border/80 hover:border-accent-text/40', done ? 'bg-tone-green-bg text-tone-green-fg' : 'bg-background/60 text-muted-foreground')}>
+    const active = i === index
+    return <li key={item.id}><button type="button" disabled={busy} aria-current={active ? 'step' : undefined} aria-label={t('questionState', { n: i + 1, state: t(done ? 'answered' : 'unanswered') })} onClick={() => go(i)}
+      className={cn(
+        'flex size-10 w-full cursor-pointer items-center justify-center gap-0.5 rounded-xl border text-sm font-bold transition-all focus-visible:outline-2 focus-visible:outline-ring',
+        active ? 'border-primary bg-primary-soft text-accent-text ring-2 ring-primary/35' : done ? 'border-tone-green-border bg-tone-green-bg text-tone-green-fg hover:border-primary/45' : 'border-border bg-background text-muted-foreground hover:border-primary/45 hover:text-foreground',
+      )}>
       {i + 1}{done && <Check className="size-3" aria-hidden />}</button></li>
   })}</ol>
 
-  return shell(<>
-    {header}
+  return <main className="tw-page flex min-w-0 flex-1 flex-col pb-36 lg:pb-12">
+    {topBar}
     {dataRouter && <LeaveGuard dirty={dirty} language={language} />}
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_16.5rem]">
-      <Card className="gap-5 rounded-2xl p-5 shadow-sm sm:p-6">
-        <h2 ref={questionHeading} tabIndex={-1} className="inline-flex self-start rounded-lg border border-tone-blue-border/70 bg-tone-blue-bg/60 px-3 py-1 text-xs font-bold tracking-wide text-tone-blue-fg uppercase outline-none">{t('progress', { n: index + 1, total })}</h2>
-        <div className="text-base leading-relaxed font-medium"><MarkdownContent content={q.content} language={language} /></div>
+    <div className="mx-auto grid w-full max-w-7xl items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:px-8">
+      <Card className="gap-5 rounded-2xl border-border bg-card p-5 shadow-2xs sm:p-7 dark:shadow-none">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 ref={questionHeading} tabIndex={-1} className="inline-flex self-start rounded-full border border-primary-soft-border bg-primary-soft px-3 py-1 text-xs font-bold tracking-wide text-accent-text uppercase outline-none">{t('progress', { n: index + 1, total })}</h2>
+          <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
+            <Keyboard className="size-3.5" aria-hidden />
+            {language === 'vi' ? 'Phím 1–4 chọn · ← → chuyển câu' : 'Keys 1–4 pick · ← → navigate'}
+          </span>
+        </div>
+
+        <div className="text-base leading-relaxed font-medium text-foreground sm:text-lg"><MarkdownContent content={q.content} language={language} /></div>
         {q.codeSnippet && <MarkdownContent content={fenced(q.codeSnippet, q.codeLanguage)} language={language} />}
+
         <div role="radiogroup" aria-label={t('optionLabel')} className="flex flex-col gap-2.5">{q.options.map((option, i) => {
           const checked = marks[q.id] === i
-          return <label key={i} className={cn('flex min-h-12 cursor-pointer items-start gap-3.5 rounded-xl border px-4 py-3.5 text-sm transition-all', checked ? 'border-primary bg-tone-blue-bg/75 font-medium shadow-2xs ring-1 ring-primary/30' : 'border-border/85 bg-background/45 hover:border-accent-text/35 hover:bg-muted/50', (busy || frozen) && 'cursor-not-allowed opacity-70')}>
-            <input type="radio" name={q.id} className="mt-0.5 size-4 accent-primary" checked={checked} disabled={busy || frozen} onChange={() => choose(q.id, i)} onClick={() => { if (checked) choose(q.id, null) }} />
-            <span className="leading-relaxed">{letter(i)}. {option}</span></label>
+          return <label key={i} className={cn(
+            'group flex min-h-13 cursor-pointer items-start gap-3 rounded-xl border px-4 py-3.5 text-sm transition-all duration-150',
+            checked ? 'border-primary bg-primary-soft/80 font-medium shadow-2xs ring-1 ring-primary/30' : 'border-border bg-background/60 hover:border-primary/45 hover:bg-muted/50',
+            (busy || frozen) && 'cursor-not-allowed opacity-70',
+          )}>
+            <input type="radio" name={q.id} className="mt-1 size-4 shrink-0 accent-primary" checked={checked} disabled={busy || frozen} onChange={() => choose(q.id, i)} onClick={() => { if (checked) choose(q.id, null) }} />
+            <span className={cn(
+              'mt-0.5 inline-flex min-w-7 shrink-0 items-center justify-center rounded-md border px-1.5 py-0.5 text-xs font-bold transition-colors',
+              checked ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground group-hover:border-primary/40 group-hover:text-foreground',
+            )}>{letter(i)}.</span>{' '}
+            <span className="min-w-0 flex-1 pt-0.5 leading-relaxed text-foreground [overflow-wrap:anywhere]">{option}</span>
+          </label>
         })}</div>
+
         {failure}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:backdrop-blur-md">
-          <Button type="button" variant="outline" className={touch} disabled={busy || index === 0} onClick={() => go(index - 1)}><ChevronLeft aria-hidden />{t('prev')}</Button>
-          <Button type="button" variant="outline" className={cn(touch, 'lg:hidden')} onClick={() => setListOpen(true)}><ListChecks aria-hidden />{t('questionList')}</Button>
-          <Button type="button" variant="outline" className={touch} disabled={busy || index === total - 1} onClick={() => go(index + 1)}>{t('next')}<ChevronRight aria-hidden /></Button>
-          <Button type="button" className={cn(touch, 'max-lg:w-full lg:ml-auto')} disabled={busy} onClick={askSubmit}>{busy ? t('submitting') : t('submit')}</Button>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:backdrop-blur-md">
+          <Button type="button" variant="outline" className={cn('rounded-full', touch)} disabled={busy || index === 0} onClick={() => go(index - 1)}><ChevronLeft aria-hidden />{t('prev')}</Button>
+          <Button type="button" variant="outline" className={cn('rounded-full lg:hidden', touch)} onClick={() => setListOpen(true)}><ListChecks aria-hidden />{t('questionList')}</Button>
+          <Button type="button" variant="outline" className={cn('rounded-full', touch)} disabled={busy || index === total - 1} onClick={() => go(index + 1)}>{t('next')}<ChevronRight aria-hidden /></Button>
+          <Button type="button" className={cn('rounded-full px-6 max-lg:w-full lg:ml-auto', touch)} disabled={busy} onClick={askSubmit}>{busy ? t('submitting') : t('submit')}</Button>
         </div>
       </Card>
-      <aside aria-label={t('questionList')} className="hidden flex-col gap-3 rounded-2xl border border-border/85 bg-card p-4 shadow-sm lg:sticky lg:top-6 lg:flex"><h2 className="text-sm font-bold">{t('questionList')}</h2>{grid}</aside>
+
+      <aside aria-label={t('questionList')} className="hidden flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-2xs lg:sticky lg:top-20 lg:flex dark:shadow-none">
+        <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
+          <h2 className="text-sm font-bold text-foreground">{t('questionList')}</h2>
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">{doneCount}/{total}</span>
+        </div>
+        {grid}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border/70 pt-3 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full bg-tone-green-fg" />{language === 'vi' ? 'Đã làm' : 'Done'}</span>
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full bg-primary" />{language === 'vi' ? 'Đang xem' : 'Current'}</span>
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full border border-border bg-background" />{language === 'vi' ? 'Chưa làm' : 'Pending'}</span>
+        </div>
+      </aside>
     </div>
+
     <Sheet open={listOpen} onOpenChange={setListOpen}><SheetContent side="bottom"><SheetHeader><SheetTitle>{t('questionList')}</SheetTitle></SheetHeader><div className="p-4">{grid}</div></SheetContent></Sheet>
     <AlertDialog open={confirming} onOpenChange={setConfirming}>
       <AlertDialogContent>
@@ -228,5 +337,5 @@ export function PracticeAttemptPage({ language = 'vi' }: { language?: Language }
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  </>)
+  </main>
 }

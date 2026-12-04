@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, ChevronDown, ChevronLeft, Lock, Menu, Moon, PanelLeftClose, PlayCircle, Search, FileText, X, LayoutList } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, Lock, Menu, Moon, PanelLeftClose, PlayCircle, Search, Sun, FileText, X, LayoutList } from 'lucide-react'
 import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -67,7 +67,7 @@ function Curriculum({ t, courseId, chapters, viewer, learning, authenticated, cu
     </div>
     <nav aria-label={t('content')} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
       <Link to={`/courses/${courseId}`} onClick={onNavigate} aria-current={currentLessonId ? undefined : 'page'}
-        className={cn(row, touch, 'font-semibold transition-colors hover:bg-muted aria-[current=page]:bg-primary/14 aria-[current=page]:text-accent-text aria-[current=page]:shadow-[inset_2.5px_0_0_var(--accent-text)]')}><LayoutList className="size-4 shrink-0" aria-hidden />{t('overview')}</Link>
+        className={cn(row, touch, 'relative font-semibold transition-colors hover:bg-muted aria-[current=page]:bg-primary-soft aria-[current=page]:text-accent-text aria-[current=page]:before:absolute aria-[current=page]:before:top-1/2 aria-[current=page]:before:left-0 aria-[current=page]:before:h-5 aria-[current=page]:before:w-1 aria-[current=page]:before:-translate-y-1/2 aria-[current=page]:before:rounded-r-full aria-[current=page]:before:bg-primary')}><LayoutList className="size-4 shrink-0" aria-hidden />{t('overview')}</Link>
       {needle && !shown.length && <p role="status" className="px-2 py-3 text-sm text-muted-foreground">{t('noLessonMatch')}</p>}
       {shown.map(({ chapter, lessons }) => {
         const expanded = Boolean(needle) || open.has(chapter.id)
@@ -87,7 +87,7 @@ function Curriculum({ t, courseId, chapters, viewer, learning, authenticated, cu
             const body = <>{icon}<span className="min-w-0 flex-1">{chapter.lessons.indexOf(lesson) + 1}. {lesson.title}</span>
               {lesson.hasVideo && <PlayCircle className="size-4 shrink-0 text-accent-text/80" aria-label={t('hasVideo')} />}
               {lesson.preview && !viewer.enrolled && <Badge tone="sky" className="shrink-0">{t('preview')}</Badge>}</>
-            const cls = cn(row, touch, 'pl-4 transition-colors hover:bg-muted/70', current && 'bg-primary/14 font-semibold text-accent-text shadow-[inset_2.5px_0_0_var(--accent-text)]', mode === 'locked' && 'cursor-not-allowed opacity-70')
+            const cls = cn(row, touch, 'relative pl-4 transition-colors hover:bg-muted/70', current && 'bg-primary-soft font-semibold text-accent-text before:absolute before:top-1/2 before:left-0 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-primary', mode === 'locked' && 'cursor-not-allowed opacity-70')
             return <li key={lesson.id}>{mode === 'open'
               ? <Link to={`/courses/${courseId}/lessons/${lesson.id}`} onClick={onNavigate} aria-current={current ? 'page' : undefined} className={cls}>{body}</Link>
               : <button type="button" aria-disabled={mode === 'locked'} onClick={() => mode !== 'locked' && pick(lesson.id, mode)} className={cls}>{body}</button>}</li>
@@ -150,7 +150,25 @@ export function CourseFrame({ language, authenticated, courseId, title, chapters
       <Button ref={menuButton} type="button" variant="ghost" size="icon" className={touch} aria-label={t('showTree')} aria-expanded={sheet || !collapsed} onClick={toggleTree}><Menu aria-hidden /></Button>
       <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</p>
       {progress && <Badge tone="green" className="shrink-0 font-semibold"><Check aria-hidden />{t('progress', { x: progress.completed, y: progress.total, p: progress.percent })}</Badge>}
-      <Button asChild variant="ghost" size="icon" className={touch}><Link to="/settings/theme" aria-label={language === 'vi' ? 'Cài đặt giao diện' : 'Theme settings'}><Moon aria-hidden /></Link></Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className={cn('rounded-full text-muted-foreground hover:text-foreground', touch)}
+        aria-label={language === 'vi' ? 'Chuyển đổi giao diện sáng/tối' : 'Toggle light/dark theme'}
+        onClick={() => {
+          const event = new CustomEvent('techverse-toggle-theme', { cancelable: true })
+          window.dispatchEvent(event)
+          if (!event.defaultPrevented) {
+            const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'
+            document.documentElement.dataset.theme = next
+            localStorage.setItem('techverse-theme', next)
+          }
+        }}
+      >
+        <Sun className="hidden size-4.5 dark:block" aria-hidden />
+        <Moon className="block size-4.5 dark:hidden" aria-hidden />
+      </Button>
     </header>
     <div className="flex min-h-0 flex-1">
       {!collapsed && <aside aria-label={t('content')} className="sticky top-14 hidden h-[calc(100svh-3.5rem)] w-80 shrink-0 flex-col gap-3 border-r border-border/80 bg-sidebar/50 p-3.5 lg:flex">

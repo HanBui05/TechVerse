@@ -85,40 +85,40 @@ export function CourseInfoPanel({ language, course, options, readOnly, busy, onS
   const tags = [...options.tags, ...(course?.tags.filter(tag => !options.tags.some(o => o.id === tag.id)) ?? [])]
   const describe = (key: Key) => errors[key] ? { 'aria-invalid': true, 'aria-describedby': `${uid}-${key}-error` } : {}
   const fieldError = (key: Key) => errors[key] && <p id={`${uid}-${key}-error`} className="text-xs text-danger">{errors[key]}</p>
-  const preview = <section role="region" aria-label={t('preview')} tabIndex={0} className="flex min-w-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card p-6 lg:max-h-[calc(45vh+4rem)]">
-    {form.coverImageUrl && allowed(form.coverImageUrl) && <img src={form.coverImageUrl} alt="" className="aspect-video w-full rounded-lg border border-border object-cover" />}
-    <h2 className="text-2xl leading-tight font-bold [overflow-wrap:anywhere]">{form.title.trim() || t('untitled')}</h2>
+  const preview = <section role="region" aria-label={t('preview')} tabIndex={0} className="flex min-w-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xs [scrollbar-width:thin] lg:max-h-[calc(45vh+6rem)]">
+    {form.coverImageUrl && allowed(form.coverImageUrl) && <img src={form.coverImageUrl} alt="" className="aspect-video w-full rounded-xl border border-border object-cover" />}
+    <h2 className="text-2xl leading-tight font-extrabold tracking-tight text-foreground [overflow-wrap:anywhere]">{form.title.trim() || t('untitled')}</h2>
     {form.summary.trim() && <p className="border-l-4 border-primary pl-4 text-muted-foreground [overflow-wrap:anywhere]">{form.summary}</p>}
     <MarkdownContent content={form.description} imageAllowed={allowed} imagePlaceholder={t('imagePlaceholder')} />
   </section>
 
   return <div className="flex flex-col gap-5">
-    <Card className="gap-0 rounded-2xl py-0">
-      <h2 className="border-b border-border px-6 py-4 font-semibold">{t('courseInfo')}</h2>
+    <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+      <h2 className="border-b border-border bg-muted/25 px-6 py-4 text-base font-bold text-foreground">{t('courseInfo')}</h2>
       <div className="grid gap-4 p-6 md:grid-cols-2">
-        <div className="flex flex-col gap-2 md:col-span-2">
+        <div className="flex flex-col gap-1.5 md:col-span-2">
           <Label htmlFor={`${uid}-title`} className={fieldLabel}>{t('titleField')} *</Label>
-          <Input id={`${uid}-title`} value={form.title} maxLength={255} readOnly={locked} className={touch} onChange={e => set('title', e.target.value)} {...describe('title')} />
+          <Input id={`${uid}-title`} value={form.title} maxLength={255} readOnly={locked} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => set('title', e.target.value)} {...describe('title')} />
           {fieldError('title')}
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-topic`} className={fieldLabel}>{t('topic')} *</Label>
-          <NativeSelect id={`${uid}-topic`} value={form.topicId} disabled={locked} className={touch} onChange={e => set('topicId', e.target.value)} {...describe('topicId')}>
+          <NativeSelect id={`${uid}-topic`} value={form.topicId} disabled={locked} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => set('topicId', e.target.value)} {...describe('topicId')}>
             <NativeSelectOption value="">{t('chooseTopic')}</NativeSelectOption>
             {topics.map(o => <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>)}
           </NativeSelect>
           {fieldError('topicId')}
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-level`} className={fieldLabel}>{t('level')}</Label>
-          <NativeSelect id={`${uid}-level`} value={form.level} disabled={locked} className={touch} onChange={e => set('level', e.target.value as CourseLevel)}>
+          <NativeSelect id={`${uid}-level`} value={form.level} disabled={locked} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => set('level', e.target.value as CourseLevel)}>
             {LEVELS.map(level => <NativeSelectOption key={level} value={level}>{t(level)}</NativeSelectOption>)}
           </NativeSelect>
         </div>
         <div className="flex flex-col gap-2 md:col-span-2">
           <Label htmlFor={`${uid}-price`} className={fieldLabel}>{t('price')}</Label>
           <div className="flex flex-wrap items-center gap-4">
-            <Input id={`${uid}-price`} inputMode="numeric" autoComplete="off" maxLength={12} value={priceText} disabled={locked || free} className={`w-44 tabular-nums ${touch}`} onChange={e => setPrice(e.target.value)} {...describe('priceAmount')} />
+            <Input id={`${uid}-price`} inputMode="numeric" autoComplete="off" maxLength={12} value={priceText} disabled={locked || free} className={`h-9 w-44 rounded-lg bg-background tabular-nums ${touch}`} onChange={e => setPrice(e.target.value)} {...describe('priceAmount')} />
             <span className="flex items-center gap-2">
               <Checkbox id={`${uid}-free`} checked={free} disabled={locked || typeLocked} onCheckedChange={checked => toggleFree(checked === true)} />
               <Label htmlFor={`${uid}-free`} className="text-sm">{t('priceFree')}</Label>
@@ -127,27 +127,27 @@ export function CourseInfoPanel({ language, course, options, readOnly, busy, onS
           {fieldError('priceAmount')}
           <p className="text-xs text-muted-foreground"><span aria-hidden>ⓘ </span>{t('priceHelp')}</p>
           {typeLocked && <p className="text-xs text-muted-foreground"><span aria-hidden>ⓘ </span>{t('priceLocked')}</p>}
-          {share && course && <p className="text-sm font-medium">{t('share', { rate: course.commissionRateBps / 100, amount: vnd(share.author, language) })}</p>}
+          {share && course && <p className="w-fit rounded-xl border border-primary-soft-border bg-primary-soft/60 px-3.5 py-2 text-sm font-semibold text-accent-text">{t('share', { rate: course.commissionRateBps / 100, amount: vnd(share.author, language) })}</p>}
         </div>
         <div className="md:col-span-2"><TagPicker language={language} options={tags} selected={form.tagIds} disabled={locked} onChange={ids => set('tagIds', ids)} /></div>
-        <div className="flex flex-col gap-2 md:col-span-2">
+        <div className="flex flex-col gap-1.5 md:col-span-2">
           <div className="flex justify-between gap-2"><Label htmlFor={`${uid}-summary`} className={fieldLabel}>{t('summary')}</Label><span className="text-xs tabular-nums text-muted-foreground">{form.summary.length}/500</span></div>
-          <Textarea id={`${uid}-summary`} rows={2} maxLength={500} readOnly={locked} className="max-h-32 overflow-y-auto" value={form.summary} onChange={e => set('summary', e.target.value)} />
+          <Textarea id={`${uid}-summary`} rows={2} maxLength={500} readOnly={locked} className="max-h-32 overflow-y-auto rounded-xl bg-background" value={form.summary} onChange={e => set('summary', e.target.value)} />
         </div>
-        {course && <div className="flex flex-col gap-2 md:col-span-2">
+        {course && <div className="flex flex-col gap-1.5 md:col-span-2">
           <span className={fieldLabel}>{t('cover')}</span>
-          <div className="flex flex-wrap items-center gap-3">
-            {form.coverImageUrl && allowed(form.coverImageUrl) && <img src={form.coverImageUrl} alt="" className="h-16 w-28 rounded-md border border-border object-cover" />}
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border bg-muted/20 p-3">
+            {form.coverImageUrl && allowed(form.coverImageUrl) && <img src={form.coverImageUrl} alt="" className="h-16 w-28 rounded-lg border border-border object-cover" />}
             <input ref={cover} type="file" className="sr-only" tabIndex={-1} aria-label={t('coverFile')} accept="image/jpeg,image/png,image/webp" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void uploadCover(file) }} />
-            <Button type="button" size="sm" variant="outline" className={touch} disabled={locked} onClick={() => cover.current?.click()}><ImagePlus />{t('uploadCover')}</Button>
-            {form.coverImageUrl && <Button type="button" size="sm" variant="ghost" className={touch} disabled={locked} onClick={() => set('coverImageUrl', null)}><Trash2 />{t('removeCover')}</Button>}
+            <Button type="button" size="sm" variant="outline" className={`rounded-lg bg-card ${touch}`} disabled={locked} onClick={() => cover.current?.click()}><ImagePlus />{t('uploadCover')}</Button>
+            {form.coverImageUrl && <Button type="button" size="sm" variant="ghost" className={`rounded-lg text-danger hover:bg-tone-rose-bg/50 hover:text-danger ${touch}`} disabled={locked} onClick={() => set('coverImageUrl', null)}><Trash2 />{t('removeCover')}</Button>}
           </div>
           {message && <p role="alert" className="text-sm text-danger">{message}</p>}
         </div>}
         {!course && <p className="text-sm text-muted-foreground md:col-span-2"><span aria-hidden>ⓘ </span>{t('createHint')}</p>}
-        {error && <p role="alert" className="text-sm text-danger md:col-span-2">{error}</p>}
-        <div className="flex justify-end md:col-span-2">
-          {!readOnly && <Button className={touch} disabled={busy || uploading} onClick={() => void save()}>{course ? t('save') : t('create')}</Button>}
+        {error && <p role="alert" className="rounded-xl border border-tone-rose-border bg-tone-rose-bg px-3.5 py-2.5 text-sm text-danger md:col-span-2">{error}</p>}
+        <div className="flex justify-end border-t border-border/70 pt-4 md:col-span-2">
+          {!readOnly && <Button className={`rounded-full ${touch}`} disabled={busy || uploading} onClick={() => void save()}>{course ? t('save') : t('create')}</Button>}
         </div>
       </div>
     </Card>

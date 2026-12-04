@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronLeft, ChevronRight, Circle, CircleCheck, Lightbulb, List, RefreshCw, Search } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleCheck, Layers, Lightbulb, List, RefreshCw, Search, X } from 'lucide-react'
+import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -105,12 +106,12 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
   }
 
   const frame = (body: ReactNode) => (
-    <main className="tw-page mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 pb-20 sm:px-6 lg:px-8">
+    <main className="tw-page mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 pb-20 sm:px-6 lg:px-8">
       <Link
         to="/interview"
-        className="inline-flex items-center gap-1 self-start text-sm font-medium text-muted-foreground transition-colors pointer-coarse:min-h-11 hover:text-foreground"
+        className="inline-flex items-center gap-1.5 self-start rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors pointer-coarse:min-h-11 hover:border-primary/40 hover:text-foreground"
       >
-        <ChevronLeft aria-hidden className="size-4" />
+        <ArrowLeft aria-hidden className="size-3.5" />
         {t('backToTopics')}
       </Link>
       {body}
@@ -122,7 +123,7 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
       <EmptyState
         title={t('topicGone')}
         action={
-          <Button asChild variant="outline" className={touch}>
+          <Button asChild variant="outline" className={cn('rounded-full', touch)}>
             <Link to="/interview">{t('backToTopics')}</Link>
           </Button>
         }
@@ -137,17 +138,17 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
   if (!topic) {
     return frame(
       <div role="status" aria-label={t('loading')} className="flex flex-col gap-6">
-        <Skeleton className="h-32 rounded-2xl" />
-        <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <Skeleton className="h-80 rounded-xl" />
-          <Skeleton className="h-80 rounded-xl" />
+        <Skeleton className="h-36 rounded-2xl" />
+        <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
         </div>
       </div>,
     )
   }
 
   const listPanel = (
-    <div className="flex min-h-0 flex-col gap-3">
+    <div className="flex min-h-0 w-full flex-col gap-3.5">
       <div className="relative">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -155,9 +156,19 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
           aria-label={t('searchInTopic')}
           placeholder={t('searchInTopic')}
           value={keyword}
-          className={`pl-9 ${touch}`}
+          className={cn('h-9 rounded-lg bg-background pr-8 pl-9 [&::-webkit-search-cancel-button]:hidden', touch)}
           onChange={e => setKeyword(e.target.value)}
         />
+        {keyword && (
+          <button
+            type="button"
+            aria-label={t('showAll')}
+            onClick={() => setKeyword('')}
+            className="absolute top-1/2 right-1.5 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        )}
       </div>
       <div role="group" aria-label={t('level')} className="flex flex-wrap gap-1.5">
         {(['ALL', 'EASY', 'MEDIUM', 'HARD', ...(authenticated ? ['UNREVIEWED' as const] : [])] as Tab[]).map(x => (
@@ -167,7 +178,7 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
             size="sm"
             variant={tab === x ? 'default' : 'outline'}
             aria-pressed={tab === x}
-            className={`h-8 rounded-full px-3 ${touch}`}
+            className={cn('h-7 rounded-full px-2.5 text-xs', touch)}
             onClick={() => setTab(x)}
           >
             {x === 'ALL' ? t('tabAll') : x === 'UNREVIEWED' ? t('tabUnreviewed') : interviewLevelLabel[x][language]}
@@ -179,17 +190,17 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
       ) : items === null ? (
         <div className="flex flex-col gap-2">
           {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-14 rounded-lg" />
+            <Skeleton key={i} className="h-14 rounded-xl" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+        <div className="flex flex-col items-start gap-2.5 rounded-xl border border-dashed border-border bg-background/50 p-4 text-sm text-muted-foreground">
           {t('noneInFilter')}
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className={touch}
+            className={cn('rounded-full', touch)}
             onClick={() => {
               setTab('ALL')
               setKeyword('')
@@ -199,7 +210,7 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
           </Button>
         </div>
       ) : (
-        <ol className="-mx-1 flex flex-col gap-1 overflow-y-auto px-1">
+        <ol className="-mx-1 flex flex-col gap-1.5 overflow-y-auto px-1">
           {filtered.map(x => {
             const active = current?.id === x.id
             const n = (items ?? []).indexOf(x) + 1
@@ -209,20 +220,25 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
                   type="button"
                   aria-current={active ? 'true' : undefined}
                   onClick={() => open(x.id)}
-                  className={`flex w-full items-start gap-2.5 rounded-lg border-l-2 px-3 py-2.5 text-left text-sm transition-colors ${
-                    active ? 'border-primary bg-primary/8 text-foreground' : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
-                  }`}
+                  className={cn(
+                    'flex w-full cursor-pointer items-start gap-2.5 rounded-xl border border-l-3 px-3 py-2.5 text-left text-sm transition-all focus-visible:outline-2 focus-visible:outline-ring',
+                    active
+                      ? 'border-primary-soft-border border-l-primary bg-primary-soft/85 font-semibold text-foreground shadow-2xs'
+                      : 'border-transparent bg-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                  )}
                 >
                   {authenticated ? (
                     x.viewer?.reviewed ? (
                       <CircleCheck aria-label={t('reviewed')} className="mt-0.5 size-4 shrink-0 text-tone-green-fg" />
                     ) : (
-                      <Circle aria-hidden className="mt-0.5 size-4 shrink-0" />
+                      <Circle aria-hidden className={cn('mt-0.5 size-4 shrink-0', active ? 'text-accent-text' : 'text-muted-foreground/60')} />
                     )
                   ) : (
-                    <span className="mt-0.5 w-4 shrink-0 text-xs font-semibold tabular-nums">{n}</span>
+                    <span className={cn('mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold tabular-nums', active ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground')}>
+                      {n}
+                    </span>
                   )}
-                  <span className="line-clamp-3 flex-1 [overflow-wrap:anywhere]">{plainText(x.question)}</span>
+                  <span className="line-clamp-3 flex-1 leading-snug [overflow-wrap:anywhere]">{plainText(x.question)}</span>
                   <Badge tone={interviewLevelTone(x.level)} className="shrink-0">
                     {interviewLevelLabel[x.level][language]}
                   </Badge>
@@ -237,7 +253,7 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
           type="button"
           variant="outline"
           size="sm"
-          className={touch}
+          className={cn('rounded-full', touch)}
           disabled={loadingMore}
           onClick={() => {
             setLoadingMore(true)
@@ -254,31 +270,67 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
 
   const progressLabel = topic.reviewed !== null ? t('progress', { done: topic.reviewed, total: topic.total }) : ''
 
-  return frame(
-    <>
-      <header className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-start sm:p-6">
-        <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-primary/10 blur-3xl" />
-        <TopicIcon icon={topic.icon} name={topic.name} icons={icons} className="size-12 sm:size-14" />
-        <div className="relative flex min-w-0 flex-1 flex-col gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">{topic.name}</h1>
-          {topic.description && <p className="text-sm text-muted-foreground">{topic.description}</p>}
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <LevelChips levels={topic.levels} language={language} />
-            <span>· {t('questionsCount', { n: topic.total })}</span>
+  return (
+    <main className="tw-page flex min-w-0 flex-1 flex-col pb-20">
+      <section className="tv-hero-wash w-full border-b border-border">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <Link
+              to="/interview"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors pointer-coarse:min-h-11 hover:border-primary/40 hover:text-foreground"
+            >
+              <ArrowLeft aria-hidden className="size-3.5" />
+              {t('backToTopics')}
+            </Link>
+            <Link
+              to="/interview/questions"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+            >
+              <Layers className="size-3.5 text-accent-text" aria-hidden />
+              {t('allQuestions')}
+            </Link>
           </div>
-          {topic.reviewed !== null && <ReviewProgress done={topic.reviewed} total={topic.total} label={progressLabel} />}
-        </div>
-      </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside aria-label={t('questionList', { n: topic.total })} className="hidden rounded-xl border border-border bg-card p-4 lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)]">
-          {listPanel}
+          <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+            <TopicIcon icon={topic.icon} name={topic.name} icons={icons} className="size-14 rounded-2xl shadow-2xs sm:size-16" />
+            <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{topic.name}</h1>
+                <span className="rounded-full border border-primary-soft-border bg-primary-soft px-3 py-0.5 text-xs font-bold tabular-nums text-accent-text">
+                  {t('questionsCount', { n: topic.total })}
+                </span>
+              </div>
+              {topic.description && <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">{topic.description}</p>}
+              <div className="flex flex-wrap items-center gap-3">
+                <LevelChips levels={topic.levels} language={language} />
+              </div>
+              {topic.reviewed !== null && (
+                <div className="max-w-xl pt-1">
+                  <ReviewProgress done={topic.reviewed} total={topic.total} label={progressLabel} />
+                </div>
+              )}
+            </div>
+          </header>
+        </div>
+      </section>
+
+      <div className="mx-auto grid w-full max-w-7xl items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:px-8">
+        <aside aria-label={t('questionList', { n: topic.total })} className="hidden flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xs lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100vh-6rem)] dark:shadow-none">
+          <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-muted/25 px-4 py-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{language === 'vi' ? 'Danh sách câu hỏi' : 'Questions'}</span>
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+              {items ? `${filtered.length}/${Math.max(topic.total, items.length)}` : topic.total}
+            </span>
+          </div>
+          <div className="flex min-h-0 flex-1 p-4">
+            {listPanel}
+          </div>
         </aside>
 
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-          <Button type="button" variant="outline" className={`justify-between lg:hidden ${touch}`} onClick={() => setSheetOpen(true)}>
-            <span className="flex items-center gap-2">
-              <List aria-hidden />
+          <Button type="button" variant="outline" className={cn('justify-between rounded-xl bg-card lg:hidden', touch)} onClick={() => setSheetOpen(true)}>
+            <span className="flex items-center gap-2 font-semibold">
+              <List className="text-accent-text" aria-hidden />
               {t('questionList', { n: topic.total })}
             </span>
             <ChevronDown aria-hidden />
@@ -301,7 +353,7 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
           </SheetContent>
         </Sheet>
 
-        <div ref={bodyTop} className="flex scroll-mt-4 flex-col gap-6">
+        <div ref={bodyTop} className="flex scroll-mt-20 flex-col gap-6">
           {current ? (
             <>
               <InterviewQuestionBody
@@ -313,12 +365,12 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
                 onGone={() => setRun(r => r + 1)}
                 onViewerChange={v => onViewerChange(current.id, v)}
                 toolbar={
-                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                    <span className="tabular-nums">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center rounded-full border border-primary-soft-border bg-primary-soft px-3 py-0.5 text-xs font-bold tabular-nums text-accent-text">
                       {t('questionOf', { i: (items ?? []).indexOf(current) + 1, n: Math.max(topic.total, items?.length ?? 0) })}
                     </span>
                     {current.hasHint && (
-                      <Badge tone="amber">
+                      <Badge tone="amber" className="font-semibold">
                         <Lightbulb aria-hidden className="size-3.5" />
                         {t('hasHintBadge')}
                       </Badge>
@@ -326,20 +378,25 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
                   </div>
                 }
               />
-              <nav aria-label={t('questionList', { n: topic.total })} className="flex items-center justify-between gap-3">
+              <nav aria-label={t('questionList', { n: topic.total })} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-2xs dark:shadow-none">
                 <Button
                   type="button"
                   variant="outline"
-                  className={touch}
+                  className={cn('rounded-full px-4', touch)}
                   disabled={index <= 0}
                   onClick={() => index > 0 && open(filtered[index - 1].id)}
                 >
                   <ChevronLeft aria-hidden />
                   {t('prev')}
                 </Button>
+                {index >= 0 && (
+                  <span className="hidden text-xs font-semibold tabular-nums text-muted-foreground sm:inline">
+                    {index + 1} / {filtered.length}
+                  </span>
+                )}
                 <Button
                   type="button"
-                  className={touch}
+                  className={cn('rounded-full px-5', touch)}
                   disabled={index >= filtered.length - 1}
                   onClick={() => index < filtered.length - 1 && open(filtered[index + 1].id)}
                 >
@@ -349,11 +406,11 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
               </nav>
             </>
           ) : items === null && !error ? (
-            <Skeleton className="h-80 rounded-xl" />
+            <Skeleton className="h-96 rounded-2xl" />
           ) : null}
         </div>
       </div>
-    </>,
+    </main>
   )
 }
 

@@ -67,20 +67,20 @@ export function MarkdownComposer({ language, value, onChange, disabled, upload, 
     <input ref={el => { files.current[name] = el }} type="file" className="sr-only" tabIndex={-1} aria-label={aria} accept={accept}
       onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) onFile(file) }} />
 
-  return <section className="flex min-w-0 flex-col gap-3">
-    <div className="flex flex-wrap items-center gap-2">
+  return <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-2xs">
+    <div className="flex flex-wrap items-center gap-2 border-b border-border/70 pb-3">
       {input('import', t('importInput'), file => void importFile(file), '.md,.txt,text/markdown,text/plain')}
-      <Button type="button" size="sm" variant="outline" className={touch} disabled={disabled || busy} onClick={() => files.current.import?.click()}><FileUp />{t('importFile')}</Button>
+      <Button type="button" size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={disabled || busy} onClick={() => files.current.import?.click()}><FileUp />{t('importFile')}</Button>
       {input('insert', t('insertInput'), file => void insertImage(file), IMAGE_TYPES.join(','))}
-      <Button type="button" size="sm" variant="outline" className={touch} disabled={disabled || busy || !upload} onClick={() => files.current.insert?.click()}><ImagePlus />{t('insertImage')}</Button>
+      <Button type="button" size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={disabled || busy || !upload} onClick={() => files.current.insert?.click()}><ImagePlus />{t('insertImage')}</Button>
       {extra}
       {!upload && <span className="text-xs text-muted-foreground">{t('saveLessonFirst')}</span>}
     </div>
     {busy && <p role="status" className="text-xs text-muted-foreground">{t('uploading')}</p>}
     {notice && <p role="status" className="text-xs text-tone-green-fg">{notice}</p>}
-    {message && <p role="alert" className="text-sm text-danger">{message}</p>}
+    {message && <p role="alert" className="rounded-lg border border-tone-rose-border bg-tone-rose-bg px-3 py-2 text-sm text-danger">{message}</p>}
     <Label htmlFor={`${uid}-md`} className="sr-only">{label}</Label>
     <Textarea id={`${uid}-md`} ref={area} readOnly={disabled} spellCheck={false} value={value} onChange={e => onChange(e.target.value)} aria-invalid={invalid || undefined} aria-describedby={describedBy}
-      className="h-[45vh] max-h-[70vh] resize-y overflow-y-auto font-mono text-sm leading-relaxed [field-sizing:fixed]" />
+      className="h-[45vh] max-h-[70vh] resize-y overflow-y-auto rounded-xl bg-background font-mono text-sm leading-relaxed [field-sizing:fixed]" />
   </section>
 }

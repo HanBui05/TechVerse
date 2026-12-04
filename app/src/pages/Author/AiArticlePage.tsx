@@ -25,7 +25,7 @@ const LENGTHS: AiLength[] = ['SHORT', 'MEDIUM', 'LONG']
 const TAXONOMY = ['TOPIC_NOT_FOUND', 'TAG_NOT_FOUND', 'ARTICLE_ASSOCIATION_INACTIVE']
 const touch = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11'
 const label = 'text-[11px] font-semibold uppercase tracking-[.05em] text-muted-foreground'
-const alertBox = 'flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm'
+const alertBox = 'flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm'
 
 type Form = { title: string; topicId: string; tagIds: string[]; idea: string; length: AiLength; targetAudience: string }
 /** Only a buffer whose SHA-256 matched `completed` is kept; `key` exists once create started, so F5 retries idempotently. */
@@ -251,7 +251,7 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
   }
 
   const quotaText = (q: AiQuota | null) => q ? t('quota', { remaining: q.remaining, limit: q.limit ?? '—' }) : '—'
-  const quotaLine = (key: 'quotaOutline' | 'quotaDraft', q: AiQuota | null) => <span className="text-xs text-muted-foreground" title={q ? undefined : t('quotaUnknown')}>{t(key, { value: quotaText(q) })}</span>
+  const quotaLine = (key: 'quotaOutline' | 'quotaDraft', q: AiQuota | null) => <span className="inline-flex items-center rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground tabular-nums" title={q ? undefined : t('quotaUnknown')}>{t(key, { value: quotaText(q) })}</span>
   const outlineQuotaExhausted = quota.outline?.remaining === 0
   const draftQuotaExhausted = quota.draft?.remaining === 0 && !streaming
   const topicName = options?.topics.find(o => o.id === form.topicId)?.name
@@ -259,135 +259,158 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
   const lockedInputs = streaming || busy
   const confirmCopy = confirm === 'reset' ? [t('resetTitle'), t('resetText'), t('reset')] : confirm === 'other' ? [t('otherTitle'), t('otherText'), t('otherOutline')] : [t('regenerateTitle'), t('regenerateText'), t('regenerate')]
   const failedText = run.kind === 'failed' ? aiErrorText(run.error, language) : ''
-  const preview = (text: string, title: string) => <div role="region" aria-label={title} tabIndex={0} className="max-h-96 overflow-y-auto overscroll-contain rounded-lg border border-border bg-muted/40 p-4 outline-none [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring">
-    <pre className="m-0 font-sans text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</pre>
+  const preview = (text: string, title: string) => <div role="region" aria-label={title} tabIndex={0} className="max-h-96 overflow-y-auto overscroll-contain rounded-xl border border-border bg-muted/35 p-4 outline-none [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring">
+    <pre className="m-0 font-sans text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</pre>
   </div>
+  const stepDone1 = Boolean(outline)
+  const stepDone2 = Boolean(completed && verified)
 
-  const ideaCard = <Card className="gap-0 rounded-2xl py-0">
+  const ideaCard = <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
     {outline
-      ? <button type="button" aria-expanded={formOpen} aria-controls={`${uid}-form`} onClick={() => setFormOpen(open => !open)} className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-2xl border-0 bg-transparent px-6 py-4 text-left text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring ${touch}`}>
-        <span className="flex min-w-0 flex-col"><span className="font-semibold">{t('step1')}</span>{!formOpen && <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{[form.title.trim(), topicName, `${form.tagIds.length} ${t('tags').toLowerCase()}`, t(form.length)].filter(Boolean).join(' · ')}</span>}</span>
-        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">{formOpen ? t('collapse') : t('expand')}{formOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}</span>
+      ? <button type="button" aria-expanded={formOpen} aria-controls={`${uid}-form`} onClick={() => setFormOpen(open => !open)} className={`flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 border-0 bg-muted/20 px-6 py-4 text-left text-foreground transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring ${touch}`}>
+        <span className="flex min-w-0 flex-col gap-0.5"><span className="font-bold">{t('step1')}</span>{!formOpen && <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{[form.title.trim(), topicName, `${form.tagIds.length} ${t('tags').toLowerCase()}`, t(form.length)].filter(Boolean).join(' · ')}</span>}</span>
+        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{formOpen ? t('collapse') : t('expand')}{formOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}</span>
       </button>
-      : <h2 className="px-6 pt-5 text-lg font-semibold">{t('step1')}</h2>}
+      : <h2 className="border-b border-border bg-muted/20 px-6 py-4 text-base font-bold text-foreground">{t('step1')}</h2>}
     {formOpen && <div id={`${uid}-form`} className={`grid gap-4 p-6 md:grid-cols-2 ${outline ? 'border-t border-border' : ''}`}>
       <p className="text-sm text-muted-foreground md:col-span-2">{t('formHelp')}</p>
-      <div className="flex flex-col gap-2 md:col-span-2">
+      <div className="flex flex-col gap-1.5 md:col-span-2">
         <Label htmlFor={`${uid}-title`} className={label}>{t('titleField')}</Label>
-        <Input id={`${uid}-title`} value={form.title} maxLength={255} readOnly={lockedInputs} className={touch} onChange={e => setField('title', e.target.value)}
+        <Input id={`${uid}-title`} value={form.title} maxLength={255} readOnly={lockedInputs} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => setField('title', e.target.value)}
           aria-invalid={form.title.trim() && !fits(form.title, 5, 255) ? true : undefined} aria-describedby={form.title.trim() && !fits(form.title, 5, 255) ? `${uid}-title-error` : undefined} />
         {form.title.trim() && !fits(form.title, 5, 255) && <p id={`${uid}-title-error`} className="text-xs text-danger">{t('titleLength')}</p>}
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${uid}-topic`} className={label}>{t('topic')} *</Label>
-        {options ? <NativeSelect id={`${uid}-topic`} value={form.topicId} disabled={lockedInputs} className={touch} onChange={e => setField('topicId', e.target.value)}>
+        {options ? <NativeSelect id={`${uid}-topic`} value={form.topicId} disabled={lockedInputs} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => setField('topicId', e.target.value)}>
           <NativeSelectOption value="">{t('chooseTopic')}</NativeSelectOption>
           {options.topics.map(o => <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>)}
-        </NativeSelect> : <Skeleton aria-busy="true" className="h-9 w-full" />}
+        </NativeSelect> : <Skeleton aria-busy="true" className="h-9 w-full rounded-lg" />}
       </div>
-      {options ? <TagPicker language={language} options={options.tags} selected={form.tagIds} disabled={lockedInputs} onChange={ids => setField('tagIds', ids)} /> : <Skeleton aria-busy="true" className="h-24 w-full" />}
-      {optionsError && <div role="alert" className={`${alertBox} border-border bg-tone-rose-bg text-danger md:col-span-2`}>
+      {options ? <TagPicker language={language} options={options.tags} selected={form.tagIds} disabled={lockedInputs} onChange={ids => setField('tagIds', ids)} /> : <Skeleton aria-busy="true" className="h-24 w-full rounded-xl" />}
+      {optionsError && <div role="alert" className={`${alertBox} border-tone-rose-border bg-tone-rose-bg text-danger md:col-span-2`}>
         <span>{t('optionsError')} {optionsError}</span>
-        <Button size="sm" variant="outline" className={touch} onClick={loadOptions}><RefreshCw />{t('retry')}</Button>
+        <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} onClick={loadOptions}><RefreshCw />{t('retry')}</Button>
       </div>}
-      <div className="flex flex-col gap-2 md:col-span-2">
+      <div className="flex flex-col gap-1.5 md:col-span-2">
         <div className="flex justify-between gap-2"><Label htmlFor={`${uid}-idea`} className={label}>{t('idea')} *</Label><span className="text-xs tabular-nums text-muted-foreground">{form.idea.length}/4000</span></div>
-        <Textarea id={`${uid}-idea`} rows={5} maxLength={4000} readOnly={lockedInputs} placeholder={t('ideaPlaceholder')} value={form.idea} onChange={e => setField('idea', e.target.value)} />
+        <Textarea id={`${uid}-idea`} rows={5} maxLength={4000} readOnly={lockedInputs} className="rounded-xl bg-background" placeholder={t('ideaPlaceholder')} value={form.idea} onChange={e => setField('idea', e.target.value)} />
       </div>
-      <div role="radiogroup" aria-labelledby={`${uid}-length`} className="flex flex-col gap-2">
+      <div role="radiogroup" aria-labelledby={`${uid}-length`} className="flex flex-col gap-1.5">
         <span id={`${uid}-length`} className={label}>{t('length')} *</span>
-        <div className="flex flex-wrap gap-2">
-          {LENGTHS.map(length => <Button key={length} type="button" role="radio" aria-checked={form.length === length} variant={form.length === length ? 'default' : 'outline'} size="sm" disabled={lockedInputs} className={touch} onClick={() => setField('length', length)}>{t(length)}</Button>)}
+        <div className="flex w-fit flex-wrap gap-1 rounded-xl border border-border/70 bg-muted/60 p-1">
+          {LENGTHS.map(length => <Button key={length} type="button" role="radio" aria-checked={form.length === length} variant={form.length === length ? 'default' : 'ghost'} size="sm" disabled={lockedInputs} className={`h-8 rounded-lg ${touch}`} onClick={() => setField('length', length)}>{t(length)}</Button>)}
         </div>
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${uid}-audience`} className={label}>{t('audience')} *</Label>
-        <Input id={`${uid}-audience`} value={form.targetAudience} maxLength={200} readOnly={lockedInputs} placeholder={t('audiencePlaceholder')} className={touch} onChange={e => setField('targetAudience', e.target.value)} />
+        <Input id={`${uid}-audience`} value={form.targetAudience} maxLength={200} readOnly={lockedInputs} placeholder={t('audiencePlaceholder')} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => setField('targetAudience', e.target.value)} />
       </div>
-      {!outline && <div className="flex flex-wrap items-center justify-end gap-3 md:col-span-2">
+      {!outline && <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border/70 pt-4 md:col-span-2">
         {quotaLine('quotaOutline', quota.outline)}
-        <Button className={`max-md:w-full ${touch}`} disabled={!formValid || busy || outlineQuotaExhausted} onClick={() => void generateOutline()}>
+        <Button className={`rounded-full max-md:w-full ${touch}`} disabled={!formValid || busy || outlineQuotaExhausted} onClick={() => void generateOutline()}>
           {busy && <Loader2 className="animate-spin" />}{busy ? t('generating') : t('generateOutline')}
         </Button>
       </div>}
     </div>}
   </Card>
 
-  const outlineCard = outline && <Card className="gap-4 rounded-2xl px-6 py-5">
-    <h2 className="text-lg font-semibold">{t('step2')}</h2>
-    <AiOutlineEditor value={outline} tags={options?.tags ?? []} onChange={next => { setOutline(next); if (completed) { setCompleted(null); setVerified(false) } }} showErrors={showErrors} disabled={lockedInputs} language={language} />
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-      <Button variant="outline" className={touch} disabled={lockedInputs || !formValid || outlineQuotaExhausted} onClick={() => setConfirm('other')}>{busy && !streaming ? <Loader2 className="animate-spin" /> : <RefreshCw />}{t('otherOutline')}</Button>
-      {quotaLine('quotaOutline', quota.outline)}
+  const outlineCard = outline && <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+    <h2 className="border-b border-border bg-muted/20 px-6 py-4 text-base font-bold text-foreground">{t('step2')}</h2>
+    <div className="flex flex-col gap-4 p-6">
+      <AiOutlineEditor value={outline} tags={options?.tags ?? []} onChange={next => { setOutline(next); if (completed) { setCompleted(null); setVerified(false) } }} showErrors={showErrors} disabled={lockedInputs} language={language} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <Button variant="outline" className={`rounded-full ${touch}`} disabled={lockedInputs || !formValid || outlineQuotaExhausted} onClick={() => setConfirm('other')}>{busy && !streaming ? <Loader2 className="animate-spin" /> : <RefreshCw />}{t('otherOutline')}</Button>
+        {quotaLine('quotaOutline', quota.outline)}
+      </div>
     </div>
   </Card>
 
   const resultCard = run.kind === 'streaming'
-    ? <Card className="gap-3 rounded-2xl px-6 py-5">
-      <h2 className="text-lg font-semibold">{t('streaming')}</h2>
-      <p role="status" className="inline-flex items-center gap-2 text-sm"><Loader2 aria-hidden className="size-4 animate-spin" />{run.timeoutSeconds ? t('progress', { done: sectionsDone, total: run.total, seconds: run.timeoutSeconds }) : t('connecting')}</p>
+    ? <Card className="gap-3 rounded-2xl border-primary/40 bg-card px-6 py-5 shadow-2xs">
+      <h2 className="flex items-center gap-2 text-base font-bold text-foreground"><Sparkles aria-hidden className="size-4 text-accent-text motion-safe:animate-pulse" />{t('streaming')}</h2>
+      <p role="status" className="inline-flex items-center gap-2 text-sm font-medium text-foreground"><Loader2 aria-hidden className="size-4 animate-spin text-accent-text" />{run.timeoutSeconds ? t('progress', { done: sectionsDone, total: run.total, seconds: run.timeoutSeconds }) : t('connecting')}</p>
       <p className="inline-flex items-start gap-2 text-xs text-muted-foreground"><Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />{t('streamNote')}</p>
       {preview(run.text, t('preview'))}
     </Card>
     : completed && verified
-      ? <Card className="gap-3 rounded-2xl border-tone-green-border px-6 py-5">
+      ? <Card className="gap-3 rounded-2xl border-tone-green-border bg-card px-6 py-5 shadow-2xs">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 ref={completedHeading} tabIndex={-1} className="text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">{t('completed')}</h2>
+          <h2 ref={completedHeading} tabIndex={-1} className="text-base font-bold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">{t('completed')}</h2>
           <Badge tone="green"><CheckCircle2 aria-hidden />{t('verified')}</Badge>
         </div>
         <p className="text-sm text-muted-foreground">{t('completedNote')}</p>
         {preview(completed.content, t('preview'))}
-        {createError && <div role="alert" className={`${alertBox} border-border bg-tone-rose-bg text-danger`}>
+        {createError && <div role="alert" className={`${alertBox} border-tone-rose-border bg-tone-rose-bg text-danger`}>
           <span>{t('createFailed')} {createError}</span>
-          <Button size="sm" variant="outline" className={touch} onClick={rewrite}>{t('rewrite')}</Button>
+          <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} onClick={rewrite}>{t('rewrite')}</Button>
         </div>}
       </Card>
       : run.kind === 'stopped' || run.kind === 'failed'
-        ? <Card className="gap-3 rounded-2xl px-6 py-5">
-          <div role={run.kind === 'failed' ? 'alert' : 'status'} className={`${alertBox} ${run.kind === 'failed' ? 'border-border bg-tone-rose-bg text-danger' : 'border-tone-slate-border bg-tone-slate-bg text-tone-slate-fg'}`}>
+        ? <Card className="gap-3 rounded-2xl border-border bg-card px-6 py-5 shadow-2xs">
+          <div role={run.kind === 'failed' ? 'alert' : 'status'} className={`${alertBox} ${run.kind === 'failed' ? 'border-tone-rose-border bg-tone-rose-bg text-danger' : 'border-tone-slate-border bg-tone-slate-bg text-tone-slate-fg'}`}>
             <span>{run.kind === 'failed' ? failedText : t('stopped')}</span>
             {run.kind === 'failed' && run.error instanceof ApiError && run.error.status === 403
-              ? <Button size="sm" variant="outline" asChild className={touch}><Link to="/author/blogs">{t('backToBlogs')}</Link></Button>
-              : <Button size="sm" variant="outline" className={touch} disabled={draftQuotaExhausted} onClick={() => void writeDraft()}><RefreshCw />{t('retry')}</Button>}
+              ? <Button size="sm" variant="outline" asChild className={`rounded-lg ${touch}`}><Link to="/author/blogs">{t('backToBlogs')}</Link></Button>
+              : <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={draftQuotaExhausted} onClick={() => void writeDraft()}><RefreshCw />{t('retry')}</Button>}
           </div>
           {run.text && <details className="text-sm"><summary className={`cursor-pointer text-muted-foreground ${touch}`}>{t('partial')}</summary><div className="mt-2">{preview(run.text, t('partial'))}</div></details>}
         </Card>
         : null
 
   // One action bar: sticky at the bottom on mobile, inline on desktop; outside the preview so it never joins its live region.
-  const actionBar = outline && <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-background px-4 py-3 sm:-mx-6 sm:px-6 md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+  const actionBar = outline && <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:static md:mx-0 md:rounded-2xl md:border md:bg-card md:px-5 md:py-4 md:shadow-2xs">
     <span className="mr-auto">{quotaLine('quotaDraft', quota.draft)}</span>
     {streaming
-      ? <Button variant="destructive" className="min-h-11 min-w-11" onClick={stop}><Square />{t('stop')}</Button>
+      ? <Button variant="destructive" className="min-h-11 min-w-11 rounded-full" onClick={stop}><Square />{t('stop')}</Button>
       : completed && verified
         ? <>
-          <Button variant="outline" className={touch} disabled={busy || draftQuotaExhausted} onClick={() => setConfirm('regenerate')}>{t('regenerate')}</Button>
-          <Button className={touch} disabled={busy || createLocked} onClick={() => void handoff()}>{busy && <Loader2 className="animate-spin" />}{busy ? t('saving') : t('handoff')}</Button>
+          <Button variant="outline" className={`rounded-full ${touch}`} disabled={busy || draftQuotaExhausted} onClick={() => setConfirm('regenerate')}>{t('regenerate')}</Button>
+          <Button className={`rounded-full ${touch}`} disabled={busy || createLocked} onClick={() => void handoff()}>{busy && <Loader2 className="animate-spin" />}{busy ? t('saving') : t('handoff')}</Button>
         </>
-        : <Button className={touch} disabled={busy || draftQuotaExhausted} onClick={() => void writeDraft()}><Sparkles />{t('write')}</Button>}
+        : <Button className={`rounded-full ${touch}`} disabled={busy || draftQuotaExhausted} onClick={() => void writeDraft()}><Sparkles />{t('write')}</Button>}
   </div>
 
-  return <main ref={root} className="tw-page mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pt-6 sm:px-6 md:pb-8 lg:px-8">
-    <header className="flex flex-col gap-2">
-      <Link to="/author/blogs" className={`inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-4" />{t('back')}</Link>
-      <Badge tone="purple" className="self-start"><Sparkles aria-hidden />{t('kicker')}</Badge>
-      <h1 className="text-2xl font-bold sm:text-3xl">{t('title')}</h1>
-      <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
+  return <main ref={root} className="tw-page flex w-full flex-col">
+    <header className="tv-hero-wash w-full border-b border-border">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3.5 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/author/blogs" className={`inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-3.5" />{t('back')}</Link>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-accent-text"><Sparkles aria-hidden className="size-3.5" />{t('kicker')}</span>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{t('title')}</h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{t('subtitle')}</p>
+        </div>
+        <div aria-hidden className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          {[
+            { num: '1', label: language === 'vi' ? 'Ý tưởng' : 'Idea', done: stepDone1, active: !stepDone1 },
+            { num: '2', label: language === 'vi' ? 'Dàn ý' : 'Outline', done: stepDone2, active: stepDone1 && !stepDone2 },
+            { num: '3', label: language === 'vi' ? 'Bản nháp' : 'Draft', done: false, active: stepDone2 || streaming },
+          ].map(step => (
+            <span key={step.num} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold ${step.done ? 'border-tone-green-border bg-tone-green-bg text-tone-green-fg' : step.active ? 'border-primary-soft-border bg-primary-soft text-accent-text' : 'border-border bg-card/70 text-muted-foreground'}`}>
+              <span className="tabular-nums">{step.num}.</span>{step.label}
+            </span>
+          ))}
+        </div>
+      </div>
     </header>
 
-    {notice && <div role="status" className={`${alertBox} border-tone-blue-border bg-tone-blue-bg text-tone-blue-fg`}>
-      <span className="inline-flex items-start gap-2"><Info aria-hidden className="mt-0.5 size-4 shrink-0" />{t(notice)}</span>
-      <Button size="sm" variant="outline" className={touch} disabled={streaming} onClick={() => setConfirm('reset')}>{t('reset')}</Button>
-    </div>}
-    {error && <div role="alert" className={`${alertBox} border-border bg-tone-rose-bg text-danger`}>
-      <span>{error.text}</span>
-      {error.forbidden && <Button size="sm" variant="outline" asChild className={touch}><Link to="/author/blogs">{t('backToBlogs')}</Link></Button>}
-    </div>}
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pt-6 sm:px-6 md:pb-10 lg:px-8">
+      {notice && <div role="status" className={`${alertBox} border-tone-blue-border bg-tone-blue-bg text-tone-blue-fg`}>
+        <span className="inline-flex items-start gap-2"><Info aria-hidden className="mt-0.5 size-4 shrink-0" />{t(notice)}</span>
+        <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={streaming} onClick={() => setConfirm('reset')}>{t('reset')}</Button>
+      </div>}
+      {error && <div role="alert" className={`${alertBox} border-tone-rose-border bg-tone-rose-bg text-danger`}>
+        <span>{error.text}</span>
+        {error.forbidden && <Button size="sm" variant="outline" asChild className={`rounded-lg ${touch}`}><Link to="/author/blogs">{t('backToBlogs')}</Link></Button>}
+      </div>}
 
-    {ideaCard}
-    {outlineCard}
-    {resultCard}
-    {actionBar}
+      {ideaCard}
+      {outlineCard}
+      {resultCard}
+      {actionBar}
+    </div>
 
     <AlertDialog open={confirm !== null} onOpenChange={open => { if (!open) setConfirm(null) }}>
       <AlertDialogContent>

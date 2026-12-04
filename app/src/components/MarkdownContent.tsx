@@ -65,13 +65,13 @@ export function CopyButton({ text, label, language = 'vi', children, className }
 
 // Reader typography on the wrapper; hljs token colors come from the code-* tokens.
 const PROSE = cn(
-  'min-w-0 text-[15px] leading-[1.9] text-foreground [overflow-wrap:anywhere] [&>:first-child]:mt-0 [&>:last-child]:mb-0',
-  '[&_p]:mb-[18px] [&_strong]:font-bold [&_hr]:my-8 [&_hr]:border-border',
-  '[&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6.5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6.5 [&_li]:my-1 [&_li]:pl-1 [&_li]:marker:text-accent-text [&_.task-list-item]:list-none',
-  '[&_blockquote]:my-6 [&_blockquote]:rounded-r-[10px] [&_blockquote]:border-l-3 [&_blockquote]:border-accent-text [&_blockquote]:bg-accent-text/6 [&_blockquote]:px-5 [&_blockquote]:py-4 [&_blockquote]:text-muted-foreground [&_blockquote>:last-child]:mb-0',
+  'min-w-0 text-[15px] leading-[1.8] text-foreground [overflow-wrap:anywhere] [&>:first-child]:mt-0 [&>:last-child]:mb-0',
+  '[&_p]:mb-[16px] [&_strong]:font-bold [&_hr]:my-8 [&_hr]:border-border',
+  '[&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6.5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6.5 [&_li]:my-1 [&_li]:pl-1 [&_li]:marker:text-muted-foreground [&_.task-list-item]:list-none',
+  '[&_blockquote]:my-6 [&_blockquote]:rounded-r-xl [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:bg-primary-soft/60 [&_blockquote]:px-5 [&_blockquote]:py-3.5 [&_blockquote]:text-muted-foreground [&_blockquote>:last-child]:mb-0',
   '[&_a]:text-accent-text [&_a]:underline [&_a]:underline-offset-3',
   '[&_img]:mx-auto [&_img]:my-5 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-xl [&_img]:border [&_img]:border-border',
-  '[&_:not(pre)>code]:rounded-[5px] [&_:not(pre)>code]:border [&_:not(pre)>code]:border-accent-text/15 [&_:not(pre)>code]:bg-accent-text/10 [&_:not(pre)>code]:px-1.25 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[.86em] [&_:not(pre)>code]:text-accent-text',
+  '[&_:not(pre)>code]:rounded-md [&_:not(pre)>code]:border [&_:not(pre)>code]:border-border [&_:not(pre)>code]:bg-secondary [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[.86em] [&_:not(pre)>code]:font-medium [&_:not(pre)>code]:text-accent-text',
   '[&_table]:min-w-full [&_table]:border-collapse [&_table]:text-[13px] [&_table]:leading-[1.7] [&_th]:bg-secondary [&_th]:font-bold [&_th,&_td]:min-w-30 [&_th,&_td]:border-r [&_th,&_td]:border-b [&_th,&_td]:border-border [&_th,&_td]:px-4 [&_th,&_td]:py-3 [&_th,&_td]:text-left [&_th:last-child,&_td:last-child]:border-r-0 [&_tr:last-child_td]:border-b-0',
   '[&_.hljs-keyword,&_.hljs-selector-tag,&_.hljs-literal,&_.hljs-type]:text-code-keyword [&_.hljs-string,&_.hljs-attr,&_.hljs-template-tag]:text-code-string [&_.hljs-title,&_.hljs-built\\_in]:text-code-title',
   '[&_.hljs-number,&_.hljs-symbol,&_.hljs-attribute]:text-code-number [&_.hljs-comment,&_.hljs-quote]:text-code-comment [&_.hljs-comment,&_.hljs-quote]:italic [&_.hljs-meta,&_.hljs-variable]:text-code-meta [&_.hljs-tag,&_.hljs-name]:text-code-tag',
@@ -107,12 +107,19 @@ function markdownComponents({ imageAllowed, imagePlaceholder = '', anchors, lang
       const code = node?.children.find(child => child.type === 'element' && child.tagName === 'code')
       const classes = code?.type === 'element' ? code.properties.className : []
       const label = Array.isArray(classes) ? String(classes.find(value => String(value).startsWith('language-')) || '').replace('language-', '') : ''
-      return <div className="my-6 overflow-hidden rounded-xl border border-code-border bg-code-bg text-code-text">
-        <div className="flex items-center justify-between border-b border-code-border bg-code-header py-1 pr-2 pl-4 font-mono text-[10px] tracking-[1px] text-code-comment uppercase">
-          <span>{label || t('code')}</span>
+      return <div className="my-5 overflow-hidden rounded-xl border border-code-border bg-code-bg text-code-text">
+        <div className="flex items-center justify-between border-b border-code-border bg-code-header py-1.5 pr-2 pl-3.5 font-mono text-[11px] tracking-wider text-code-comment uppercase">
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-border" />
+              <span className="size-2.5 rounded-full bg-border" />
+              <span className="size-2.5 rounded-full bg-border" />
+            </span>
+            <span>{label || t('code')}</span>
+          </span>
           <CopyButton language={language} label={t('copyCode')} className="text-code-comment hover:bg-code-bg hover:text-code-text" text={() => code ? textOf(code as HastNode) : ''} />
         </div>
-        <pre {...props} tabIndex={0} className="m-0 overflow-x-auto p-5 whitespace-pre [&>code]:font-mono [&>code]:text-xs [&>code]:leading-[1.85] [&>code]:[tab-size:4]">{children}</pre>
+        <pre {...props} tabIndex={0} className="m-0 overflow-x-auto px-4 py-3.5 whitespace-pre [&>code]:block [&>code]:font-mono [&>code]:text-[13px] [&>code]:leading-[1.55] [&>code]:[tab-size:4]">{children}</pre>
       </div>
     },
     a: ({ node, href, ...props }) => <a {...props} href={href} target={/^https?:\/\//i.test(href || '') ? '_blank' : undefined} rel="noopener noreferrer" />,

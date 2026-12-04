@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { MutableRefObject, ReactNode } from 'react'
 import { Link, UNSAFE_DataRouterContext, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ExternalLink, Info, ListTree, RefreshCw, Send, Users } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ExternalLink, GraduationCap, Info, ListTree, RefreshCw, Send, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -54,17 +54,17 @@ function ChapterPanel({ language, existing, readOnly, busy, guard, onSave, onPic
   const dirty = title !== (existing?.title ?? '')
   const save = async () => { if (!title.trim()) { setProblem(t('chapterRequired')); return false } setProblem(''); return existing && !dirty ? true : onSave(title.trim()) }
   useEffect(() => { guard.current = { dirty: dirty && !readOnly && (existing !== null || title.trim() !== ''), save } })
-  return <Card className="gap-4 rounded-2xl p-6">
-    <form className="flex flex-col gap-2" onSubmit={e => { e.preventDefault(); void save() }}>
+  return <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+    <form className="flex flex-col gap-2 p-6" onSubmit={e => { e.preventDefault(); void save() }}>
       <Label htmlFor="chapter-title" className={fieldLabel}>{t('chapterTitle')} *</Label>
       <div className="flex flex-wrap gap-2">
-        <Input id="chapter-title" value={title} maxLength={255} readOnly={readOnly || busy} className={`min-w-0 flex-1 ${touch}`} aria-invalid={problem ? true : undefined} aria-describedby={problem ? 'chapter-title-error' : undefined} onChange={e => { setTitle(e.target.value); setProblem('') }} />
-        {!readOnly && <Button type="submit" className={touch} disabled={busy}>{t('save')}</Button>}
+        <Input id="chapter-title" value={title} maxLength={255} readOnly={readOnly || busy} className={`h-9 min-w-0 flex-1 rounded-lg bg-background ${touch}`} aria-invalid={problem ? true : undefined} aria-describedby={problem ? 'chapter-title-error' : undefined} onChange={e => { setTitle(e.target.value); setProblem('') }} />
+        {!readOnly && <Button type="submit" className={`h-9 rounded-lg ${touch}`} disabled={busy}>{t('save')}</Button>}
       </div>
       {problem && <p id="chapter-title-error" role="alert" className="text-xs text-danger">{problem}</p>}
     </form>
-    {existing && <ul className="m-0 flex list-none flex-col gap-1 p-0">
-      {existing.lessons.map(lesson => <li key={lesson.id}><Button variant="ghost" className={`h-auto w-full justify-start whitespace-normal text-left ${touch}`} onClick={() => onPick(lesson.id)}>{lesson.title}</Button></li>)}
+    {existing && existing.lessons.length > 0 && <ul className="m-0 flex list-none flex-col divide-y divide-border border-t border-border p-0">
+      {existing.lessons.map(lesson => <li key={lesson.id}><Button variant="ghost" className={`h-auto w-full justify-start rounded-none px-6 py-3 whitespace-normal text-left hover:bg-muted/40 ${touch}`} onClick={() => onPick(lesson.id)}>{lesson.title}</Button></li>)}
     </ul>}
   </Card>
 }
@@ -207,11 +207,20 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
   </main>
 
   const guardElement = dataRouter && <LeaveGuard guard={guard} onFailed={failedLeave} />
-  const back = <Link to="/author/courses" onClick={e => void leaveList(e)} className={`inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-4" />{t('back')}</Link>
-  if (!course) return <main className="tw-page mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6">
-    {back}
-    <h1 className="text-2xl font-bold">{t('newTitle')}</h1>
-    <CourseInfoPanel language={language} course={null} options={options} readOnly={false} busy={busy} guard={guard} onSave={saveInfo} error={error} onUploading={setUploading} />
+  const back = <Link to="/author/courses" onClick={e => void leaveList(e)} className={`inline-flex items-center gap-1.5 self-start rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-3.5" />{t('back')}</Link>
+  if (!course) return <main className="tw-page flex w-full flex-col">
+    <header className="tv-hero-wash w-full border-b border-border">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 px-4 py-6 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          {back}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-accent-text"><GraduationCap aria-hidden className="size-3.5" />{t('kicker')}</span>
+        </div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{t('newTitle')}</h1>
+      </div>
+    </header>
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:px-6">
+      <CourseInfoPanel language={language} course={null} options={options} readOnly={false} busy={busy} guard={guard} onSave={saveInfo} error={error} onUploading={setUploading} />
+    </div>
     {guardElement}
   </main>
 
@@ -247,38 +256,42 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
   const missingTarget = (m: ReturnType<typeof courseReadiness>[number]): Selection => m.kind === 'emptyChapter' ? { kind: 'chapter', id: m.chapterId } : m.kind === 'noChapter' ? { kind: 'newChapter' } : { kind: 'course' }
   const savedAt = t('savedAt', { time: new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', { timeStyle: 'short' }).format(new Date(course.updatedAt)) })
 
-  return <main className={`tw-page mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8 ${isMobile && !readOnly ? 'pb-24' : ''}`}>
-    <header className="sticky top-16 z-10 -mx-4 flex flex-col gap-2 border-b border-border bg-background/95 px-4 py-3 sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8">
-      {back}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-bold [overflow-wrap:anywhere] sm:text-2xl">{course.title}</h1>
-        <CourseStatusBadges course={course} language={language} />
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">{savedAt}</span>
-          {course.id && <Button asChild variant="outline" className={touch}><Link to={`/author/courses/${course.id}/students`}><Users />{t('studentsTitle')}</Link></Button>}
-          {live && !isMobile && <Button asChild variant="outline" className={touch}><Link to={`/courses/${course.id}`} target="_blank" rel="noopener"><ExternalLink />{t('previewCourse')}</Link></Button>}
-          {!readOnly && !isMobile && <Button className={touch} disabled={busy || uploading} onClick={() => void submit()}><Send />{t('submit')}</Button>}
-          <CourseActionMenu course={course} language={language} onAsk={actions.ask} disabled={actions.busy} />
+  return <main className={`tw-page flex w-full flex-col ${isMobile && !readOnly ? 'pb-24' : ''}`}>
+    <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-2.5 px-4 py-3.5 sm:px-6 lg:px-8">
+        {back}
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-extrabold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-2xl">{course.title}</h1>
+          <CourseStatusBadges course={course} language={language} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-border bg-card/80 px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">{savedAt}</span>
+            {course.id && <Button asChild variant="outline" size="sm" className={`rounded-full bg-card/85 ${touch}`}><Link to={`/author/courses/${course.id}/students`}><Users />{t('studentsTitle')}</Link></Button>}
+            {live && !isMobile && <Button asChild variant="outline" size="sm" className={`rounded-full bg-card/85 ${touch}`}><Link to={`/courses/${course.id}`} target="_blank" rel="noopener"><ExternalLink />{t('previewCourse')}</Link></Button>}
+            {!readOnly && !isMobile && <Button size="sm" className={`rounded-full ${touch}`} disabled={busy || uploading} onClick={() => void submit()}><Send />{t('submit')}</Button>}
+            <CourseActionMenu course={course} language={language} onAsk={actions.ask} disabled={actions.busy} />
+          </div>
         </div>
       </div>
     </header>
 
-    {banner && <div className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${banner[0]}`}><span className="inline-flex items-start gap-2 [overflow-wrap:anywhere]"><Info aria-hidden className="mt-0.5 size-4 shrink-0" />{banner[1]}</span>{banner[2]}</div>}
-    {(error || actions.error) && <div role="alert" className="flex flex-col gap-2 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
-      <div className="flex flex-wrap items-center justify-between gap-3"><span>{error || actions.error}</span><Button size="sm" variant="outline" className={touch} onClick={() => void load(course.id)}><RefreshCw />{t('reload')}</Button></div>
-      {missing.length > 0 && <ul className="m-0 flex list-none flex-col gap-1 p-0">{missing.map((m, i) => <li key={i}><Button variant="link" className={`h-auto p-0 text-left text-danger underline ${touch}`} onClick={() => void select(missingTarget(m))}>{missingText(m)}</Button></li>)}</ul>}
-    </div>}
-    {message && <p role="status" className="rounded-lg border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{message}</p>}
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      {banner && <div className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${banner[0]}`}><span className="inline-flex items-start gap-2 [overflow-wrap:anywhere]"><Info aria-hidden className="mt-0.5 size-4 shrink-0" />{banner[1]}</span>{banner[2]}</div>}
+      {(error || actions.error) && <div role="alert" className="flex flex-col gap-2 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+        <div className="flex flex-wrap items-center justify-between gap-3"><span>{error || actions.error}</span><Button size="sm" variant="outline" className={`rounded-lg ${touch}`} onClick={() => void load(course.id)}><RefreshCw />{t('reload')}</Button></div>
+        {missing.length > 0 && <ul className="m-0 flex list-none flex-col gap-1 p-0">{missing.map((m, i) => <li key={i}><Button variant="link" className={`h-auto p-0 text-left text-danger underline ${touch}`} onClick={() => void select(missingTarget(m))}>{missingText(m)}</Button></li>)}</ul>}
+      </div>}
+      {message && <p role="status" className="rounded-xl border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{message}</p>}
 
-    {isMobile && <Button variant="outline" className="h-11 justify-start" onClick={() => setStructureOpen(true)}><ListTree />{t('structureSheet', { name: currentName })}</Button>}
-    <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-      {!isMobile && <div className="lg:sticky lg:top-24">{tree}</div>}
-      <div className="min-w-0">{panel}</div>
+      {isMobile && <Button variant="outline" className="h-11 justify-start rounded-xl bg-card" onClick={() => setStructureOpen(true)}><ListTree />{t('structureSheet', { name: currentName })}</Button>}
+      <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+        {!isMobile && <div className="lg:sticky lg:top-28">{tree}</div>}
+        <div className="min-w-0">{panel}</div>
+      </div>
     </div>
 
-    {isMobile && !readOnly && <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 border-t border-border bg-background p-3">
-      <span className="text-xs text-muted-foreground">{savedAt}</span>
-      <Button className="h-11" disabled={busy || uploading} onClick={() => void submit()}><Send />{t('submit')}</Button>
+    {isMobile && !readOnly && <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 border-t border-border bg-card/95 p-3 backdrop-blur-md">
+      <span className="text-xs font-medium text-muted-foreground tabular-nums">{savedAt}</span>
+      <Button className="h-11 rounded-full" disabled={busy || uploading} onClick={() => void submit()}><Send />{t('submit')}</Button>
     </div>}
 
     <Sheet open={isMobile && structureOpen} onOpenChange={setStructureOpen}>

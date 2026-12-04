@@ -825,7 +825,8 @@ it('redirects ADMIN and MODERATOR away from /messages to their dashboards', asyn
         <Where />
       </MemoryRouter>,
     )
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(home))
+    // A cold App render (lazy chunks + profile) can take over the 1 s default on this machine.
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(home), { timeout: 5000 })
     cleanup()
   }
 })

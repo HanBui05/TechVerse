@@ -818,11 +818,11 @@ export function MessagesPage({ language = 'vi' }: { language?: Language }) {
           activeId ? 'hidden lg:flex' : 'flex',
         )}
       >
-        <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3.5">
+        <header className="tv-hero-wash flex items-center justify-between gap-2 border-b border-border px-4 py-3.5">
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold tracking-tight text-foreground">{t('title')}</h1>
+            <h1 className="text-lg font-extrabold tracking-tight text-foreground">{t('title')}</h1>
             {unreadCountInList > 0 && (
-              <Badge tone="blue" className="rounded-full px-2 py-0.5 text-xs font-semibold">
+              <Badge variant="secondary" className="rounded-full border-primary-soft-border bg-primary-soft px-2 py-0.5 text-xs font-bold text-accent-text">
                 {unreadCountInList > 99 ? '99+' : unreadCountInList}
               </Badge>
             )}
@@ -878,9 +878,9 @@ export function MessagesPage({ language = 'vi' }: { language?: Language }) {
                       to={`/messages/${item.id}`}
                       aria-current={isSelected ? 'page' : undefined}
                       className={cn(
-                        'flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring',
+                        'flex items-start gap-3 border-l-3 border-transparent px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring',
                         touch,
-                        isSelected && 'bg-sidebar-accent',
+                        isSelected && 'border-l-primary bg-primary-soft/65',
                       )}
                     >
                       <UserAvatar
@@ -1212,7 +1212,7 @@ export function MessagesPage({ language = 'vi' }: { language?: Language }) {
                     <Button
                       type="submit"
                       disabled={trimmedDraftLength === 0 || trimmedDraftLength > MESSAGE_MAX_LENGTH}
-                      className={cn('shrink-0', touch)}
+                      className={cn('shrink-0 rounded-full px-5', touch)}
                     >
                       <Send className="size-4" aria-hidden />
                       <span>{t('send')}</span>
@@ -1272,60 +1272,62 @@ export function MessagesPage({ language = 'vi' }: { language?: Language }) {
 
       {/* Report Conversation Dialog */}
       <Dialog open={reportOpen} onOpenChange={setReportOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('reportTitle')}</DialogTitle>
-            <DialogDescription className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 p-3 text-xs text-foreground">
+        <DialogContent className="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-md">
+          <DialogHeader className="tv-hero-wash border-b border-border px-6 py-4 text-left">
+            <DialogTitle className="flex items-center gap-2 text-base font-bold"><Flag className="size-4 text-accent-text" aria-hidden />{t('reportTitle')}</DialogTitle>
+            <DialogDescription className="mt-2 flex items-start gap-2 rounded-xl border border-primary-soft-border bg-card/85 p-3 text-xs text-foreground">
               <ShieldAlert className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
               <span>{t('reportPrivacyNotice')}</span>
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={e => void handleReportSubmit(e)} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="conv-report-reason" className="text-xs font-semibold text-foreground">
-                {t('reportReasonLabel')}
-              </label>
-              <NativeSelect
-                id="conv-report-reason"
-                value={reportReason}
-                onChange={e => setReportReason(e.target.value as ReportReason)}
-                className={touch}
-              >
-                {REPORT_REASONS.map(reason => (
-                  <option key={reason} value={reason}>{reportReasonLabel[reason][language]}</option>
-                ))}
-              </NativeSelect>
+          <form onSubmit={e => void handleReportSubmit(e)} className="flex flex-col">
+            <div className="flex flex-col gap-4 p-6">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="conv-report-reason" className="text-xs font-semibold text-foreground">
+                  {t('reportReasonLabel')}
+                </label>
+                <NativeSelect
+                  id="conv-report-reason"
+                  value={reportReason}
+                  onChange={e => setReportReason(e.target.value as ReportReason)}
+                  className={touch}
+                >
+                  {REPORT_REASONS.map(reason => (
+                    <option key={reason} value={reason}>{reportReasonLabel[reason][language]}</option>
+                  ))}
+                </NativeSelect>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="conv-report-desc" className="text-xs font-semibold text-foreground">
+                  {t('reportDescriptionLabel')}
+                </label>
+                <Textarea
+                  id="conv-report-desc"
+                  value={reportDesc}
+                  onChange={e => {
+                    setReportDesc(e.target.value)
+                    if (reportError) setReportError(null)
+                  }}
+                  rows={3}
+                  maxLength={1000}
+                />
+              </div>
+              {reportError && (
+                <p role="alert" className="text-xs text-danger">
+                  {reportError}
+                </p>
+              )}
             </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="conv-report-desc" className="text-xs font-semibold text-foreground">
-                {t('reportDescriptionLabel')}
-              </label>
-              <Textarea
-                id="conv-report-desc"
-                value={reportDesc}
-                onChange={e => {
-                  setReportDesc(e.target.value)
-                  if (reportError) setReportError(null)
-                }}
-                rows={3}
-                maxLength={1000}
-              />
-            </div>
-            {reportError && (
-              <p role="alert" className="text-xs text-danger">
-                {reportError}
-              </p>
-            )}
-            <DialogFooter>
+            <DialogFooter className="border-t border-border bg-muted/25 px-6 py-4">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setReportOpen(false)}
-                className={touch}
+                className={cn('rounded-full', touch)}
               >
                 {t('cancel')}
               </Button>
-              <Button type="submit" disabled={reportSubmitting} className={touch}>
+              <Button type="submit" disabled={reportSubmitting} className={cn('rounded-full px-5', touch)}>
                 {t('reportSubmit')}
               </Button>
             </DialogFooter>

@@ -189,7 +189,7 @@ function OrderView({ orderCode, language }: { orderCode: string; language: Langu
   const short = payos && order.amountPaid !== null && order.amountPaid > 0 && order.amountPaid < order.amount ? { paid: vnd(order.amountPaid, language), remaining: vnd(order.amount - order.amountPaid, language) } : null
   const secs = Math.max(0, Math.floor(msLeft / 1000))
   const clock = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`
-  const checkButton = <Button type="button" variant="outline" className={cn('max-sm:w-full', touch)} disabled={syncing !== null || cooldown || busy} onClick={() => void sync('manual')}>
+  const checkButton = <Button type="button" variant="outline" className={cn('rounded-full max-sm:w-full', touch)} disabled={syncing !== null || cooldown || busy} onClick={() => void sync('manual')}>
     {syncing ? <Loader2 aria-hidden className="animate-spin" /> : <RefreshCw aria-hidden />}{t('checkAgain')}</Button>
   const qr = order.vietQr
   const src = qr ? qrSrc(qr.imageUrl) : null
@@ -200,77 +200,83 @@ function OrderView({ orderCode, language }: { orderCode: string; language: Langu
     { label: t('amount'), value: vnd(qr.amount, language), copy: String(qr.amount) }, { label: t('content'), value: qr.content, copy: qr.content },
   ] : []
 
-  return <main className={main} aria-busy={loading}>
-    <header className="flex flex-col gap-3">
-      <Button asChild variant="ghost" size="sm" className={cn('self-start', touch)}><Link to="/me/orders"><ChevronLeft aria-hidden />{t('myOrders')}</Link></Button>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t('openOrder', { code: order.orderCode })}</h1>
-        <Badge tone={ORDER_TONE[order.status]}>{t(statusKey(order))}</Badge>
-      </div>
-      <p className="text-sm text-muted-foreground">{t('created', { when: formatDate(order.createdAt, language, true) })} · {order.status === 'PAID' && order.paidAt ? t('paidOn', { when: formatDate(order.paidAt, language, true) }) : t('expires', { when: formatDate(order.expiresAt, language, true) })}{left && ` · ${left}`}
-        {ticking && <> · <span className={cn('font-medium tabular-nums', secs < 120 && 'text-tone-amber-fg')}>{t('countdown', { time: clock })}</span></>}</p>
-      {deadlinePassed && <p role="status" className="sr-only">{t('expiredNow')}</p>}
-      <p className="flex flex-wrap items-baseline gap-x-6 gap-y-1"><span className="font-semibold">{order.courseTitle}</span><span className="text-sm text-muted-foreground">{t('total')}: <span className="font-semibold tabular-nums text-foreground">{vnd(order.amount, language)}</span></span></p>
-    </header>
-
-    {order.status === 'PAID' && <div role="alert" className={cn(alertBox, 'bg-tone-green-bg text-tone-green-fg')}><span>{t('paidAlert')}</span><Button asChild className={touch}><Link to={`/courses/${order.courseId}`}>{t('learn')}</Link></Button></div>}
-    {order.status === 'EXPIRED' && <div role="alert" className={cn(alertBox, 'bg-tone-amber-bg text-tone-amber-fg')}>
-      <p className="flex flex-col gap-1"><span>{t('expiredAlert')}</span>{short && <span>{t('underpaidShort', short)}</span>}</p>
-      <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:flex-col">{payos && checkButton}<Button type="button" variant="outline" className={touch} disabled={busy} onClick={() => void buyAgain()}>{t('buyAgain')}</Button></div></div>}
-    {(order.status === 'FAILED' || order.status === 'CANCELLED') && <div role="alert" className={cn(alertBox, 'bg-tone-rose-bg text-danger')}><span>{t('invalidAlert')}</span><Button type="button" variant="outline" className={touch} disabled={busy} onClick={() => void buyAgain()}>{t('buyAgain')}</Button></div>}
-    {actionError && <div role="alert" className={cn(alertBox, 'bg-tone-rose-bg text-danger')}>{actionError}</div>}
-    {syncNote && <div role="alert" className={cn(alertBox, syncNote.tone === 'amber' ? 'bg-tone-amber-bg text-tone-amber-fg' : 'bg-tone-rose-bg text-danger')}>{syncNote.text}</div>}
-
-    {payos && order.status === 'PENDING' && <>
-      <section aria-labelledby="payos-title" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm max-sm:px-3">
-        <h2 id="payos-title" className="text-base font-bold">{t('payosTitle')}</h2>
-        {short && <p className={cn(alertBox, 'bg-tone-amber-bg text-tone-amber-fg')}>{t('underpaid', short)}</p>}
-        {deadlinePassed ? null
-          : !link ? <div role="alert" className={cn(alertBox, 'bg-tone-amber-bg text-tone-amber-fg')}><span>{t('noLink')}</span>
-              <Button type="button" variant="outline" size="sm" className={touch} disabled={loading} onClick={() => void load()}><RefreshCw aria-hidden />{t('retry')}</Button></div>
-          : afterPay === 'checking' ? <p role="status" aria-live="polite" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 aria-hidden className="size-5 animate-spin" />{t('checking')}</p>
-          : afterPay === 'unseen' ? <p role="status" className={cn(alertBox, 'bg-tone-sky-bg text-tone-sky-fg')}>{t('unseen')}</p>
-          : frameFailed ? <p className="flex min-h-40 items-center justify-center rounded-lg border border-dashed border-border px-4 text-center text-sm text-muted-foreground">{t('frameFailed')}</p>
-          : <><p className="text-sm text-muted-foreground">{t('payosHint')}</p>
-              <div className="mx-auto w-full max-w-[480px] overflow-hidden rounded-lg border border-border bg-white">
-                <PayosFrame url={link} title={t('payosFrame')} onSuccess={afterSuccess} onFailed={() => setFrameFailed(true)} /></div></>}
-        {(link || deadlinePassed) && <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
-          {link && <Button asChild variant={frameFailed ? 'default' : 'outline'} className={cn('max-sm:w-full', touch)}><a href={link} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden />{t('payosOpen')}</a></Button>}
-          {checkButton}
-          {syncing === 'manual' && afterPay !== 'checking' && <span role="status" className="text-sm text-muted-foreground">{t('checking')}</span>}
-        </div>}
-      </section>
-      <p className="flex items-center gap-2 text-sm text-muted-foreground"><Info aria-hidden className="size-4 shrink-0" />{t('noRefund')}</p>
-    </>}
-
-    {open && <>
-      <div className="grid gap-4 md:grid-cols-[1fr_auto]">
-        {rows.length > 0 && <section aria-labelledby="transfer-title" className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <h2 id="transfer-title" className="mb-3 text-base font-bold">{t('transferTitle')}</h2>
-          <dl className="flex flex-col gap-3">{rows.map(row => <div key={row.label} className="flex items-center justify-between gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-1">
-            <dt className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{row.label}</dt>
-            <dd className="flex items-center gap-1 font-medium tabular-nums [overflow-wrap:anywhere]">{row.value}{row.copy && <CopyButton language={language} label={t('copy', { what: row.label })} text={() => row.copy!} />}</dd>
-          </div>)}</dl>
-          <p className="mt-4 text-sm text-tone-amber-fg">{t('matchNote')}</p>
-        </section>}
-        <section aria-labelledby="qr-title" className={cn('flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm max-md:order-first', rows.length === 0 && 'md:col-span-2')}>
-          <h2 id="qr-title" className="text-base font-bold">{t('qrTitle')}</h2>
-          {src && !qrFailed
-            ? <><img key={qrKey} src={src} alt={t('qrAlt', { code: order.orderCode })} referrerPolicy="no-referrer" onError={() => setQrFailed(true)} className="size-full max-w-[280px] rounded-lg border border-border bg-white" width={280} height={280} /><p className="text-center text-xs text-muted-foreground">{t('qrHint')}</p></>
-            : <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground"><ImageOff aria-hidden className="size-6" /><p>{t('qrFailed')}</p>
-                {src && <Button type="button" variant="outline" size="sm" className={touch} onClick={() => { setQrFailed(false); setQrKey(k => k + 1) }}>{t('qrReload')}</Button>}</div>}
-        </section>
-      </div>
-
-      <section aria-labelledby="after-title" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
-        <h2 id="after-title" className="text-base font-bold">{t('afterTitle')}</h2>
-        <p className="text-sm text-muted-foreground">{t('afterText')}</p>
-        {order.transferReportedAt && <p className="rounded-lg border border-border bg-tone-sky-bg px-4 py-3 text-sm text-tone-sky-fg">{t('reported', { time: formatDate(order.transferReportedAt, language, true) })}</p>}
-        <div className="flex flex-wrap gap-2 max-sm:flex-col">
-          {!order.transferReportedAt && <Button type="button" className={touch} disabled={busy} onClick={() => void report()}>{t('report')}</Button>}
-          <Button type="button" variant="outline" className={touch} disabled={loading || busy} onClick={() => void load()}><RefreshCw aria-hidden />{t('refresh')}</Button>
+  return <main className="tw-page flex min-w-0 flex-1 flex-col pb-12" aria-busy={loading}>
+    <section className="tv-hero-wash w-full border-b border-border">
+      <header className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <Link to="/me/orders" className={cn('inline-flex items-center gap-1 self-start rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground', touch)}>
+          <ChevronLeft className="size-3.5" aria-hidden />{t('myOrders')}
+        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{t('openOrder', { code: order.orderCode })}</h1>
+          <Badge tone={ORDER_TONE[order.status]} className="font-semibold">{t(statusKey(order))}</Badge>
         </div>
-      </section>
-    </>}
+        <p className="text-sm text-muted-foreground">{t('created', { when: formatDate(order.createdAt, language, true) })} · {order.status === 'PAID' && order.paidAt ? t('paidOn', { when: formatDate(order.paidAt, language, true) }) : t('expires', { when: formatDate(order.expiresAt, language, true) })}{left && ` · ${left}`}
+          {ticking && <> · <span className={cn('font-semibold tabular-nums', secs < 120 && 'text-tone-amber-fg')}>{t('countdown', { time: clock })}</span></>}</p>
+        {deadlinePassed && <p role="status" className="sr-only">{t('expiredNow')}</p>}
+        <p className="flex flex-wrap items-baseline gap-x-6 gap-y-1"><span className="font-bold text-foreground">{order.courseTitle}</span><span className="text-sm text-muted-foreground">{t('total')}: <span className="font-bold tabular-nums text-accent-text">{vnd(order.amount, language)}</span></span></p>
+      </header>
+    </section>
+
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      {order.status === 'PAID' && <div role="alert" className={cn(alertBox, 'rounded-xl bg-tone-green-bg text-tone-green-fg')}><span>{t('paidAlert')}</span><Button asChild className={cn('rounded-full px-5', touch)}><Link to={`/courses/${order.courseId}`}>{t('learn')}</Link></Button></div>}
+      {order.status === 'EXPIRED' && <div role="alert" className={cn(alertBox, 'rounded-xl bg-tone-amber-bg text-tone-amber-fg')}>
+        <p className="flex flex-col gap-1"><span>{t('expiredAlert')}</span>{short && <span>{t('underpaidShort', short)}</span>}</p>
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:flex-col">{payos && checkButton}<Button type="button" variant="outline" className={cn('rounded-full', touch)} disabled={busy} onClick={() => void buyAgain()}>{t('buyAgain')}</Button></div></div>}
+      {(order.status === 'FAILED' || order.status === 'CANCELLED') && <div role="alert" className={cn(alertBox, 'rounded-xl bg-tone-rose-bg text-danger')}><span>{t('invalidAlert')}</span><Button type="button" variant="outline" className={cn('rounded-full', touch)} disabled={busy} onClick={() => void buyAgain()}>{t('buyAgain')}</Button></div>}
+      {actionError && <div role="alert" className={cn(alertBox, 'rounded-xl bg-tone-rose-bg text-danger')}>{actionError}</div>}
+      {syncNote && <div role="alert" className={cn(alertBox, 'rounded-xl', syncNote.tone === 'amber' ? 'bg-tone-amber-bg text-tone-amber-fg' : 'bg-tone-rose-bg text-danger')}>{syncNote.text}</div>}
+
+      {payos && order.status === 'PENDING' && <>
+        <section aria-labelledby="payos-title" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-2xs max-sm:px-3 dark:shadow-none">
+          <h2 id="payos-title" className="text-base font-bold">{t('payosTitle')}</h2>
+          {short && <p className={cn(alertBox, 'rounded-xl bg-tone-amber-bg text-tone-amber-fg')}>{t('underpaid', short)}</p>}
+          {deadlinePassed ? null
+            : !link ? <div role="alert" className={cn(alertBox, 'rounded-xl bg-tone-amber-bg text-tone-amber-fg')}><span>{t('noLink')}</span>
+                <Button type="button" variant="outline" size="sm" className={cn('rounded-full', touch)} disabled={loading} onClick={() => void load()}><RefreshCw aria-hidden />{t('retry')}</Button></div>
+            : afterPay === 'checking' ? <p role="status" aria-live="polite" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 aria-hidden className="size-5 animate-spin" />{t('checking')}</p>
+            : afterPay === 'unseen' ? <p role="status" className={cn(alertBox, 'rounded-xl bg-tone-sky-bg text-tone-sky-fg')}>{t('unseen')}</p>
+            : frameFailed ? <p className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">{t('frameFailed')}</p>
+            : <><p className="text-sm text-muted-foreground">{t('payosHint')}</p>
+                <div className="mx-auto w-full max-w-[480px] overflow-hidden rounded-xl border border-border bg-white">
+                  <PayosFrame url={link} title={t('payosFrame')} onSuccess={afterSuccess} onFailed={() => setFrameFailed(true)} /></div></>}
+          {(link || deadlinePassed) && <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+            {link && <Button asChild variant={frameFailed ? 'default' : 'outline'} className={cn('rounded-full max-sm:w-full', touch)}><a href={link} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden />{t('payosOpen')}</a></Button>}
+            {checkButton}
+            {syncing === 'manual' && afterPay !== 'checking' && <span role="status" className="text-sm text-muted-foreground">{t('checking')}</span>}
+          </div>}
+        </section>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><Info aria-hidden className="size-4 shrink-0" />{t('noRefund')}</p>
+      </>}
+
+      {open && <>
+        <div className="grid gap-4 md:grid-cols-[1fr_auto]">
+          {rows.length > 0 && <section aria-labelledby="transfer-title" className="rounded-2xl border border-border bg-card p-5 shadow-2xs dark:shadow-none">
+            <h2 id="transfer-title" className="mb-3 text-base font-bold">{t('transferTitle')}</h2>
+            <dl className="flex flex-col gap-3">{rows.map(row => <div key={row.label} className="flex items-center justify-between gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-1">
+              <dt className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{row.label}</dt>
+              <dd className="flex items-center gap-1 font-medium tabular-nums [overflow-wrap:anywhere]">{row.value}{row.copy && <CopyButton language={language} label={t('copy', { what: row.label })} text={() => row.copy!} />}</dd>
+            </div>)}</dl>
+            <p className="mt-4 text-sm text-tone-amber-fg">{t('matchNote')}</p>
+          </section>}
+          <section aria-labelledby="qr-title" className={cn('flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xs max-md:order-first dark:shadow-none', rows.length === 0 && 'md:col-span-2')}>
+            <h2 id="qr-title" className="text-base font-bold">{t('qrTitle')}</h2>
+            {src && !qrFailed
+              ? <><img key={qrKey} src={src} alt={t('qrAlt', { code: order.orderCode })} referrerPolicy="no-referrer" onError={() => setQrFailed(true)} className="size-full max-w-[280px] rounded-xl border border-border bg-white" width={280} height={280} /><p className="text-center text-xs text-muted-foreground">{t('qrHint')}</p></>
+              : <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground"><ImageOff aria-hidden className="size-6" /><p>{t('qrFailed')}</p>
+                  {src && <Button type="button" variant="outline" size="sm" className={cn('rounded-full', touch)} onClick={() => { setQrFailed(false); setQrKey(k => k + 1) }}>{t('qrReload')}</Button>}</div>}
+          </section>
+        </div>
+
+        <section aria-labelledby="after-title" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xs dark:shadow-none">
+          <h2 id="after-title" className="text-base font-bold">{t('afterTitle')}</h2>
+          <p className="text-sm text-muted-foreground">{t('afterText')}</p>
+          {order.transferReportedAt && <p className="rounded-xl border border-border bg-tone-sky-bg px-4 py-3 text-sm text-tone-sky-fg">{t('reported', { time: formatDate(order.transferReportedAt, language, true) })}</p>}
+          <div className="flex flex-wrap gap-2 max-sm:flex-col">
+            {!order.transferReportedAt && <Button type="button" className={cn('rounded-full px-5', touch)} disabled={busy} onClick={() => void report()}>{t('report')}</Button>}
+            <Button type="button" variant="outline" className={cn('rounded-full', touch)} disabled={loading || busy} onClick={() => void load()}><RefreshCw aria-hidden />{t('refresh')}</Button>
+          </div>
+        </section>
+      </>}
+    </div>
   </main>
 }

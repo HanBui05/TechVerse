@@ -73,44 +73,44 @@ function QuestionDialog({ language, type, number, initial, onDone, onClose }: { 
   const done = () => { setTried(true); if (!Object.keys(questionErrors(q)).length) onDone(q) }
 
   return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
-    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-      <DialogHeader>
-        <DialogTitle>{t(card ? 'card' : 'question', { n: number })}</DialogTitle>
-        <DialogDescription>{t('questionDialog')}</DialogDescription>
+    <DialogContent className="flex max-h-[90vh] w-full flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-2xl">
+      <DialogHeader className="tv-hero-wash border-b border-border px-6 py-5 pr-14 text-left">
+        <DialogTitle className="text-lg font-extrabold tracking-tight text-foreground">{t(card ? 'card' : 'question', { n: number })}</DialogTitle>
+        <DialogDescription className="text-sm text-muted-foreground">{t('questionDialog')}</DialogDescription>
       </DialogHeader>
-      {Object.keys(errors).length > 0 && <p role="alert" className="text-sm text-danger">{t(card ? 'cardInvalid' : 'questionInvalid', { n: number })}</p>}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 [scrollbar-width:thin]">
+        {Object.keys(errors).length > 0 && <p role="alert" className="rounded-xl border border-tone-rose-border bg-tone-rose-bg px-3.5 py-2.5 text-sm text-danger">{t(card ? 'cardInvalid' : 'questionInvalid', { n: number })}</p>}
         {card ? <>{text('front', t('faceFront'))}{text('back', t('faceBack'))}{text('explanation', t('explanation'), true)}</> : <>
           {text('content', t('content'))}
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={q.codeSnippet !== null} onChange={e => patch({ codeSnippet: e.target.checked ? '' : null, codeLanguage: e.target.checked ? q.codeLanguage : null })} />{t('addCode')}</label>
-          {q.codeSnippet !== null && <div className="flex flex-col gap-2">
+          <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="size-4 accent-primary" checked={q.codeSnippet !== null} onChange={e => patch({ codeSnippet: e.target.checked ? '' : null, codeLanguage: e.target.checked ? q.codeLanguage : null })} />{t('addCode')}</label>
+          {q.codeSnippet !== null && <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/25 p-4">
             <Label htmlFor="q-language" className={fieldLabel}>{t('codeLanguage')}</Label>
-            <Input id="q-language" value={q.codeLanguage ?? ''} aria-invalid={Boolean(errors.codeLanguage)} aria-describedby="q-language-error" onChange={e => patch({ codeLanguage: e.target.value })} />
+            <Input id="q-language" className="h-9 rounded-lg bg-background" value={q.codeLanguage ?? ''} aria-invalid={Boolean(errors.codeLanguage)} aria-describedby="q-language-error" onChange={e => patch({ codeLanguage: e.target.value })} />
             <Problem id="q-language-error" text={say('codeLanguage')} />
             <Label htmlFor="q-code" className={fieldLabel}>{t('codeSnippet')}</Label>
-            <Textarea id="q-code" className="font-mono" value={q.codeSnippet} aria-invalid={Boolean(errors.codeSnippet)} onChange={e => patch({ codeSnippet: e.target.value })} />
+            <Textarea id="q-code" className="rounded-xl bg-background font-mono" value={q.codeSnippet} aria-invalid={Boolean(errors.codeSnippet)} onChange={e => patch({ codeSnippet: e.target.value })} />
             <Problem id="q-code-error" text={say('codeSnippet')} />
           </div>}
           <fieldset className="flex flex-col gap-2">
             <legend className={`${fieldLabel} mb-2`}>{t('options')} *</legend>
             {options.map((option, i) => <div key={i} className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
-                <input type="radio" name="correct" className={`size-4 ${touch}`} aria-label={`${t('correct')}: ${t('option', { n: i + 1 })}`} checked={q.correctIndex === i} onChange={() => patch({ correctIndex: i })} />
-                <Input aria-label={t('option', { n: i + 1 })} value={option} aria-invalid={Boolean(errors[`option-${i}`])} onChange={e => setOption(i, e.target.value)} />
-                <Button type="button" variant="ghost" size="icon" className={touch} disabled={options.length <= 2} aria-label={t('removeOption', { n: i + 1 })}
+                <input type="radio" name="correct" className={`size-4 accent-primary ${touch}`} aria-label={`${t('correct')}: ${t('option', { n: i + 1 })}`} checked={q.correctIndex === i} onChange={() => patch({ correctIndex: i })} />
+                <Input aria-label={t('option', { n: i + 1 })} className="h-9 rounded-lg bg-background" value={option} aria-invalid={Boolean(errors[`option-${i}`])} onChange={e => setOption(i, e.target.value)} />
+                <Button type="button" variant="ghost" size="icon" className={`rounded-lg text-muted-foreground hover:text-danger ${touch}`} disabled={options.length <= 2} aria-label={t('removeOption', { n: i + 1 })}
                   onClick={() => patch({ options: options.filter((_, j) => j !== i), correctIndex: q.correctIndex === null || q.correctIndex === i ? null : q.correctIndex > i ? q.correctIndex - 1 : q.correctIndex })}><Trash2 /></Button>
               </div>
               <Problem id={`q-option-${i}-error`} text={say(`option-${i}`)} />
             </div>)}
             <Problem id="q-options-error" text={say('options') ?? say('correct')} />
-            <Button type="button" variant="outline" size="sm" className={`self-start ${touch}`} disabled={options.length >= 6} onClick={() => patch({ options: [...options, ''] })}><Plus />{t('addOption')}</Button>
+            <Button type="button" variant="outline" size="sm" className={`self-start rounded-full ${touch}`} disabled={options.length >= 6} onClick={() => patch({ options: [...options, ''] })}><Plus />{t('addOption')}</Button>
           </fieldset>
           {text('explanation', t('explanation'))}
         </>}
       </div>
-      <DialogFooter>
-        <Button type="button" variant="outline" className={touch} onClick={onClose}>{t('cancel')}</Button>
-        <Button type="button" className={touch} onClick={done}>{t('finish')}</Button>
+      <DialogFooter className="border-t border-border bg-muted/20 px-6 py-4">
+        <Button type="button" variant="outline" className={`rounded-full ${touch}`} onClick={onClose}>{t('cancel')}</Button>
+        <Button type="button" className={`rounded-full ${touch}`} onClick={done}>{t('finish')}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
@@ -120,19 +120,24 @@ function QuestionDialog({ language, type, number, initial, onDone, onClose }: { 
 function PreviewDialog({ language, questions, onClose }: { language: Language; questions: ExerciseQuestion[]; onClose: () => void }) {
   const t = exerciseText(language)
   return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
-    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-      <DialogHeader><DialogTitle>{t('preview')}</DialogTitle><DialogDescription>{t('showAnswer')}</DialogDescription></DialogHeader>
-      <ol className="m-0 flex list-none flex-col gap-4 p-0">
-        {questions.map((q, i) => <li key={i} className="flex flex-col gap-2 rounded-lg border border-border p-4">
-          <span className={fieldLabel}>{t(q.front !== null ? 'card' : 'question', { n: i + 1 })}</span>
-          <MarkdownContent content={q.front ?? q.content ?? ''} language={language} />
-          {q.codeSnippet && <MarkdownContent content={`\`\`\`${q.codeLanguage ?? ''}\n${q.codeSnippet}\n\`\`\``} language={language} />}
-          {q.front !== null ? <MarkdownContent content={q.back ?? ''} language={language} />
-            : <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">{(q.options ?? []).map((o, j) => <li key={j} className={q.correctIndex === j ? 'font-semibold text-tone-green-fg' : ''}>{q.correctIndex === j && <span aria-hidden>✓ </span>}{o}{q.correctIndex === j && <span> ({t('showAnswer')})</span>}</li>)}</ul>}
-          {q.explanation && <div className="text-sm text-muted-foreground"><MarkdownContent content={q.explanation} language={language} /></div>}
-        </li>)}
-      </ol>
-      <DialogFooter><Button className={touch} onClick={onClose}>{t('close')}</Button></DialogFooter>
+    <DialogContent className="flex max-h-[90vh] w-full flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-2xl">
+      <DialogHeader className="tv-hero-wash border-b border-border px-6 py-5 pr-14 text-left">
+        <DialogTitle className="text-lg font-extrabold tracking-tight text-foreground">{t('preview')}</DialogTitle>
+        <DialogDescription className="text-sm text-muted-foreground">{t('showAnswer')}</DialogDescription>
+      </DialogHeader>
+      <div className="flex-1 overflow-y-auto px-6 py-5 [scrollbar-width:thin]">
+        <ol className="m-0 flex list-none flex-col gap-4 p-0">
+          {questions.map((q, i) => <li key={i} className="flex flex-col gap-2.5 rounded-xl border border-border bg-background/50 p-4">
+            <span className={fieldLabel}>{t(q.front !== null ? 'card' : 'question', { n: i + 1 })}</span>
+            <MarkdownContent content={q.front ?? q.content ?? ''} language={language} />
+            {q.codeSnippet && <MarkdownContent content={`\`\`\`${q.codeLanguage ?? ''}\n${q.codeSnippet}\n\`\`\``} language={language} />}
+            {q.front !== null ? <MarkdownContent content={q.back ?? ''} language={language} />
+              : <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">{(q.options ?? []).map((o, j) => <li key={j} className={q.correctIndex === j ? 'rounded-lg border border-tone-green-border bg-tone-green-bg px-3 py-1.5 font-semibold text-tone-green-fg' : 'px-3 py-1'}>{q.correctIndex === j && <span aria-hidden>✓ </span>}{o}{q.correctIndex === j && <span> ({t('showAnswer')})</span>}</li>)}</ul>}
+            {q.explanation && <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm text-muted-foreground"><MarkdownContent content={q.explanation} language={language} /></div>}
+          </li>)}
+        </ol>
+      </div>
+      <DialogFooter className="border-t border-border bg-muted/20 px-6 py-4"><Button className={`rounded-full ${touch}`} onClick={onClose}>{t('close')}</Button></DialogFooter>
     </DialogContent>
   </Dialog>
 }
@@ -179,19 +184,19 @@ function AiPanel({ language, setId, ensureSaved, version, onVersion, onBusy, onR
   </div>
 
   return <div className="flex flex-col gap-4" aria-busy={busy}>
-    <p className="flex items-start gap-2 text-xs text-muted-foreground"><Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />{t('aiHint')}</p>
+    <p className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/30 p-3 text-xs text-muted-foreground"><Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-accent-text" />{t('aiHint')}</p>
     {field('instruction', t('instruction'), 2)}
     {field('sourceText', t('source'), 5)}
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       <Label htmlFor="ai-count" className={fieldLabel}>{t('count')}</Label>
-      <NativeSelect id="ai-count" className={touch} disabled={busy} value={form.count} onChange={e => setForm({ ...form, count: Number(e.target.value) })}>
+      <NativeSelect id="ai-count" className={`h-9 rounded-lg bg-background ${touch}`} disabled={busy} value={form.count} onChange={e => setForm({ ...form, count: Number(e.target.value) })}>
         {Array.from({ length: 10 }, (_, i) => i + 1).map(n => <NativeSelectOption key={n} value={n}>{n}</NativeSelectOption>)}
       </NativeSelect>
       <Problem id="ai-count-error" text={problems.count} />
     </div>
-    {quota && <p className="text-xs text-muted-foreground">{out ? t('quotaOut') : t('quotaLeft', { remaining: quota.remaining, limit: quota.limit ?? '∞' })}</p>}
-    <Button type="button" className={touch} disabled={busy || out} onClick={() => void generate()}><Sparkles className={busy ? 'motion-safe:animate-pulse' : undefined} />{busy ? t('generating') : t('generate')}</Button>
-    {error && <p role="alert" className="rounded-lg border border-border bg-tone-rose-bg px-3 py-2 text-sm text-danger">{error}</p>}
+    {quota && <p className="w-fit rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground tabular-nums">{out ? t('quotaOut') : t('quotaLeft', { remaining: quota.remaining, limit: quota.limit ?? '∞' })}</p>}
+    <Button type="button" className={`rounded-full ${touch}`} disabled={busy || out} onClick={() => void generate()}><Sparkles className={busy ? 'motion-safe:animate-pulse' : undefined} />{busy ? t('generating') : t('generate')}</Button>
+    {error && <p role="alert" className="rounded-xl border border-tone-rose-border bg-tone-rose-bg px-3.5 py-2.5 text-sm text-danger">{error}</p>}
     {info && <p role="status" className="text-sm text-muted-foreground">{info}</p>}
   </div>
 }
@@ -207,20 +212,20 @@ function AiResults({ language, type, total, saving, count, suggestions, onChange
     if (total + selected.length > MAX_QUESTIONS) { setProblem(t('tooMany')); return }
     onAdd(selected.map(s => s.q)); onChange(suggestions.filter(s => !s.on)); setProblem(''); setNote(t('added', { n: selected.length }))
   }
-  if (count !== null) return <Card role="status" aria-live="polite" className="gap-5 rounded-2xl border-primary/40 p-6 shadow-sm">
+  if (count !== null) return <Card role="status" aria-live="polite" className="gap-5 rounded-2xl border-primary/40 bg-card p-6 shadow-2xs">
     <div className="flex items-center gap-3">
-      <span className="relative flex size-11 shrink-0 items-center justify-center rounded-full bg-tone-purple-bg text-tone-purple-fg">
-        <span aria-hidden className="absolute inset-0 rounded-full bg-tone-purple-bg motion-safe:animate-ping" /><Sparkles aria-hidden className="relative size-5 motion-safe:animate-pulse" />
+      <span className="relative flex size-11 shrink-0 items-center justify-center rounded-full border border-primary-soft-border bg-primary-soft text-accent-text">
+        <span aria-hidden className="absolute inset-0 rounded-full bg-primary-soft motion-safe:animate-ping" /><Sparkles aria-hidden className="relative size-5 motion-safe:animate-pulse" />
       </span>
-      <div className="flex flex-col gap-0.5"><h2 className="text-base font-bold">{t('aiWorking', { count })}</h2><p className="text-sm text-muted-foreground">{t('aiWorkingHint')}</p></div>
+      <div className="flex flex-col gap-0.5"><h2 className="text-base font-bold text-foreground">{t('aiWorking', { count })}</h2><p className="text-sm text-muted-foreground">{t('aiWorkingHint')}</p></div>
     </div>
     <div aria-hidden className="flex flex-col gap-3">{Array.from({ length: Math.min(count, 3) }, (_, i) => <div key={i} className="flex flex-col gap-2 rounded-xl border border-border p-4" style={{ animationDelay: `${i * 150}ms` }}>
       <Skeleton className="h-4 w-1/4" style={{ animationDelay: `${i * 150}ms` }} /><Skeleton className="h-4 w-4/5" style={{ animationDelay: `${i * 150}ms` }} /><Skeleton className="h-4 w-3/5" style={{ animationDelay: `${i * 150}ms` }} /></div>)}</div>
   </Card>
   if (!suggestions.length && !note) return null
-  return <Card className="gap-5 rounded-2xl p-6 shadow-sm motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
+  return <Card className="gap-5 rounded-2xl border-border bg-card p-6 shadow-2xs motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
     <div className="flex flex-col gap-1">
-      <h2 className="flex items-center gap-2 text-base font-bold"><Sparkles aria-hidden className="size-4 text-tone-purple-fg" />{t('aiSuggestions', { n: suggestions.length })}</h2>
+      <h2 className="flex items-center gap-2 text-base font-bold text-foreground"><Sparkles aria-hidden className="size-4 text-accent-text" />{t('aiSuggestions', { n: suggestions.length })}</h2>
       <p className="text-sm text-muted-foreground">{t('aiHint')}</p>
     </div>
     {note && <p role="status" className="text-sm text-muted-foreground">{note}</p>}
@@ -370,99 +375,117 @@ export function ExerciseEditorPage({ language = 'vi' }: { language?: Language } 
     {load === 'error' ? <Button className={touch} onClick={() => id && void fetchSet(id)}><RefreshCw />{t('retry')}</Button> : <Button asChild className={touch}><Link to="/author/exercises">{t('toList')}</Link></Button>}
   </main>
 
-  return <main className="tw-page mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+  return <main className="tw-page flex w-full flex-col">
     {dataRouter && <LeaveGuard dirty={dirtyNow} language={language} />}
-    <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 py-3 backdrop-blur">
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <Button asChild variant="ghost" size="sm" className={touch}><Link to="/author/exercises"><ArrowLeft />{t('back')}</Link></Button>
-        <h1 className="min-w-0 text-xl font-bold [overflow-wrap:anywhere]">{set?.title ?? t('newSet')}</h1>
-        {set && <Badge tone={exerciseTone(set.status)}>{statusLabel[set.status][language]}</Badge>}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {set && <Button variant="outline" className={touch} onClick={() => setPreviewing(true)}><Eye />{t('preview')}</Button>}
-        {readOnly && matrix && matrix.actions.map(action => action === 'delete' ? null : <Button key={action} variant="outline" className={touch} disabled={busy}
-          onClick={() => action === 'withdraw' ? setConfirm('withdraw') : void write(async () => {
-            if (action === 'copy') { const copy = await authorExercises.copy(set!.id); navigate(`/author/exercises/${copy.id}/edit`) }
-            else change(await authorExercises.visibility(set!.id, action === 'hide' ? 'HIDE' : 'UNHIDE'))
-          })}>{t(action)}</Button>)}
-        {!readOnly && <Button className={touch} disabled={busy} onClick={() => void save()}><Save />{busy ? t('saving') : set ? t('save') : t('create')}{dirty && set && <span aria-label={t('unsaved')}>•</span>}</Button>}
-        {!readOnly && set && <Button variant="outline" className={touch} disabled={busy || !enough} onClick={() => void submit()}><Send />{t('submit')}</Button>}
+    <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <Link to="/author/exercises" className={`inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-3.5" />{t('back')}</Link>
+          <h1 className="min-w-0 text-xl font-extrabold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-2xl">{set?.title ?? t('newSet')}</h1>
+          {set && <Badge tone={exerciseTone(set.status)}>{statusLabel[set.status][language]}</Badge>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {set && <Button variant="outline" size="sm" className={`rounded-full bg-card/85 ${touch}`} onClick={() => setPreviewing(true)}><Eye />{t('preview')}</Button>}
+          {readOnly && matrix && matrix.actions.map(action => action === 'delete' ? null : <Button key={action} variant="outline" size="sm" className={`rounded-full bg-card/85 ${touch}`} disabled={busy}
+            onClick={() => action === 'withdraw' ? setConfirm('withdraw') : void write(async () => {
+              if (action === 'copy') { const copy = await authorExercises.copy(set!.id); navigate(`/author/exercises/${copy.id}/edit`) }
+              else change(await authorExercises.visibility(set!.id, action === 'hide' ? 'HIDE' : 'UNHIDE'))
+            })}>{t(action)}</Button>)}
+          {!readOnly && <Button size="sm" className={`rounded-full ${touch}`} disabled={busy} onClick={() => void save()}><Save />{busy ? t('saving') : set ? t('save') : t('create')}{dirty && set && <span aria-label={t('unsaved')}>•</span>}</Button>}
+          {!readOnly && set && <Button variant="outline" size="sm" className={`rounded-full bg-card/85 ${touch}`} disabled={busy || !enough} onClick={() => void submit()}><Send />{t('submit')}</Button>}
+        </div>
       </div>
     </header>
 
-    {set?.status === 'CHANGES_REQUESTED' && set.moderationNote && <p role="status" className="flex items-start gap-2 rounded-lg border border-border bg-tone-amber-bg px-4 py-3 text-sm text-tone-amber-fg"><AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" /><span>{t('changesRequested')}: “{set.moderationNote}”</span></p>}
-    {readOnly && <p role="status" className="flex items-start gap-2 rounded-lg border border-border bg-muted px-4 py-3 text-sm"><Info aria-hidden className="mt-0.5 size-4 shrink-0" />{set?.status === 'PENDING' ? t('readOnlyPending') : t('readOnly')}</p>}
-    {error && <p role="alert" className="rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">{error}</p>}
-    {message && <p role="status" className="rounded-lg border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{message}</p>}
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+      {set?.status === 'CHANGES_REQUESTED' && set.moderationNote && <p role="status" className="flex items-start gap-2 rounded-xl border border-tone-amber-border bg-tone-amber-bg px-4 py-3 text-sm text-tone-amber-fg"><AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" /><span>{t('changesRequested')}: “{set.moderationNote}”</span></p>}
+      {readOnly && <p role="status" className="flex items-start gap-2 rounded-xl border border-border bg-muted/60 px-4 py-3 text-sm"><Info aria-hidden className="mt-0.5 size-4 shrink-0 text-accent-text" />{set?.status === 'PENDING' ? t('readOnlyPending') : t('readOnly')}</p>}
+      {error && <p role="alert" className="rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">{error}</p>}
+      {message && <p role="status" className="rounded-xl border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{message}</p>}
 
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <fieldset disabled={busy} className="flex min-w-0 flex-col gap-6"> {/* locked while saving so a response cannot overwrite newer edits */}
-        <Card className="gap-4 rounded-2xl p-6">
-          <h2 className="text-base font-bold">{t('info')}</h2>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="ex-title" className={fieldLabel}>{t('titleField')} *</Label>
-            <Input id="ex-title" disabled={readOnly} value={info.title} aria-invalid={Boolean(infoProblems.title)} onChange={e => setInfo({ ...info, title: e.target.value })} />
-            <Problem id="ex-title-error" text={infoProblems.title && t(infoProblems.title)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="ex-description" className={fieldLabel}>{t('description')}</Label>
-            <Textarea id="ex-description" disabled={readOnly} value={info.description} aria-invalid={Boolean(infoProblems.description)} onChange={e => setInfo({ ...info, description: e.target.value })} />
-            <span className="text-xs text-muted-foreground">{info.description.length}/2.000</span>
-            <Problem id="ex-description-error" text={infoProblems.description && t(infoProblems.description)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="ex-topic" className={fieldLabel}>{t('topic')} *</Label>
-            <NativeSelect id="ex-topic" className={touch} disabled={readOnly} value={info.topicId} onChange={e => setInfo({ ...info, topicId: e.target.value })}>
-              <NativeSelectOption value="">{t('chooseTopic')}</NativeSelectOption>
-              {topics.map(o => <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>)}
-              {set && !topics.some(o => o.id === set.topic.id) && <NativeSelectOption value={set.topic.id}>{set.topic.name}</NativeSelectOption>}
-            </NativeSelect>
-            <Problem id="ex-topic-error" text={infoProblems.topicId && t(infoProblems.topicId)} />
-          </div>
-          <fieldset className="flex flex-col gap-2" disabled={readOnly}>
-            <legend className={`${fieldLabel} mb-2`}>{t('difficulty')} *</legend>
-            <div className="flex flex-wrap gap-4">{DIFFICULTIES.map(d => <label key={d} className={`flex items-center gap-2 text-sm ${touch}`}><input type="radio" name="difficulty" className="size-4" checked={info.difficulty === d} onChange={() => setInfo({ ...info, difficulty: d })} />{difficultyLabel[d][language]}</label>)}</div>
-          </fieldset>
-          <fieldset className="flex flex-col gap-2">
-            <legend className={`${fieldLabel} mb-2`}>{t('typeField')} *</legend>
-            {set ? <p className="text-sm">{typeLabel[info.type][language]} <span className="text-muted-foreground">· {t('typeLocked')}</span></p>
-              : <div className="flex flex-wrap gap-4">{TYPES.map(v => <label key={v} className={`flex items-center gap-2 text-sm ${touch}`}><input type="radio" name="type" className="size-4" checked={info.type === v} onChange={() => setInfo({ ...info, type: v })} />{typeLabel[v][language]}</label>)}</div>}
-            {!set && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Info aria-hidden className="size-3.5" />{t('typeLocked')}</p>}
-          </fieldset>
-        </Card>
-
-        {set && <Card className="gap-4 rounded-2xl p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold">{t(card ? 'cardsHeading' : 'questionsHeading')} ({questions.length}/{MAX_QUESTIONS})</h2>
-            {!readOnly && isMobile && <Button variant="outline" size="sm" className={touch} onClick={() => setAiOpen(true)}><Sparkles />{t('ai')}</Button>}
-          </div>
-          {!readOnly && !enough && <p className="text-sm text-muted-foreground">{t('notReady')}</p>}
-          <ol className="m-0 flex list-none flex-col gap-3 p-0">
-            {questions.map((q, i) => <li key={i} className="flex flex-col gap-2 rounded-lg border border-border p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={fieldLabel}>{t(card ? 'card' : 'question', { n: i + 1 })}</span>
-                {!readOnly && <span className="flex flex-wrap gap-1">
-                  <Button type="button" variant="ghost" size="icon" className={touch} disabled={i === 0} aria-label={`${t('moveUp')} ${i + 1}`} onClick={() => move(i, -1)}><ArrowUp /></Button>
-                  <Button type="button" variant="ghost" size="icon" className={touch} disabled={i === questions.length - 1} aria-label={`${t('moveDown')} ${i + 1}`} onClick={() => move(i, 1)}><ArrowDown /></Button>
-                  <Button type="button" variant="outline" size="sm" className={touch} aria-label={`${t('edit')} ${i + 1}`} onClick={() => setEditing({ index: i, q })}>{t('edit')}</Button>
-                  <Button type="button" variant="outline" size="sm" className={touch} aria-label={`${t('removeQuestion')} ${i + 1}`} onClick={() => setQuestions(old => old.filter((_, j) => j !== i))}>{t('removeQuestion')}</Button>
-                </span>}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_350px]">
+        <fieldset disabled={busy} className="flex min-w-0 flex-col gap-6"> {/* locked while saving so a response cannot overwrite newer edits */}
+          <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+            <h2 className="border-b border-border bg-muted/25 px-6 py-4 text-base font-bold text-foreground">{t('info')}</h2>
+            <div className="flex flex-col gap-4 p-6">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="ex-title" className={fieldLabel}>{t('titleField')} *</Label>
+                <Input id="ex-title" className="h-9 rounded-lg bg-background" disabled={readOnly} value={info.title} aria-invalid={Boolean(infoProblems.title)} onChange={e => setInfo({ ...info, title: e.target.value })} />
+                <Problem id="ex-title-error" text={infoProblems.title && t(infoProblems.title)} />
               </div>
-              <p className="line-clamp-2 text-sm [overflow-wrap:anywhere]">{plain(q) || '—'}</p>
-              {Object.keys(questionProblems[i] ?? {}).length > 0 && <p role="alert" className="text-xs text-danger">{t(card ? 'cardInvalid' : 'questionInvalid', { n: i + 1 })}</p>}
-            </li>)}
-          </ol>
-          {!readOnly && <Button type="button" variant="outline" className={`self-start ${touch}`} disabled={questions.length >= MAX_QUESTIONS} onClick={() => setEditing({ index: null, q: emptyQuestion(info.type) })}><Plus />{t(card ? 'addCard' : 'addQuestion')}</Button>}
-        </Card>}
-        {aiResults}
-      </fieldset>
-      {ai && !isMobile && <aside aria-label={t('ai')}><Card className="gap-4 rounded-2xl p-6"><h2 className="flex items-center gap-2 text-base font-bold"><Sparkles aria-hidden className="size-4" />{t('ai')}</h2>{ai}</Card></aside>}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="ex-description" className={fieldLabel}>{t('description')}</Label>
+                  <span className="text-xs tabular-nums text-muted-foreground">{info.description.length}/2.000</span>
+                </div>
+                <Textarea id="ex-description" className="rounded-xl bg-background" disabled={readOnly} value={info.description} aria-invalid={Boolean(infoProblems.description)} onChange={e => setInfo({ ...info, description: e.target.value })} />
+                <Problem id="ex-description-error" text={infoProblems.description && t(infoProblems.description)} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="ex-topic" className={fieldLabel}>{t('topic')} *</Label>
+                <NativeSelect id="ex-topic" className={`h-9 rounded-lg bg-background ${touch}`} disabled={readOnly} value={info.topicId} onChange={e => setInfo({ ...info, topicId: e.target.value })}>
+                  <NativeSelectOption value="">{t('chooseTopic')}</NativeSelectOption>
+                  {topics.map(o => <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>)}
+                  {set && !topics.some(o => o.id === set.topic.id) && <NativeSelectOption value={set.topic.id}>{set.topic.name}</NativeSelectOption>}
+                </NativeSelect>
+                <Problem id="ex-topic-error" text={infoProblems.topicId && t(infoProblems.topicId)} />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <fieldset className="flex flex-col gap-2" disabled={readOnly}>
+                  <legend className={`${fieldLabel} mb-2`}>{t('difficulty')} *</legend>
+                  <div className="flex flex-wrap gap-3">{DIFFICULTIES.map(d => <label key={d} className={`flex cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium has-checked:border-primary has-checked:bg-primary-soft has-checked:text-accent-text ${touch}`}><input type="radio" name="difficulty" className="size-3.5 accent-primary" checked={info.difficulty === d} onChange={() => setInfo({ ...info, difficulty: d })} />{difficultyLabel[d][language]}</label>)}</div>
+                </fieldset>
+                <fieldset className="flex flex-col gap-2">
+                  <legend className={`${fieldLabel} mb-2`}>{t('typeField')} *</legend>
+                  {set ? <p className="text-sm font-medium text-foreground">{typeLabel[info.type][language]} <span className="font-normal text-muted-foreground">· {t('typeLocked')}</span></p>
+                    : <div className="flex flex-wrap gap-3">{TYPES.map(v => <label key={v} className={`flex cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium has-checked:border-primary has-checked:bg-primary-soft has-checked:text-accent-text ${touch}`}><input type="radio" name="type" className="size-3.5 accent-primary" checked={info.type === v} onChange={() => setInfo({ ...info, type: v })} />{typeLabel[v][language]}</label>)}</div>}
+                  {!set && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Info aria-hidden className="size-3.5" />{t('typeLocked')}</p>}
+                </fieldset>
+              </div>
+            </div>
+          </Card>
+
+          {set && <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/25 px-6 py-4">
+              <h2 className="text-base font-bold text-foreground">{t(card ? 'cardsHeading' : 'questionsHeading')} ({questions.length}/{MAX_QUESTIONS})</h2>
+              {!readOnly && isMobile && <Button variant="outline" size="sm" className={`rounded-full border-primary-soft-border bg-primary-soft text-accent-text ${touch}`} onClick={() => setAiOpen(true)}><Sparkles />{t('ai')}</Button>}
+            </div>
+            <div className="flex flex-col gap-4 p-6">
+              {!readOnly && !enough && <p className="rounded-xl border border-border/70 bg-muted/35 px-3.5 py-2.5 text-sm text-muted-foreground">{t('notReady')}</p>}
+              <ol className="m-0 flex list-none flex-col gap-3 p-0">
+                {questions.map((q, i) => <li key={i} className="flex flex-col gap-2 rounded-xl border border-border bg-background/50 p-4 transition-colors hover:border-primary/35">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center rounded-full border border-primary-soft-border bg-primary-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[.05em] text-accent-text">{t(card ? 'card' : 'question', { n: i + 1 })}</span>
+                    {!readOnly && <span className="flex flex-wrap items-center gap-1">
+                      <Button type="button" variant="ghost" size="icon" className={`size-8 rounded-lg ${touch}`} disabled={i === 0} aria-label={`${t('moveUp')} ${i + 1}`} onClick={() => move(i, -1)}><ArrowUp /></Button>
+                      <Button type="button" variant="ghost" size="icon" className={`size-8 rounded-lg ${touch}`} disabled={i === questions.length - 1} aria-label={`${t('moveDown')} ${i + 1}`} onClick={() => move(i, 1)}><ArrowDown /></Button>
+                      <Button type="button" variant="outline" size="sm" className={`rounded-lg ${touch}`} aria-label={`${t('edit')} ${i + 1}`} onClick={() => setEditing({ index: i, q })}>{t('edit')}</Button>
+                      <Button type="button" variant="outline" size="sm" className={`rounded-lg text-danger hover:bg-tone-rose-bg/50 hover:text-danger ${touch}`} aria-label={`${t('removeQuestion')} ${i + 1}`} onClick={() => setQuestions(old => old.filter((_, j) => j !== i))}>{t('removeQuestion')}</Button>
+                    </span>}
+                  </div>
+                  <p className="line-clamp-2 text-sm text-foreground [overflow-wrap:anywhere]">{plain(q) || '—'}</p>
+                  {Object.keys(questionProblems[i] ?? {}).length > 0 && <p role="alert" className="text-xs text-danger">{t(card ? 'cardInvalid' : 'questionInvalid', { n: i + 1 })}</p>}
+                </li>)}
+              </ol>
+              {!readOnly && <Button type="button" variant="outline" className={`self-start rounded-full ${touch}`} disabled={questions.length >= MAX_QUESTIONS} onClick={() => setEditing({ index: null, q: emptyQuestion(info.type) })}><Plus />{t(card ? 'addCard' : 'addQuestion')}</Button>}
+            </div>
+          </Card>}
+          {aiResults}
+        </fieldset>
+        {ai && !isMobile && <aside aria-label={t('ai')} className="lg:sticky lg:top-24 lg:self-start"><Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+          <div className="tv-hero-wash flex items-center gap-2.5 border-b border-border px-5 py-4">
+            <span className="flex size-8 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text"><Sparkles aria-hidden className="size-4" /></span>
+            <h2 className="text-base font-bold text-foreground">{t('ai')}</h2>
+          </div>
+          <div className="p-5">{ai}</div>
+        </Card></aside>}
+      </div>
     </div>
 
     {ai && isMobile && <Sheet open={aiOpen} onOpenChange={setAiOpen}>
-      <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto p-4">
-        <SheetHeader><SheetTitle>{t('ai')}</SheetTitle><SheetDescription>{t('aiHint')}</SheetDescription></SheetHeader>
-        {ai}
+      <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto rounded-t-2xl p-0">
+        <SheetHeader className="tv-hero-wash border-b border-border p-4 pr-14"><SheetTitle className="flex items-center gap-2"><Sparkles aria-hidden className="size-4 text-accent-text" />{t('ai')}</SheetTitle><SheetDescription>{t('aiHint')}</SheetDescription></SheetHeader>
+        <div className="p-4">{ai}</div>
       </SheetContent>
     </Sheet>}
     {editing && <QuestionDialog language={language} type={info.type} number={(editing.index ?? questions.length) + 1} initial={editing.q} onClose={() => setEditing(null)} onDone={commit} />}

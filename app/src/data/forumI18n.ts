@@ -100,7 +100,7 @@ export const isReportAlreadyHandled = (error: unknown) =>
 const vi = {
   // Task 2a — Forum list, detail, editor, react, report
   heading: 'Hỏi đáp',
-  subtitle: 'Đặt câu hỏi lập trình theo chủ đề, thảo luận giải pháp bằng Markdown và đánh dấu lời giải hữu ích.',
+  subtitle: 'Không gian trao đổi kỹ thuật dành cho lập trình viên: đặt câu hỏi kèm đoạn mã Markdown rõ ràng, cùng cộng đồng phân tích nguyên nhân lỗi, so sánh phương án xử lý và đánh dấu lời giải chuẩn xác nhất để mọi người dễ dàng tra cứu lại.',
   topic: 'Chủ đề',
   allTopics: 'Tất cả chủ đề',
   chooseTopic: 'Chọn chủ đề',
@@ -189,7 +189,7 @@ type ForumCopy = typeof vi
 
 const en: ForumCopy = {
   heading: 'Q&A',
-  subtitle: 'Ask programming questions by topic, share Markdown answers, and mark accepted solutions.',
+  subtitle: 'A technical Q&A space built for developers: ask focused programming questions with Markdown code snippets, troubleshoot real bugs with the community, compare approaches, and highlight the best accepted solution for future reference.',
   topic: 'Topic',
   allTopics: 'All topics',
   chooseTopic: 'Choose a topic',

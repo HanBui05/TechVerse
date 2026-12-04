@@ -256,8 +256,8 @@ export function ArticleEditorPage({ language = 'vi' }: { language?: Language } =
   const fieldError = (key: FieldKey) => fieldErrors[key] && <p id={`${uid}-${key}-error`} className="text-xs text-danger">{fieldErrors[key]}</p>
 
   const saveButtons = !readOnly && <>
-    <Button variant="outline" className={touch} disabled={busy} onClick={() => void save('SAVE')}>{t('saveDraft')}</Button>
-    <Button className={touch} disabled={busy || submitBlocked} aria-describedby={submitBlocked ? `${uid}-blocked` : undefined} onClick={() => void save('SUBMIT')}><Send />{t('submit')}</Button>
+    <Button variant="outline" className={`rounded-full bg-card/85 ${touch}`} disabled={busy} onClick={() => void save('SAVE')}>{t('saveDraft')}</Button>
+    <Button className={`rounded-full ${touch}`} disabled={busy || submitBlocked} aria-describedby={submitBlocked ? `${uid}-blocked` : undefined} onClick={() => void save('SUBMIT')}><Send />{t('submit')}</Button>
   </>
 
   const issuePanel = <div role="region" aria-label={t('issues', { n: issues.length })} className="flex flex-col gap-3">
@@ -283,61 +283,61 @@ export function ArticleEditorPage({ language = 'vi' }: { language?: Language } =
     {panelMessage && <p role="status" className="text-sm text-tone-amber-fg">{panelMessage}</p>}
   </div>
 
-  const metadata = <Card className="gap-0 rounded-2xl py-0">
-    <button type="button" aria-expanded={metaOpen} aria-controls={`${uid}-meta`} onClick={() => setMetaOpen(open => !open)} className={`flex w-full items-center justify-between gap-2 rounded-2xl border-0 bg-transparent px-6 py-4 text-left font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring ${touch}`}>
-      {t('metadata')}<span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">{metaOpen ? t('collapse') : t('expand')}{metaOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}</span>
+  const metadata = <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+    <button type="button" aria-expanded={metaOpen} aria-controls={`${uid}-meta`} onClick={() => setMetaOpen(open => !open)} className={`flex w-full cursor-pointer items-center justify-between gap-2 border-0 bg-muted/20 px-6 py-4 text-left font-bold text-foreground transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring ${touch}`}>
+      {t('metadata')}<span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{metaOpen ? t('collapse') : t('expand')}{metaOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}</span>
     </button>
     {metaOpen && <div id={`${uid}-meta`} className="grid gap-4 border-t border-border p-6 md:grid-cols-2">
-      <div className="flex flex-col gap-2 md:col-span-2">
+      <div className="flex flex-col gap-1.5 md:col-span-2">
         <Label htmlFor={`${uid}-title`} className={fieldLabel}>{t('titleField')}</Label>
-        <Input id={`${uid}-title`} value={form.title} maxLength={255} readOnly={locked} className={touch} onChange={e => set('title', e.target.value)} {...describe('title')} />
+        <Input id={`${uid}-title`} value={form.title} maxLength={255} readOnly={locked} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => set('title', e.target.value)} {...describe('title')} />
         {fieldError('title')}
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${uid}-topic`} className={fieldLabel}>{t('topic')}</Label>
-        <NativeSelect id={`${uid}-topic`} value={form.topicId} disabled={locked} className={touch} onChange={e => set('topicId', e.target.value)} {...describe('topicId')}>
+        <NativeSelect id={`${uid}-topic`} value={form.topicId} disabled={locked} className={`h-9 rounded-lg bg-background ${touch}`} onChange={e => set('topicId', e.target.value)} {...describe('topicId')}>
           <NativeSelectOption value="">{t('chooseTopic')}</NativeSelectOption>
           {topics.map(o => <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>)}
         </NativeSelect>
         {fieldError('topicId')}
       </div>
       <TagPicker language={language} options={tags} selected={form.tagIds} disabled={locked} onChange={ids => set('tagIds', ids)} />
-      <div className="flex flex-col gap-2 md:col-span-2">
+      <div className="flex flex-col gap-1.5 md:col-span-2">
         <div className="flex justify-between gap-2"><Label htmlFor={`${uid}-summary`} className={fieldLabel}>{t('summary')}</Label><span className="text-xs tabular-nums text-muted-foreground">{form.summary.length}/500</span></div>
-        <Textarea id={`${uid}-summary`} rows={2} maxLength={500} readOnly={locked} className="max-h-32 overflow-y-auto" value={form.summary} onChange={e => set('summary', e.target.value)} {...describe('summary')} />
+        <Textarea id={`${uid}-summary`} rows={2} maxLength={500} readOnly={locked} className="max-h-32 overflow-y-auto rounded-xl bg-background" value={form.summary} onChange={e => set('summary', e.target.value)} {...describe('summary')} />
         {fieldError('summary')}
       </div>
-      <div className="flex flex-col gap-2 md:col-span-2">
+      <div className="flex flex-col gap-1.5 md:col-span-2">
         <span className={fieldLabel}>{t('cover')}</span>
-        <div className="flex flex-wrap items-center gap-3">
-          {form.coverImageUrl && allowed(form.coverImageUrl) && <img src={form.coverImageUrl} alt="" className="h-16 w-28 rounded-md border border-border object-cover" />}
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border bg-muted/20 p-3">
+          {form.coverImageUrl && allowed(form.coverImageUrl) && <img src={form.coverImageUrl} alt="" className="h-16 w-28 rounded-lg border border-border object-cover" />}
           {fileInput('cover', t('coverFile'), files => void uploadOther(files[0], 'cover'))}
-          <Button size="sm" variant="outline" className={touch} disabled={busy || readOnly || (!article && !canAutoSave)} onClick={() => pick('cover')}><ImagePlus />{t('uploadCover')}</Button>
-          {form.coverImageUrl && <Button size="sm" variant="ghost" className={touch} disabled={locked} onClick={() => set('coverImageUrl', null)}><Trash2 />{t('removeCover')}</Button>}
+          <Button size="sm" variant="outline" className={`rounded-lg bg-card ${touch}`} disabled={busy || readOnly || (!article && !canAutoSave)} onClick={() => pick('cover')}><ImagePlus />{t('uploadCover')}</Button>
+          {form.coverImageUrl && <Button size="sm" variant="ghost" className={`rounded-lg text-danger hover:bg-tone-rose-bg/50 hover:text-danger ${touch}`} disabled={locked} onClick={() => set('coverImageUrl', null)}><Trash2 />{t('removeCover')}</Button>}
         </div>
       </div>
     </div>}
   </Card>
 
-  const source = <section className="flex min-w-0 flex-col gap-3">
-    <div className="flex flex-wrap items-center gap-2">
+  const source = <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-2xs sm:p-5">
+    <div className="flex flex-wrap items-center gap-2 border-b border-border/70 pb-3">
       {fileInput('import', t('importInput'), files => void importFile(files[0]), '.md,.txt,text/markdown,text/plain')}
-      <Button size="sm" variant="outline" className={touch} disabled={busy || readOnly} onClick={() => pick('import')}><FileUp />{t('importFile')}</Button>
+      <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={busy || readOnly} onClick={() => pick('import')}><FileUp />{t('importFile')}</Button>
       {fileInput('insert', t('insertInput'), files => void uploadOther(files[0], 'insert'))}
-      <Button size="sm" variant="outline" className={touch} disabled={busy || readOnly || (!article && !canAutoSave)} onClick={() => pick('insert')}><ImagePlus />{t('insertImage')}</Button>
+      <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} disabled={busy || readOnly || (!article && !canAutoSave)} onClick={() => pick('insert')}><ImagePlus />{t('insertImage')}</Button>
       {!article && !canAutoSave && <span className="text-xs text-muted-foreground">{t('saveFirst')}</span>}
     </div>
-    {contentMessage && <p role="alert" className="text-sm text-danger">{contentMessage}</p>}
+    {contentMessage && <p role="alert" className="rounded-lg border border-tone-rose-border bg-tone-rose-bg px-3 py-2 text-sm text-danger">{contentMessage}</p>}
     <Label htmlFor={`${uid}-content`} className="sr-only">{t('content')}</Label>
     <Textarea id={`${uid}-content`} ref={editorRef} readOnly={locked} spellCheck={false} value={form.content} onChange={e => set('content', e.target.value)} {...describe('content')}
-      className="h-[60vh] max-h-[75vh] resize-y overflow-y-auto font-mono text-sm leading-relaxed [field-sizing:fixed] lg:h-[70vh]" />
+      className="h-[60vh] max-h-[75vh] resize-y overflow-y-auto rounded-xl bg-background font-mono text-sm leading-relaxed [field-sizing:fixed] lg:h-[70vh]" />
     {fieldError('content')}
   </section>
 
   const preview = <section role="region" aria-label={view === 'published' && published ? t('published', { n: published.versionNumber }) : t('preview')} tabIndex={0}
-    className={`flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-6 lg:h-[calc(70vh+3rem)] ${scroll}`}>
-    {published && <div role="group" aria-label={t('previewMode')} className="flex gap-2">
-      {(['preview', 'published'] as const).map(mode => <Button key={mode} size="sm" variant={view === mode ? 'default' : 'outline'} aria-pressed={view === mode} className={`rounded-full ${touch}`} onClick={() => setView(mode)}>
+    className={`flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-2xs lg:h-[calc(70vh+5.25rem)] ${scroll}`}>
+    {published && <div role="group" aria-label={t('previewMode')} className="flex w-fit items-center gap-1 rounded-xl border border-border/70 bg-muted/60 p-1">
+      {(['preview', 'published'] as const).map(mode => <Button key={mode} size="sm" variant={view === mode ? 'default' : 'ghost'} aria-pressed={view === mode} className={`h-8 rounded-lg ${touch}`} onClick={() => setView(mode)}>
         {mode === 'preview' ? t('preview') : t('published', { n: published.versionNumber })}
       </Button>)}
     </div>}
@@ -346,50 +346,54 @@ export function ArticleEditorPage({ language = 'vi' }: { language?: Language } =
       : <ArticlePreview title={form.title} summary={form.summary} topic={topics.find(o => o.id === form.topicId)?.name} tags={form.tagIds.map(tagId => tags.find(o => o.id === tagId)?.name ?? '').filter(Boolean)} coverUrl={form.coverImageUrl} content={form.content} imageAllowed={allowed} imagePlaceholder={t('imagePlaceholder')} untitled={t('untitled')} />}
   </section>
 
-  return <main className={`tw-page mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8 ${isMobile && !readOnly ? 'pb-24' : ''}`}>
-    <header className="sticky top-16 z-10 -mx-4 md:top-0 flex flex-col gap-2 border-b border-border bg-background/95 px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-      <Link to="/author/blogs" onClick={leave('/author/blogs')} className={`inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-4" />{t('back')}</Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-bold sm:text-2xl">{!article ? t('newTitle') : readOnly ? t('viewTitle') : t('editTitle')}</h1>
-        {article && <ArticleStatusBadges article={article} language={language} />}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {article && <span className="text-xs text-muted-foreground">{t('savedAt', { time: new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', { timeStyle: 'short' }).format(new Date(article.updatedAt)) })}</span>}
-          {!isMobile && saveButtons}
-          {article && <ArticleActionMenu article={article} language={language} onAsk={actions.ask} disabled={actions.busy} />}
+  return <main className={`tw-page flex w-full flex-col ${isMobile && !readOnly ? 'pb-24' : ''}`}>
+    <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-2.5 px-4 py-3.5 sm:px-6 lg:px-8">
+        <Link to="/author/blogs" onClick={leave('/author/blogs')} className={`inline-flex items-center gap-1.5 self-start rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-3.5" />{t('back')}</Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">{!article ? t('newTitle') : readOnly ? t('viewTitle') : t('editTitle')}</h1>
+          {article && <ArticleStatusBadges article={article} language={language} />}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {article && <span className="rounded-full border border-border bg-card/80 px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">{t('savedAt', { time: new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', { timeStyle: 'short' }).format(new Date(article.updatedAt)) })}</span>}
+            {!isMobile && saveButtons}
+            {article && <ArticleActionMenu article={article} language={language} onAsk={actions.ask} disabled={actions.busy} />}
+          </div>
         </div>
+        {submitBlocked && !readOnly && <p id={`${uid}-blocked`} className="text-xs font-medium text-tone-amber-fg sm:text-right">{t('submitBlocked', { n: issues.length })}</p>}
       </div>
-      {submitBlocked && !readOnly && <p id={`${uid}-blocked`} className="text-xs text-tone-amber-fg sm:text-right">{t('submitBlocked', { n: issues.length })}</p>}
     </header>
 
-    {banner && <div className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${banner[0]}`}><span className="inline-flex items-start gap-2 [overflow-wrap:anywhere]"><Info aria-hidden className="mt-0.5 size-4 shrink-0" />{banner[1]}</span>{banner[2]}</div>}
-    {article?.aiAssisted && !aiBannerClosed && <div className="flex items-start justify-between gap-3 rounded-lg border border-tone-blue-border bg-tone-blue-bg px-4 py-3 text-sm text-tone-blue-fg">
-      <span className="inline-flex items-start gap-2 [overflow-wrap:anywhere]"><Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" /><span className="flex flex-col gap-0.5"><strong>{aiText(language)('aiBadge')}</strong><span>{aiText(language)('aiBanner')}</span></span></span>
-      <Button size="icon" variant="ghost" className={`size-7 shrink-0 ${touch}`} aria-label={aiText(language)('closeBanner')} onClick={() => setAiBannerClosed(true)}><X /></Button>
-    </div>}
-    {(error || actions.error) && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
-      <span>{error || actions.error}</span>
-      {article && <Button size="sm" variant="outline" className={touch} onClick={() => void load(article.id)}><RefreshCw />{t('reload')}</Button>}
-    </div>}
-    {optionsError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
-      <span>{optionsError}</span>
-      <Button size="sm" variant="outline" className={touch} onClick={loadOptions}><RefreshCw />{t('retry')}</Button>
-    </div>}
-    {message && <p role="status" className="rounded-lg border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{message}</p>}
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      {banner && <div className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${banner[0]}`}><span className="inline-flex items-start gap-2 [overflow-wrap:anywhere]"><Info aria-hidden className="mt-0.5 size-4 shrink-0" />{banner[1]}</span>{banner[2]}</div>}
+      {article?.aiAssisted && !aiBannerClosed && <div className="flex items-start justify-between gap-3 rounded-xl border border-tone-blue-border bg-tone-blue-bg px-4 py-3 text-sm text-tone-blue-fg">
+        <span className="inline-flex items-start gap-2 [overflow-wrap:anywhere]"><Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" /><span className="flex flex-col gap-0.5"><strong>{aiText(language)('aiBadge')}</strong><span>{aiText(language)('aiBanner')}</span></span></span>
+        <Button size="icon" variant="ghost" className={`size-7 shrink-0 rounded-full ${touch}`} aria-label={aiText(language)('closeBanner')} onClick={() => setAiBannerClosed(true)}><X /></Button>
+      </div>}
+      {(error || actions.error) && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+        <span>{error || actions.error}</span>
+        {article && <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} onClick={() => void load(article.id)}><RefreshCw />{t('reload')}</Button>}
+      </div>}
+      {optionsError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">
+        <span>{optionsError}</span>
+        <Button size="sm" variant="outline" className={`rounded-lg ${touch}`} onClick={loadOptions}><RefreshCw />{t('retry')}</Button>
+      </div>}
+      {message && <p role="status" className="rounded-xl border border-tone-green-border bg-tone-green-bg px-4 py-3 text-sm text-tone-green-fg">{message}</p>}
 
-    {isMobile && <div role="group" aria-label={t('mobileView')} className="grid grid-cols-2 gap-2">
-      {(['compose', 'preview'] as const).map(tab => <Button key={tab} variant={mobileTab === tab ? 'default' : 'outline'} aria-pressed={mobileTab === tab} className="h-11" onClick={() => setMobileTab(tab)}>{t(tab)}</Button>)}
-    </div>}
+      {isMobile && <div role="group" aria-label={t('mobileView')} className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-muted/60 p-1">
+        {(['compose', 'preview'] as const).map(tab => <Button key={tab} variant={mobileTab === tab ? 'default' : 'ghost'} aria-pressed={mobileTab === tab} className="h-10 rounded-lg" onClick={() => setMobileTab(tab)}>{t(tab)}</Button>)}
+      </div>}
 
-    {(!isMobile || mobileTab === 'compose') && metadata}
-    {issues.length > 0 && (!isMobile || mobileTab === 'compose') && (isMobile
-      ? <Button variant="outline" className="h-11 justify-between border-tone-amber-border text-tone-amber-fg" onClick={() => setIssuesSheet(true)}>{t('issuesShort', { n: issues.length })}<ChevronDown className="-rotate-90" /></Button>
-      : <Card className="gap-3 rounded-2xl border-tone-amber-border px-6 py-4"><h2 className="inline-flex items-center gap-2 text-sm font-semibold text-tone-amber-fg"><AlertTriangle aria-hidden className="size-4" />{t('issues', { n: issues.length })}</h2>{issuePanel}</Card>)}
+      {(!isMobile || mobileTab === 'compose') && metadata}
+      {issues.length > 0 && (!isMobile || mobileTab === 'compose') && (isMobile
+        ? <Button variant="outline" className="h-11 justify-between rounded-xl border-tone-amber-border bg-tone-amber-bg/30 text-tone-amber-fg" onClick={() => setIssuesSheet(true)}>{t('issuesShort', { n: issues.length })}<ChevronDown className="-rotate-90" /></Button>
+        : <Card className="gap-3 rounded-2xl border-tone-amber-border bg-tone-amber-bg/20 px-6 py-4 shadow-2xs"><h2 className="inline-flex items-center gap-2 text-sm font-bold text-tone-amber-fg"><AlertTriangle aria-hidden className="size-4" />{t('issues', { n: issues.length })}</h2>{issuePanel}</Card>)}
 
-    {isMobile
-      ? (mobileTab === 'compose' ? source : preview)
-      : <div className="grid gap-6 lg:grid-cols-2">{source}{preview}</div>}
+      {isMobile
+        ? (mobileTab === 'compose' ? source : preview)
+        : <div className="grid gap-6 lg:grid-cols-2">{source}{preview}</div>}
+    </div>
 
-    {isMobile && !readOnly && <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t border-border bg-background p-3">{saveButtons}</div>}
+    {isMobile && !readOnly && <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t border-border bg-card/95 p-3 backdrop-blur-md">{saveButtons}</div>}
 
     <Sheet open={isMobile && issuesSheet && issues.length > 0} onOpenChange={setIssuesSheet}>
       <SheetContent side="bottom" closeLabel={t('close')} className="max-h-[85svh] gap-0">

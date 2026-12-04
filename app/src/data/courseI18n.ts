@@ -247,7 +247,7 @@ export type ModeratorCourseText = ReturnType<typeof moderatorCourseText>
 
 // Reader (catalog, overview, lesson frame, my courses): wireframe section 5.
 const readerVi = {
-  kicker: 'Học trực tuyến', title: 'Khóa học', subtitle: 'Lộ trình có chương và bài học, học thử trước khi bắt đầu.', myCourses: 'Khóa học của tôi', allCourses: 'Tất cả khóa học',
+  kicker: 'Học trực tuyến', title: 'Khóa học', subtitle: 'Hệ thống khóa học lập trình bài bản chia theo từng chương bài rõ ràng, kết hợp video hướng dẫn, tài liệu chi tiết và trợ lý AI giải đáp ngay trong bài học. Bạn có thể học thử các bài mở đầu và theo dõi tiến độ hoàn thành theo từng chặng.', myCourses: 'Khóa học của tôi', allCourses: 'Tất cả khóa học',
   filters: 'Bộ lọc', search: 'Tìm khóa học', searchPlaceholder: 'Tìm khóa học…', clearSearch: 'Xóa từ khóa', tag: 'Thẻ', allTags: 'Mọi thẻ', level: 'Trình độ', allLevels: 'Mọi trình độ', sort: 'Sắp xếp',
   newest: 'Mới nhất', oldest: 'Cũ nhất', topics: 'Chủ đề', allTopics: 'Tất cả', count: '{n} khóa học', list: 'Danh sách khóa học', loading: 'Đang tải khóa học...', loadError: 'Không thể tải khóa học.',
   retry: 'Thử lại', optionsError: 'Không tải được bộ lọc.', empty: 'Chưa có khóa học nào', emptyText: 'Khóa học mới sẽ xuất hiện ở đây.', emptyFiltered: 'Không tìm thấy khóa học phù hợp', emptyFilteredText: 'Thử đổi hoặc xóa bộ lọc.', clearFilters: 'Xóa bộ lọc',
@@ -268,7 +268,7 @@ const readerVi = {
 }
 type ReaderCourseCopy = typeof readerVi
 const readerEn: ReaderCourseCopy = {
-  kicker: 'Online learning', title: 'Courses', subtitle: 'Paths with chapters and lessons; preview before you start.', myCourses: 'My courses', allCourses: 'All courses',
+  kicker: 'Online learning', title: 'Courses', subtitle: 'Structured programming courses organized into clear chapters and lessons, combining guided videos, written walkthroughs, and a built-in lesson AI tutor. Preview introductory lessons anytime and track your learning progress step by step.', myCourses: 'My courses', allCourses: 'All courses',
   filters: 'Filters', search: 'Search courses', searchPlaceholder: 'Search courses…', clearSearch: 'Clear search', tag: 'Tag', allTags: 'All tags', level: 'Level', allLevels: 'All levels', sort: 'Sort',
   newest: 'Newest', oldest: 'Oldest', topics: 'Topics', allTopics: 'All', count: '{n} courses', list: 'Courses', loading: 'Loading courses...', loadError: 'Unable to load courses.',
   retry: 'Retry', optionsError: 'Unable to load the filters.', empty: 'No courses yet', emptyText: 'New courses will appear here.', emptyFiltered: 'No matching courses', emptyFilteredText: 'Try changing or clearing the filters.', clearFilters: 'Clear filters',

@@ -5,7 +5,6 @@ import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { toneFor } from '@/lib/utils'
 import { EmptyState } from '../../components/EmptyState'
 import { MarkdownContent } from '../../components/MarkdownContent'
 import { UserAvatar } from '../../components/UserAvatar'
@@ -77,35 +76,47 @@ export function CourseOverviewPage({ language = 'vi', authenticated = false, cur
   const lessons = flatLessons(course.chapters)
   const firstPreview = lessons.find(lesson => lesson.preview)
   const allOpen = course.chapters.every(chapter => open.has(chapter.id))
-  const tone = toneFor(course.topic.name)
   const TopicIcon = topicIcon(course.topic.name)
+  const topicKey = course.topic.name.trim().toLowerCase()
+  const uniqueTags = course.tags.filter(tag => tag.name.trim().toLowerCase() !== topicKey)
   const continueLesson = course.viewer.enrolled ? course.learning?.continueLesson : null
   const progress = course.viewer.enrolled ? course.learning?.progress : null
   const paid = course.priceAmount > 0
-  const chip = 'inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-semibold'
 
   return <CourseFrame language={language} authenticated={authenticated} courseId={course.id} title={course.title} chapters={course.chapters} viewer={course.viewer} learning={course.learning} priceAmount={course.priceAmount}>
-    {(actions: FrameActions) => <main id="lesson-content" className="tw-page mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6">
+    {(actions: FrameActions) => <main id="lesson-content" className="tw-page mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
       <nav aria-label={t('breadcrumb')} className="text-sm text-muted-foreground"><Link to="/courses" className={cn('hover:text-foreground', touch)}>{t('back')}</Link> › <span className="text-foreground">{course.title}</span></nav>
 
-      <section aria-labelledby="course-title" className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-border/85 bg-linear-to-br from-card via-card to-tone-blue-bg/15 p-5 shadow-sm sm:p-7 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_8px_24px_-6px_rgba(0,0,0,0.45)]">
-        <div aria-hidden className="pointer-events-none absolute -top-20 -right-20 size-56 rounded-full bg-primary/10 blur-3xl" />
-        <ul className="relative flex flex-wrap gap-2">
-          <li><Badge tone={LEVEL_TONE[course.level]} className={chip}>{t(course.level)}</Badge></li>
-          <li><Badge tone="blue" className={chip}><Layers aria-hidden />{t('chapters', { n: course.chapterCount })}</Badge></li>
-          <li><Badge tone="purple" className={chip}><ListChecks aria-hidden />{t('lessons', { n: course.lessonCount })}</Badge></li>
-          <li><Badge tone="slate" className={chip}><CalendarDays aria-hidden /><time dateTime={course.updatedAt}>{t('updated', { date: formatDate(course.updatedAt, language) })}</time></Badge></li>
-        </ul>
-        <ul className="relative flex flex-wrap gap-1.5">
-          <li><Badge tone={tone} className="rounded-lg px-2.5 py-1 font-semibold"><TopicIcon aria-hidden />{course.topic.name}</Badge></li>
-          {course.tags.map(tag => <li key={tag.id}><Badge tone={toneFor(tag.name)} className="rounded-lg px-2.5 py-1"><Hash aria-hidden />{tag.name}</Badge></li>)}
-        </ul>
-        <h1 id="course-title" className="relative text-2xl font-extrabold tracking-tight sm:text-3xl">{course.title}</h1>
-        {course.summary && <p className="relative line-clamp-3 text-base leading-relaxed text-muted-foreground">{course.summary}</p>}
-        <div className="relative flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-4">
+      <section aria-labelledby="course-title" className="tv-hero-wash overflow-hidden rounded-2xl border border-border p-5 shadow-2xs sm:p-7 dark:shadow-none">
+        <div className={cn('grid items-start gap-6', course.coverImageUrl && 'lg:grid-cols-[minmax(0,1fr)_320px]')}>
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={LEVEL_TONE[course.level]} className="font-medium">{t(course.level)}</Badge>
+              <Badge className="border-primary-soft-border bg-primary-soft font-medium text-accent-text"><TopicIcon aria-hidden />{course.topic.name}</Badge>
+            </div>
+            <h1 id="course-title" className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{course.title}</h1>
+            {course.summary && <p className="line-clamp-3 text-base leading-relaxed text-muted-foreground">{course.summary}</p>}
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-muted-foreground">
+              <li className="inline-flex items-center gap-1.5"><Layers className="size-3.5 text-accent-text" aria-hidden />{t('chapters', { n: course.chapterCount })}</li>
+              <li className="inline-flex items-center gap-1.5"><ListChecks className="size-3.5 text-accent-text" aria-hidden />{t('lessons', { n: course.lessonCount })}</li>
+              <li className="inline-flex items-center gap-1.5"><CalendarDays className="size-3.5" aria-hidden /><time dateTime={course.updatedAt}>{t('updated', { date: formatDate(course.updatedAt, language) })}</time></li>
+            </ul>
+            {uniqueTags.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5">
+                {uniqueTags.map(tag => <li key={tag.id}><Badge variant="secondary" className="font-normal text-muted-foreground"><Hash aria-hidden />{tag.name}</Badge></li>)}
+              </ul>
+            )}
+          </div>
+          {course.coverImageUrl && (
+            <div className="overflow-hidden rounded-xl border border-border bg-muted">
+              <img src={course.coverImageUrl} alt="" className="aspect-[16/10] w-full object-cover" />
+            </div>
+          )}
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
           <span className="flex items-center gap-2.5">
-            <UserAvatar name={course.author.fullName} url={course.author.avatarUrl} className="size-10 text-xs ring-2 ring-accent-text/25 ring-offset-2 ring-offset-card" />
-            <span className="flex flex-col leading-tight"><span className="text-sm font-semibold">{course.author.fullName}</span><span className="text-[11px] tracking-wide text-muted-foreground uppercase">{t('author')}</span></span>
+            <UserAvatar name={course.author.fullName} url={course.author.avatarUrl} className="size-9 text-xs" />
+            <span className="flex flex-col leading-tight"><span className="text-sm font-semibold">{course.author.fullName}</span><span className="text-[11px] text-muted-foreground">{t('author')}</span></span>
             {course.viewer.canStart && course.author.id !== currentUserId && (
               <Button
                 type="button"
@@ -113,7 +124,7 @@ export function CourseOverviewPage({ language = 'vi', authenticated = false, cur
                 size="sm"
                 disabled={messagingAuthor}
                 onClick={() => void handleMessageAuthor(course.id)}
-                className={cn('ml-1', touch)}
+                className={cn('ml-1 rounded-full', touch)}
               >
                 <MessageCircle aria-hidden />
                 {mt('messageAuthor')}
@@ -123,23 +134,22 @@ export function CourseOverviewPage({ language = 'vi', authenticated = false, cur
           <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
             <PriceChip amount={course.priceAmount} language={language} className="px-3 py-1 text-sm max-sm:self-start" />
             {course.viewer.enrolled
-              ? continueLesson && <Button asChild className={touch}><Link to={`/courses/${course.id}/lessons/${continueLesson.id}`}><PlayCircle aria-hidden />{t('continueAt', { title: continueLesson.title })}</Link></Button>
+              ? continueLesson && <Button asChild className={cn('rounded-full px-5', touch)}><Link to={`/courses/${course.id}/lessons/${continueLesson.id}`}><PlayCircle aria-hidden />{t('continueAt', { title: continueLesson.title })}</Link></Button>
               : course.viewer.canStart && paid
-                ? <Button type="button" className={touch} disabled={actions.starting} onClick={() => authenticated ? void actions.buy() : actions.askLogin(`/courses/${course.id}`)}>{t('buy')}</Button>
+                ? <Button type="button" className={cn('rounded-full px-5', touch)} disabled={actions.starting} onClick={() => authenticated ? void actions.buy() : actions.askLogin(`/courses/${course.id}`)}>{t('buy')}</Button>
                 : course.viewer.canStart
-                ? <Button type="button" className={touch} disabled={actions.starting} onClick={() => authenticated ? void actions.start() : actions.askLogin(`/courses/${course.id}`)}><PlayCircle aria-hidden />{t('startLearning')}</Button>
+                ? <Button type="button" className={cn('rounded-full px-5', touch)} disabled={actions.starting} onClick={() => authenticated ? void actions.start() : actions.askLogin(`/courses/${course.id}`)}><PlayCircle aria-hidden />{t('startLearning')}</Button>
                 : <p className="text-sm text-muted-foreground">{t('ownerNote')}</p>}
-            {firstPreview && <Button asChild variant="outline" className={touch}><Link to={`/courses/${course.id}/lessons/${firstPreview.id}`}>{t('preview')}</Link></Button>}
+            {firstPreview && <Button asChild variant="outline" className={cn('rounded-full px-5', touch)}><Link to={`/courses/${course.id}/lessons/${firstPreview.id}`}>{t('preview')}</Link></Button>}
           </div>
         </div>
-        {progress && <div className="relative flex flex-col gap-1.5 rounded-xl border border-border/60 bg-background/40 p-3.5"><ProgressBar percent={progress.percent} label={t('progressLabel')} /><p className="text-xs font-medium text-muted-foreground">{t('progress', { x: progress.completed, y: progress.total, p: progress.percent })}</p></div>}
-        {paid && !course.viewer.enrolled && course.viewer.canStart && <p className="text-sm text-muted-foreground"><span aria-hidden>ⓘ </span>{t('noRefund')}</p>}
-        {actions.startError && <p role="alert" className="text-sm text-danger">{actions.startError}</p>}
-        {messageError && <p role="alert" className="text-sm text-danger">{messageError}</p>}
+        {progress && <div className="mt-4 flex flex-col gap-1.5 rounded-xl border border-border bg-background/70 p-3.5"><ProgressBar percent={progress.percent} label={t('progressLabel')} /><p className="text-xs font-medium text-muted-foreground">{t('progress', { x: progress.completed, y: progress.total, p: progress.percent })}</p></div>}
+        {paid && !course.viewer.enrolled && course.viewer.canStart && <p className="mt-3 text-sm text-muted-foreground"><span aria-hidden>ⓘ </span>{t('noRefund')}</p>}
+        {actions.startError && <p role="alert" className="mt-3 text-sm text-danger">{actions.startError}</p>}
+        {messageError && <p role="alert" className="mt-3 text-sm text-danger">{messageError}</p>}
       </section>
 
-      {course.coverImageUrl && <img src={course.coverImageUrl} alt="" className="aspect-video w-full rounded-2xl border border-border/80 object-cover shadow-md" />}
-      {course.description && <section aria-labelledby="course-intro" className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-5 shadow-xs sm:p-6"><h2 id="course-intro" className="text-xl font-bold">{t('introTitle')}</h2><MarkdownContent content={course.description} language={language} /></section>}
+      {course.description && <section aria-labelledby="course-intro" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xs sm:p-6 dark:shadow-none"><h2 id="course-intro" className="text-xl font-bold">{t('introTitle')}</h2><MarkdownContent content={course.description} language={language} /></section>}
 
       <section aria-labelledby="course-content" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
