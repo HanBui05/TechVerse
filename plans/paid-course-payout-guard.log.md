@@ -4,14 +4,14 @@ Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Brief: [`paid-course-payo
 
 ## Bắt đầu từ đây (cập nhật 2026-12-04)
 
-- **Task tiếp:** Cuối module — Codex đồng bộ spec theo log · Giao diện: Không
+- **Task tiếp:** Cuối module — đồng bộ spec theo log: chờ người dùng chọn người làm (không dùng Codex) · Giao diện: Không
 - Task 1, Task 2 đã nhận (2026-12-04).
 - Nhánh `feature/paid-course-payout-guard` tạo từ `feature/ui-redesign` (16d7fb9) vì form tác giả đã được redesign ở đó.
 
 ## Quyết định người dùng chưa có trong spec
 
 - 2026-12-04 — Chỉ xét dữ liệu mới, dữ liệu cũ để yên; xử lý ngoại lệ càng chặt càng tốt (đã đưa vào bảng Task 1).
-- 2026-12-04 — Bỏ Codex review cho Task 1 và Task 2 (người dùng yêu cầu).
+- 2026-12-04 — Bỏ Codex review cho Task 1 và Task 2; dừng cả bước Codex đồng bộ spec, không chạy Codex nữa trong module này (người dùng yêu cầu).
 - 2026-12-04 — Duyệt brief làn nhẹ + khung popup làm wireframe; khóa có phí cũ của tác giả chưa khai tài khoản giữ nguyên, chỉ chặn khi đổi giá.
 
 ## Lệch khác spec
