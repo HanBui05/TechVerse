@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { LessonTutor } from './LessonTutorSheet'
 import { setAccessToken } from '../../services/api/client'
+import { clearTutorHistory } from '../../services/courseService'
 import { json } from './fixtures'
 
 type Frame = [string, object]
@@ -34,7 +35,7 @@ beforeEach(() => {
   fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => String(input).endsWith('/tutor:stream') ? replies.shift()!(init?.signal) : json(quota))
   vi.stubGlobal('fetch', fetchMock)
 })
-afterEach(() => { cleanup(); setAccessToken(null); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); setAccessToken(null); vi.unstubAllGlobals(); sessionStorage.clear() })
 
 const user = userEvent.setup()
 const renderTutor = (props: Partial<Parameters<typeof LessonTutor>[0]> = {}) => render(<MemoryRouter><LessonTutor courseId="c1" lessonId="l1" language="vi" authenticated hasText askLogin={() => {}} {...props} /></MemoryRouter>)
@@ -132,4 +133,35 @@ it('sends only the six latest messages, each cut to the server limit of 2000 cha
   for (const n of [1, 2, 3, 4, 5]) { await ask(`Q${n}`); await screen.findByText(n === 1 ? long : `A${n}`); await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi' })).toBeTruthy()) }
   expect(body(1).history).toEqual([{ role: 'USER', content: 'Q1' }, { role: 'ASSISTANT', content: 'x'.repeat(2000) }])
   expect(body(4).history).toEqual([['Q2', 'A2'], ['Q3', 'A3'], ['Q4', 'A4']].flatMap(([q, a]) => [{ role: 'USER', content: q }, { role: 'ASSISTANT', content: a }]))
+})
+
+it('keeps each lesson conversation in this tab across a reload; an answer cut off by the reload comes back stopped', async () => {
+  replies.push(reply([meta, ['delta', { text: 'Đang trả' }]], { hold: true }))
+  renderTutor()
+  await open()
+  await ask('Hỏi')
+  await screen.findByText('Đang trả')
+  cleanup()
+
+  renderTutor({ lessonId: 'l2' })
+  await open()
+  expect(screen.queryByText('Hỏi')).toBeNull()
+  cleanup()
+
+  renderTutor()
+  await open()
+  expect(screen.getByText('Hỏi')).toBeTruthy()
+  expect(screen.getByText('Đang trả')).toBeTruthy()
+  replies.push(reply(answer('Tiếp')))
+  await ask('Giải thích thêm')
+  await screen.findByText('Tiếp')
+  expect(body(1).history).toEqual([{ role: 'USER', content: 'Hỏi' }, { role: 'ASSISTANT', content: 'Đang trả' }])
+})
+
+it('clears only tutor conversations on sign-out', () => {
+  sessionStorage.setItem('techverse-tutor:c1:l1', '[]')
+  sessionStorage.setItem('other', 'x')
+  clearTutorHistory()
+  expect(sessionStorage.getItem('techverse-tutor:c1:l1')).toBeNull()
+  expect(sessionStorage.getItem('other')).toBe('x')
 })

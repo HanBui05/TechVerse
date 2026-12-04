@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { MarkdownContent } from '../../components/MarkdownContent'
 import { tutorError, tutorText } from '../../data/courseI18n'
-import { lessonTutor } from '../../services/courseService'
+import { lessonTutor, TUTOR_HISTORY_PREFIX } from '../../services/courseService'
 import type { AiQuota } from '../../types/aiAssist'
 import type { Language } from '../../types/preferences'
 import { touch } from './courseParts'
@@ -15,13 +15,22 @@ const MAX_QUESTION = 500
 const MAX_HISTORY = 6 // messages, as the server accepts
 const MAX_TURN_CHARS = 2000 // per history message, as the server accepts; AI answers can be longer
 const SHOW_COUNT_FROM = 400
+const MAX_SAVED_TURNS = 20
 
 type Turn = { id: number; question: string; answer: string; status: 'streaming' | 'done' | 'stopped' | 'error'; cut: boolean; error?: ReturnType<typeof tutorError> }
+
+// An answer still streaming when the tab reloaded can never finish, so it comes back as stopped.
+function savedTurns(key: string): Turn[] {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? '[]')
+    return Array.isArray(saved) ? saved.map((turn: Turn) => turn.status === 'streaming' ? { ...turn, status: 'stopped' as const } : turn) : []
+  } catch { return [] }
+}
 
 /**
  * “Ask AI about this lesson”: opener beside the title plus a non-modal corner dock so readers can view/scroll
  * the lesson alongside the AI conversation without any dimmed backdrop.
- * The conversation lives only in this component's state; the page remounts it (`key`) per lesson, which also aborts a running answer.
+ * The conversation is kept per lesson in sessionStorage; the page remounts this (`key`) per lesson, which also aborts a running answer.
  */
 export function LessonTutor({ courseId, lessonId, language, authenticated, hasText, askLogin, onOpenChange: notifyOpenChange }: {
   courseId: string; lessonId: string; language: Language; authenticated: boolean; hasText: boolean; askLogin: () => void; onOpenChange?: (open: boolean) => void
@@ -31,13 +40,14 @@ export function LessonTutor({ courseId, lessonId, language, authenticated, hasTe
   const descId = useId()
   const [open, setOpen] = useState(false)
   const [wide, setWide] = useState(false)
-  const [turns, setTurns] = useState<Turn[]>([])
+  const storageKey = `${TUTOR_HISTORY_PREFIX}${courseId}:${lessonId}`
+  const [turns, setTurns] = useState<Turn[]>(() => savedTurns(storageKey))
   const [text, setText] = useState('')
   const [inputError, setInputError] = useState(false)
   const [quota, setQuota] = useState<AiQuota | null | undefined>(undefined) // undefined: not read yet, null: unreadable
   const [behind, setBehind] = useState(false)
   const abort = useRef<AbortController | null>(null)
-  const seq = useRef(0)
+  const seq = useRef(Math.max(0, ...turns.map(turn => turn.id)))
   const quotaRevision = useRef(0)
   const refund = useRef<ReturnType<typeof setTimeout>>(undefined)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -48,6 +58,9 @@ export function LessonTutor({ courseId, lessonId, language, authenticated, hasTe
   const count = text.trim().length
 
   useEffect(() => () => { abort.current?.abort(); clearTimeout(refund.current) }, [])
+  useEffect(() => {
+    try { sessionStorage.setItem(storageKey, JSON.stringify(turns.slice(-MAX_SAVED_TURNS))) } catch { /* storage full or blocked: the chat still works, it just won't survive a reload */ }
+  }, [storageKey, turns])
   // Auto-scroll to the newest text unless the reader scrolled up; then offer a jump instead.
   useEffect(() => {
     const el = log.current

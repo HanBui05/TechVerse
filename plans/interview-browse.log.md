@@ -10,7 +10,7 @@ Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Spec: [`interview-browse.
 
 ## Quyết định người dùng chưa có trong spec
 
-- 2026-12-04 — (ngoài module này, thuộc `course-ai-tutor`) Hội thoại Gia sư AI sẽ lưu `sessionStorage` (khóa theo user + bài, xóa khi đăng xuất, lượt đang stream khôi phục thành “đã dừng”); không lưu server. Chưa làm.
+- 2026-12-04 — (ngoài module này, thuộc `course-ai-tutor`) Hội thoại Gia sư AI lưu `sessionStorage` (theo bài, xóa khi mất phiên, lượt đang stream khôi phục thành “đã dừng”); không lưu server. Đã làm (xem nhật ký). Tác giả gỡ học viên: không làm.
 
 - 2026-12-04 — Bỏ Codex review cho Task 1 + 2 (Codex lỗi 503 tài khoản model, 3 lần).
 - 2026-12-04 — Chốt 2 tầng; duyệt spec + wireframe; bỏ vòng Codex phản biện spec, triển khai luôn Task 1 + 2 rồi đưa Codex review/test.
@@ -27,6 +27,12 @@ Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Spec: [`interview-browse.
 - `/interview/questions` gọi thêm `topics()` để lấy logo cho thẻ; lỗi thì thẻ hiện chữ viết tắt.
 
 ## Nhật ký phiên
+### 2026-12-04 — Gia sư AI giữ hội thoại trong tab (người dùng giao thẳng, thuộc `course-ai-tutor`)
+- Nhánh `feature/ui-redesign` (tạo từ interview-browse, commit `fb01fdf` gom toàn bộ ui-redesign dở của phiên khác).
+- `LessonTutorSheet.tsx` lưu/khôi phục `sessionStorage` khóa `techverse-tutor:<course>:<lesson>`, tối đa 20 lượt, lượt đang stream → “đã dừng”; `App.tsx` gọi `clearTutorHistory()` (`courseService.ts`) khi không còn đăng nhập (đăng xuất, mọi thiết bị, hết phiên, callback Google).
+- Lệch khác spec: spec ghi “không lưu hội thoại” — vẫn không lưu server; khóa không theo user (xóa khi mất phiên thay thế).
+- Test: `LessonTutorSheet.test.tsx` + `App.courses.test.tsx` 14/14, build đạt. Chưa kiểm bằng mắt.
+- Bài học: `courseService.ts` trộn LF/CRLF — Edit chuẩn hóa cả file (diff 532 dòng); sửa bằng Python giữ byte gốc.
 ### 2026-12-04 — Nhận Task 1 + 2, commit
 - Commit cục bộ `c698cae` (feat interview), `ae21cac` (compose/nginx), `d2a5e9a` (plans); không chạy lại test (đã kiểm phiên trước).
 - File ui-redesign do phiên khác sửa song song, để ngoài commit.

@@ -15,6 +15,7 @@ import { login as loginWithApi, logout as logoutFromApi, logoutAll as logoutAllF
 import { setAccessToken } from './services/api/client'
 import { register as registerWithApi } from './services/registerService'
 import { getMyProfile, type UserProfile } from './services/profileService'
+import { clearTutorHistory } from './services/courseService'
 
 // Pages export by name; each lazy page becomes its own chunk, so the first visit loads only the shell and its route.
 function lazyPage<K extends string, M extends Record<K, ComponentType<any>>>(load: () => Promise<M>, name: K) {
@@ -131,6 +132,8 @@ export default function App() {
   const t = copy[language]
   useEffect(() => { localStorage.setItem('techverse-theme', theme); document.documentElement.dataset.theme = theme }, [theme])
   useEffect(() => { localStorage.setItem('techverse-language', language); document.documentElement.lang = language }, [language])
+  // Every way of losing the session (sign-out, all devices, expiry, a fresh Google callback) passes through here.
+  useEffect(() => { if (!authenticated) clearTutorHistory() }, [authenticated])
   const toggleTheme = useCallback(() => setTheme(prev => prev === 'dark' ? 'light' : 'dark'), [])
   const toggleLanguage = useCallback(() => setLanguage(prev => prev === 'vi' ? 'en' : 'vi'), [])
   useEffect(() => {
