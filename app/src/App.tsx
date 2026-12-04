@@ -51,6 +51,8 @@ const PracticeAttemptReviewPage = lazyPage(() => import('./pages/Practice/Practi
 const PracticeHistoryPage = lazyPage(() => import('./pages/Practice/PracticeHistoryPage'), 'PracticeHistoryPage')
 const InterviewListPage = lazyPage(() => import('./pages/Interview/InterviewListPage'), 'InterviewListPage')
 const InterviewDetailPage = lazyPage(() => import('./pages/Interview/InterviewDetailPage'), 'InterviewDetailPage')
+const InterviewTopicsPage = lazyPage(() => import('./pages/Interview/InterviewTopicsPage'), 'InterviewTopicsPage')
+const InterviewStudyPage = lazyPage(() => import('./pages/Interview/InterviewStudyPage'), 'InterviewStudyPage')
 const ForumListPage = lazyPage(() => import('./pages/Forum/ForumListPage'), 'ForumListPage')
 const ForumQuestionEditorPage = lazyPage(() => import('./pages/Forum/ForumQuestionEditorPage'), 'ForumQuestionEditorPage')
 const ForumQuestionDetailPage = lazyPage(() => import('./pages/Forum/ForumQuestionDetailPage'), 'ForumQuestionDetailPage')
@@ -221,7 +223,9 @@ export default function App() {
       <Route path="/practice/:id/attempt" element={<AuthRoute authenticated={authenticated} returnTo={location.pathname}><ReaderRoute roles={roles}><PracticeAttemptPage language={language} /></ReaderRoute></AuthRoute>} />
       <Route path="/me/practice" element={<AuthRoute authenticated={authenticated} returnTo="/me/practice"><ReaderRoute roles={roles}><PracticeHistoryPage language={language} /></ReaderRoute></AuthRoute>} />
       <Route path="/me/practice/:attemptId" element={<AuthRoute authenticated={authenticated} returnTo={location.pathname}><ReaderRoute roles={roles}><PracticeAttemptReviewPage language={language} /></ReaderRoute></AuthRoute>} />
-      <Route path="/interview" element={<ReaderRoute roles={roles}><InterviewListPage language={language} authenticated={authenticated} /></ReaderRoute>} />
+      <Route path="/interview" element={<ReaderRoute roles={roles}><InterviewTopicsPage language={language} authenticated={authenticated} /></ReaderRoute>} />
+      <Route path="/interview/topics/:topicId" element={<ReaderRoute roles={roles}><InterviewStudyPage language={language} authenticated={authenticated} /></ReaderRoute>} />
+      <Route path="/interview/questions" element={<ReaderRoute roles={roles}><InterviewListPage language={language} authenticated={authenticated} /></ReaderRoute>} />
       <Route path="/interview/:id" element={<ReaderRoute roles={roles}><InterviewDetailPage language={language} authenticated={authenticated} /></ReaderRoute>} />
       <Route path="/forum" element={<ForumListPage language={language} authenticated={authenticated} />} />
       <Route path="/forum/new" element={<AuthRoute authenticated={authenticated} returnTo="/forum/new"><ForumQuestionEditorPage language={language} /></AuthRoute>} />

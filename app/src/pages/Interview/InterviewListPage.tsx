@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPagination } from '../Admin/AdminPagination'
 import { SaveToggle } from '../../components/articles/ArticleSaveButton'
 import { EmptyState } from '../../components/EmptyState'
+import { TopicIcon, useBrandIcons } from '../Admin/topicIcons'
 import { interviewLevelTone } from '../Author/InterviewQuestions/AuthorInterviewQuestionsPage'
 import { fieldLabel } from '../Author/AuthorBlogsPage'
 import {
@@ -88,6 +89,12 @@ function InterviewCardSaveButton({
 export function InterviewListPage({ language = 'vi', authenticated = false }: { language?: Language; authenticated?: boolean }) {
   const t = learnerInterviewText(language)
   const [searchParams, setSearchParams] = useSearchParams()
+  const icons = useBrandIcons()
+  // Topic logos come from the overview endpoint; without it the cards fall back to initials.
+  const [topicIcons, setTopicIcons] = useState<Map<string, string | null>>(new Map())
+  useEffect(() => {
+    publicInterviews.topics().then(all => setTopicIcons(new Map(all.map(x => [x.id, x.icon])))).catch(() => {})
+  }, [])
   const filter = interviewFilter(searchParams, authenticated)
   const [keyword, setKeyword] = useState(filter.keyword)
   const [topics, setTopics] = useState<ArticleOption[]>([])
@@ -152,7 +159,13 @@ export function InterviewListPage({ language = 'vi', authenticated = false }: { 
   return (
     <main className="tw-page mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-1.5 border-b border-border pb-6">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t('heading')}</h1>
+        <Link
+          to="/interview"
+          className="inline-flex items-center gap-1 self-start text-sm font-medium text-muted-foreground transition-colors pointer-coarse:min-h-11 hover:text-foreground"
+        >
+          ‹ {t('backToTopics')}
+        </Link>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t('allQuestionsHeading')}</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">{t('subtitle')}</p>
       </header>
 
@@ -272,6 +285,7 @@ export function InterviewListPage({ language = 'vi', authenticated = false }: { 
                     <div className="flex flex-col gap-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <TopicIcon icon={topicIcons.get(item.topic.id)} name={item.topic.name} icons={icons} className="size-8 rounded-lg" />
                           <Badge tone={interviewLevelTone(item.level)}>{interviewLevelLabel[item.level][language]}</Badge>
                           <Badge tone="slate">{item.topic.name}</Badge>
                           {item.hasHint && (

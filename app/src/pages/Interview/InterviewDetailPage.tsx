@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, Bookmark, CheckCircle2, Eye, EyeOff, Lightbulb, Lock, RefreshCw, Sparkles } from 'lucide-react'
+import { AlertTriangle, Bookmark, CheckCircle2, ChevronRight, Eye, EyeOff, Lightbulb, Lock, RefreshCw, Sparkles } from 'lucide-react'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -19,7 +19,7 @@ import {
 } from '../../data/interviewI18n'
 import { publicInterviews, validateFeedbackAnswer } from '../../services/interviewService'
 import type { AiQuota } from '../../types/aiAssist'
-import type { InterviewAnswerResponse, InterviewFeedback, InterviewVerdict, PublishedInterviewQuestion } from '../../types/interview'
+import type { InterviewAnswerResponse, InterviewFeedback, InterviewVerdict, InterviewViewerState, PublishedInterviewQuestion } from '../../types/interview'
 import type { Language } from '../../types/preferences'
 
 const touch = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11'
@@ -35,58 +35,21 @@ const quotaOfError = (e: unknown) => (e as { quota?: AiQuota | null })?.quota ??
 export function InterviewDetailPage({ language = 'vi', authenticated = false }: { language?: Language; authenticated?: boolean }) {
   const { id = '' } = useParams()
   const t = learnerInterviewText(language)
-  const navigate = useNavigate()
 
   const [item, setItem] = useState<PublishedInterviewQuestion | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'gone' | 'error'>('loading')
   const [error, setError] = useState('')
   const [run, setRun] = useState(0)
 
-  // Viewer mark state (optimistic with rollback)
-  const [reviewed, setReviewed] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [markError, setMarkError] = useState('')
-  const reviewedConfirmed = useRef(false)
-  const savedConfirmed = useRef(false)
-
-  // Lazy /answer state (fetched once on first click of either Show hint or Show sample answer)
-  const [answerData, setAnswerData] = useState<InterviewAnswerResponse | null>(null)
-  const [answerLoading, setAnswerLoading] = useState(false)
-  const [answerError, setAnswerError] = useState('')
-  const [hintOpen, setHintOpen] = useState(false)
-  const [sampleOpen, setSampleOpen] = useState(false)
-  const pendingReveal = useRef<'hint' | 'sample'>('sample')
-
-  // Practice & AI feedback state
-  const [userAnswer, setUserAnswer] = useState('')
-  const [answerValidationError, setAnswerValidationError] = useState('')
-  const [quota, setQuota] = useState<AiQuota | null>(null)
-  const [feedbackBusy, setFeedbackBusy] = useState(false)
-  const [feedbackError, setFeedbackError] = useState('')
-  const [feedbackRetryable, setFeedbackRetryable] = useState(false)
-  const [feedback, setFeedback] = useState<InterviewFeedback | null>(null)
-
   useEffect(() => {
     let live = true
     setState('loading')
     setError('')
-    setAnswerData(null)
-    setAnswerError('')
-    setHintOpen(false)
-    setSampleOpen(false)
-    setFeedback(null)
-    setFeedbackError('')
     publicInterviews
       .detail(id)
       .then(result => {
         if (!live) return
         setItem(result)
-        const initReviewed = result.viewer?.reviewed ?? false
-        const initSaved = result.viewer?.saved ?? false
-        setReviewed(initReviewed)
-        setSaved(initSaved)
-        reviewedConfirmed.current = initReviewed
-        savedConfirmed.current = initSaved
         setState('ready')
       })
       .catch(e => {
@@ -98,122 +61,6 @@ export function InterviewDetailPage({ language = 'vi', authenticated = false }: 
       live = false
     }
   }, [id, run, language, authenticated]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!authenticated) return
-    let live = true
-    publicInterviews
-      .feedbackQuota()
-      .then(q => {
-        if (live) setQuota(q)
-      })
-      .catch(() => {
-        // Temporary 503 on quota fetch: hide remaining count and leave button enabled
-        if (live) setQuota(null)
-      })
-    return () => {
-      live = false
-    }
-  }, [authenticated, id])
-
-  const fetchAnswerIfNeeded = async (target: 'hint' | 'sample') => {
-    pendingReveal.current = target
-    if (answerData) {
-      if (target === 'hint') setHintOpen(v => !v)
-      else setSampleOpen(v => !v)
-      return
-    }
-    if (answerLoading || !item) return
-    setAnswerLoading(true)
-    setAnswerError('')
-    try {
-      const loaded = await publicInterviews.answer(item.id)
-      setAnswerData(loaded)
-      if (target === 'hint') setHintOpen(true)
-      else setSampleOpen(true)
-    } catch (e) {
-      if (learnerInterviewErrorKind(e) === 'login') {
-        navigate('/login', { state: { returnTo: `/interview/${item.id}` } })
-        return
-      }
-      if (learnerInterviewErrorKind(e) === 'gone') {
-        setState('gone')
-        return
-      }
-      setAnswerError(learnerInterviewErrorText(e, language, t('loadError')))
-    } finally {
-      setAnswerLoading(false)
-    }
-  }
-
-  const toggleReviewed = async () => {
-    if (!item) return
-    const next = !reviewed
-    setReviewed(next)
-    setMarkError('')
-    try {
-      const res = await publicInterviews.mark(item.id, { reviewed: next })
-      reviewedConfirmed.current = res.reviewed
-      setReviewed(res.reviewed)
-    } catch (e) {
-      setReviewed(reviewedConfirmed.current)
-      setMarkError(learnerInterviewErrorText(e, language, t('loadError')))
-    }
-  }
-
-  const toggleSaved = async () => {
-    if (!item) return
-    const next = !saved
-    setSaved(next)
-    setMarkError('')
-    try {
-      const res = await publicInterviews.mark(item.id, { saved: next })
-      savedConfirmed.current = res.saved
-      setSaved(res.saved)
-    } catch (e) {
-      setSaved(savedConfirmed.current)
-      setMarkError(learnerInterviewErrorText(e, language, t('loadError')))
-    }
-  }
-
-  const quotaOut = quota !== null && quota.remaining <= 0
-
-  const submitFeedback = async () => {
-    if (!item || feedbackBusy || quotaOut) return
-    const errKey = validateFeedbackAnswer(userAnswer)
-    if (errKey) {
-      setAnswerValidationError(t(errKey))
-      return
-    }
-    setAnswerValidationError('')
-    setFeedbackBusy(true)
-    setFeedbackError('')
-    setFeedbackRetryable(false)
-    try {
-      const { feedback: res, quota: nextQuota } = await publicInterviews.feedback(item.id, userAnswer)
-      if (nextQuota) setQuota(nextQuota)
-      setFeedback(res)
-    } catch (e) {
-      const errQuota = quotaOfError(e)
-      if (errQuota) setQuota(errQuota)
-      const kind = learnerInterviewErrorKind(e)
-      if (kind === 'login') {
-        navigate('/login', { state: { returnTo: `/interview/${item.id}` } })
-        return
-      }
-      if (kind === 'gone') {
-        setState('gone')
-        return
-      }
-      if (kind === 'quota') {
-        setQuota(old => ({ limit: old?.limit ?? null, remaining: 0 }))
-      }
-      setFeedbackError(learnerInterviewErrorText(e, language, t('loadError')))
-      setFeedbackRetryable(kind === 'retry' || kind === 'busy')
-    } finally {
-      setFeedbackBusy(false)
-    }
-  }
 
   const frame = (body: ReactNode) => (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 pb-20 sm:px-6 lg:px-8">{body}</main>
@@ -254,14 +101,196 @@ export function InterviewDetailPage({ language = 'vi', authenticated = false }: 
 
   return frame(
     <>
-      <Link
-        to="/interview"
-        className="inline-flex items-center gap-1 self-start pointer-coarse:min-h-11 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        ‹ {t('back')}
-      </Link>
+      <nav aria-label={t('back')} className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+        <Link to="/interview" className="inline-flex items-center pointer-coarse:min-h-11 font-medium transition-colors hover:text-foreground">
+          {t('back')}
+        </Link>
+        <ChevronRight aria-hidden className="size-4" />
+        <Link
+          to={`/interview/topics/${item.topic.id}?q=${item.id}`}
+          className="inline-flex items-center pointer-coarse:min-h-11 font-medium text-foreground transition-colors hover:text-accent-text"
+        >
+          {item.topic.name}
+        </Link>
+      </nav>
+      <InterviewQuestionBody
+        key={item.id}
+        item={item}
+        language={language}
+        authenticated={authenticated}
+        returnTo={`/interview/${item.id}`}
+        onGone={() => setState('gone')}
+      />
+    </>,
+  )
+}
 
+/** The question being studied: hint, sample answer, marks and AI feedback. Remount with `key={item.id}` to reset. */
+export function InterviewQuestionBody({
+  item,
+  language,
+  authenticated,
+  returnTo,
+  onGone,
+  onViewerChange,
+  toolbar,
+}: {
+  item: PublishedInterviewQuestion
+  language: Language
+  authenticated: boolean
+  returnTo: string
+  onGone: () => void
+  onViewerChange?: (viewer: InterviewViewerState) => void
+  toolbar?: ReactNode
+}) {
+  const t = learnerInterviewText(language)
+  const navigate = useNavigate()
+  const initial = item.viewer
+
+  // Viewer mark state (optimistic with rollback)
+  const [reviewed, setReviewed] = useState(initial?.reviewed ?? false)
+  const [saved, setSaved] = useState(initial?.saved ?? false)
+  const [markError, setMarkError] = useState('')
+  const reviewedConfirmed = useRef(initial?.reviewed ?? false)
+  const savedConfirmed = useRef(initial?.saved ?? false)
+
+  // Lazy /answer state (fetched once on first click of either Show hint or Show sample answer)
+  const [answerData, setAnswerData] = useState<InterviewAnswerResponse | null>(null)
+  const [answerLoading, setAnswerLoading] = useState(false)
+  const [answerError, setAnswerError] = useState('')
+  const [hintOpen, setHintOpen] = useState(false)
+  const [sampleOpen, setSampleOpen] = useState(false)
+  const pendingReveal = useRef<'hint' | 'sample'>('sample')
+
+  // Practice & AI feedback state
+  const [userAnswer, setUserAnswer] = useState('')
+  const [answerValidationError, setAnswerValidationError] = useState('')
+  const [quota, setQuota] = useState<AiQuota | null>(null)
+  const [feedbackBusy, setFeedbackBusy] = useState(false)
+  const [feedbackError, setFeedbackError] = useState('')
+  const [feedbackRetryable, setFeedbackRetryable] = useState(false)
+  const [feedback, setFeedback] = useState<InterviewFeedback | null>(null)
+
+  useEffect(() => {
+    if (!authenticated) return
+    let live = true
+    publicInterviews
+      .feedbackQuota()
+      .then(q => {
+        if (live) setQuota(q)
+      })
+      .catch(() => {
+        // Temporary 503 on quota fetch: hide remaining count and leave button enabled
+        if (live) setQuota(null)
+      })
+    return () => {
+      live = false
+    }
+  }, [authenticated])
+
+  const fetchAnswerIfNeeded = async (target: 'hint' | 'sample') => {
+    pendingReveal.current = target
+    if (answerData) {
+      if (target === 'hint') setHintOpen(v => !v)
+      else setSampleOpen(v => !v)
+      return
+    }
+    if (answerLoading) return
+    setAnswerLoading(true)
+    setAnswerError('')
+    try {
+      const loaded = await publicInterviews.answer(item.id)
+      setAnswerData(loaded)
+      if (target === 'hint') setHintOpen(true)
+      else setSampleOpen(true)
+    } catch (e) {
+      if (learnerInterviewErrorKind(e) === 'login') {
+        navigate('/login', { state: { returnTo } })
+        return
+      }
+      if (learnerInterviewErrorKind(e) === 'gone') {
+        onGone()
+        return
+      }
+      setAnswerError(learnerInterviewErrorText(e, language, t('loadError')))
+    } finally {
+      setAnswerLoading(false)
+    }
+  }
+
+  const toggleReviewed = async () => {
+    const next = !reviewed
+    setReviewed(next)
+    setMarkError('')
+    try {
+      const res = await publicInterviews.mark(item.id, { reviewed: next })
+      reviewedConfirmed.current = res.reviewed
+      setReviewed(res.reviewed)
+      onViewerChange?.(res)
+    } catch (e) {
+      setReviewed(reviewedConfirmed.current)
+      setMarkError(learnerInterviewErrorText(e, language, t('loadError')))
+    }
+  }
+
+  const toggleSaved = async () => {
+    const next = !saved
+    setSaved(next)
+    setMarkError('')
+    try {
+      const res = await publicInterviews.mark(item.id, { saved: next })
+      savedConfirmed.current = res.saved
+      setSaved(res.saved)
+      onViewerChange?.(res)
+    } catch (e) {
+      setSaved(savedConfirmed.current)
+      setMarkError(learnerInterviewErrorText(e, language, t('loadError')))
+    }
+  }
+
+  const quotaOut = quota !== null && quota.remaining <= 0
+
+  const submitFeedback = async () => {
+    if (feedbackBusy || quotaOut) return
+    const errKey = validateFeedbackAnswer(userAnswer)
+    if (errKey) {
+      setAnswerValidationError(t(errKey))
+      return
+    }
+    setAnswerValidationError('')
+    setFeedbackBusy(true)
+    setFeedbackError('')
+    setFeedbackRetryable(false)
+    try {
+      const { feedback: res, quota: nextQuota } = await publicInterviews.feedback(item.id, userAnswer)
+      if (nextQuota) setQuota(nextQuota)
+      setFeedback(res)
+    } catch (e) {
+      const errQuota = quotaOfError(e)
+      if (errQuota) setQuota(errQuota)
+      const kind = learnerInterviewErrorKind(e)
+      if (kind === 'login') {
+        navigate('/login', { state: { returnTo } })
+        return
+      }
+      if (kind === 'gone') {
+        onGone()
+        return
+      }
+      if (kind === 'quota') {
+        setQuota(old => ({ limit: old?.limit ?? null, remaining: 0 }))
+      }
+      setFeedbackError(learnerInterviewErrorText(e, language, t('loadError')))
+      setFeedbackRetryable(kind === 'retry' || kind === 'busy')
+    } finally {
+      setFeedbackBusy(false)
+    }
+  }
+
+  return (
+    <>
       <Card className="gap-5 rounded-xl p-6 sm:p-8">
+        {toolbar}
         <header className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={interviewLevelTone(item.level)}>{interviewLevelLabel[item.level][language]}</Badge>
@@ -290,7 +319,7 @@ export function InterviewDetailPage({ language = 'vi', authenticated = false }: 
             <Button
               type="button"
               className={touch}
-              onClick={() => navigate('/login', { state: { returnTo: `/interview/${item.id}` } })}
+              onClick={() => navigate('/login', { state: { returnTo } })}
             >
               {t('signIn')}
             </Button>
@@ -500,6 +529,6 @@ export function InterviewDetailPage({ language = 'vi', authenticated = false }: 
           )}
         </Card>
       )}
-    </>,
+    </>
   )
 }

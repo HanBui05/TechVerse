@@ -28,6 +28,7 @@ public class PublishedInterviewService {
     private final InterviewQuestionMarkRepository marks;
     private final UserRepository users;
     private final TopicRepository topics;
+    private final jakarta.persistence.EntityManager em;
 
     @Transactional(readOnly = true)
     public PageResponse<Published> list(UUID actor, InterviewQuestionRequest.PublicFilter f) {
@@ -59,6 +60,51 @@ public class PublishedInterviewService {
     public List<ArticleOptionResponse> options() {
         return topics.findAll(TopicSpecification.hasActiveStatus(true), Sort.by("name", "id")).stream()
                 .map(t -> new ArticleOptionResponse(t.getId(), t.getName(), t.isActive())).toList();
+    }
+
+    /** Active topics with at least one public question; counts use the same rule as {@link #list}. */
+    @Transactional(readOnly = true)
+    public List<TopicOverview> topics(UUID actor) {
+        reader(actor);
+        var cb = em.getCriteriaBuilder();
+        var cq = cb.createTupleQuery();
+        var root = cq.from(InterviewQuestion.class);
+        var topicId = root.get("topic").get("id");
+        cq.multiselect(topicId, root.get("level"), cb.count(root))
+                .where(cb.isTrue(root.get("topic").get("active")), visible().toPredicate(root, cq, cb))
+                .groupBy(topicId, root.get("level"));
+        var levels = new HashMap<UUID, Map<InterviewLevel, Long>>();
+        for (var row : em.createQuery(cq).getResultList()) {
+            var byLevel = levels.computeIfAbsent(row.get(0, UUID.class), k -> {
+                var m = new EnumMap<InterviewLevel, Long>(InterviewLevel.class);
+                for (var l : InterviewLevel.values()) m.put(l, 0L);
+                return m;
+            });
+            byLevel.put(row.get(1, InterviewLevel.class), row.get(2, Long.class));
+        }
+        var reviewed = actor == null ? Map.<UUID, Long>of() : reviewedPerTopic(actor);
+        return topics.findAllById(levels.keySet()).stream()
+                .map(t -> {
+                    var byLevel = levels.get(t.getId());
+                    long total = byLevel.values().stream().mapToLong(Long::longValue).sum();
+                    return new TopicOverview(t.getId(), t.getName(), t.getDescription(), t.getIcon(), total, byLevel,
+                            actor == null ? null : reviewed.getOrDefault(t.getId(), 0L));
+                })
+                .sorted(Comparator.comparingLong(TopicOverview::total).reversed()
+                        .thenComparing(TopicOverview::name, String.CASE_INSENSITIVE_ORDER).thenComparing(TopicOverview::id))
+                .toList();
+    }
+
+    private Map<UUID, Long> reviewedPerTopic(UUID actor) {
+        var cb = em.getCriteriaBuilder();
+        var cq = cb.createTupleQuery();
+        var root = cq.from(InterviewQuestion.class);
+        var sub = cq.subquery(UUID.class);
+        var m = sub.from(InterviewQuestionMark.class);
+        sub.select(m.get("id")).where(cb.equal(m.get("question"), root), cb.equal(m.get("user").get("id"), actor), cb.isNotNull(m.get("reviewedAt")));
+        var topicId = root.get("topic").get("id");
+        cq.multiselect(topicId, cb.count(root)).where(visible().toPredicate(root, cq, cb), cb.exists(sub)).groupBy(topicId);
+        return em.createQuery(cq).getResultList().stream().collect(Collectors.toMap(r -> r.get(0, UUID.class), r -> r.get(1, Long.class)));
     }
 
     @Transactional(readOnly = true)

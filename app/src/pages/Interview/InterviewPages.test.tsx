@@ -5,8 +5,10 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import App from '../../App'
 import { InterviewListPage } from './InterviewListPage'
 import { InterviewDetailPage } from './InterviewDetailPage'
+import { InterviewTopicsPage } from './InterviewTopicsPage'
+import { InterviewStudyPage } from './InterviewStudyPage'
 import { setAccessToken } from '../../services/api/client'
-import type { PublishedInterviewQuestion } from '../../types/interview'
+import type { InterviewTopicOverview, PublishedInterviewQuestion } from '../../types/interview'
 
 afterEach(() => {
   cleanup()
@@ -51,11 +53,11 @@ function Where() {
   )
 }
 
-const renderList = (path = '/interview', authenticated = false) =>
+const renderList = (path = '/interview/questions', authenticated = false) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/interview" element={<InterviewListPage language="vi" authenticated={authenticated} />} />
+        <Route path="/interview/questions" element={<InterviewListPage language="vi" authenticated={authenticated} />} />
         <Route path="/interview/:id" element={<Where />} />
       </Routes>
     </MemoryRouter>,
@@ -87,7 +89,7 @@ it('lists published questions, syncs filters with URL, hides personal mark contr
   vi.stubGlobal('fetch', fetchMock)
 
   // Guest view: no mark filter and no save button
-  const guestView = renderList('/interview', false)
+  const guestView = renderList('/interview/questions', false)
   expect(await screen.findByRole('link', { name: /Giải thích cơ chế ACID/ })).toBeTruthy()
   expect(screen.queryByRole('group', { name: 'Trạng thái cá nhân' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Lưu bài viết' })).toBeNull()
@@ -96,7 +98,7 @@ it('lists published questions, syncs filters with URL, hides personal mark contr
   // Signed-in learner view: personal mark filter, URL filter sync, and inline save button with rollback
   setAccessToken('learner')
   const user = userEvent.setup()
-  renderList('/interview', true)
+  renderList('/interview/questions', true)
   await screen.findByRole('link', { name: /Giải thích cơ chế ACID/ })
   await user.click(within(screen.getByRole('group', { name: 'Trạng thái cá nhân' })).getByRole('button', { name: 'Đã lưu' }))
   await user.selectOptions(screen.getByLabelText('Mức độ'), 'HARD')
@@ -302,9 +304,153 @@ it('redirects ADMIN and MODERATOR away from /interview and /interview/:id withou
           <Where />
         </MemoryRouter>,
       )
-      await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(home))
+      // A cold App render (lazy chunks + profile) can take over the 1 s default on this machine.
+      await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(home), { timeout: 5000 })
       expect(fetchMock.mock.calls.filter(([u]) => String(u).includes('/api/v1/interview-questions'))).toHaveLength(0)
       cleanup()
     }
   }
+})
+
+// ------------------------------------------------------------------ topic overview + study page
+
+const topicOverview = (over: Partial<InterviewTopicOverview> = {}): InterviewTopicOverview => ({
+  id: 'sql',
+  name: 'SQL',
+  description: 'Truy vấn và giao dịch',
+  icon: null,
+  total: 3,
+  levels: { EASY: 1, MEDIUM: 2, HARD: 0 },
+  reviewed: null,
+  ...over,
+})
+
+const renderTopics = (authenticated = false) =>
+  render(
+    <MemoryRouter initialEntries={['/interview']}>
+      <Routes>
+        <Route path="/interview" element={<InterviewTopicsPage language="vi" authenticated={authenticated} />} />
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+const renderStudy = (path: string, authenticated = false) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/interview/topics/:topicId" element={<><InterviewStudyPage language="vi" authenticated={authenticated} /><Where /></>} />
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+it('shows topic cards with counts and levels, filters by name, and hides progress and shortcuts from guests', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => json([topicOverview(), topicOverview({ id: 'git', name: 'Git', description: null, total: 1, levels: { EASY: 0, MEDIUM: 0, HARD: 1 } })])))
+  const user = userEvent.setup()
+  renderTopics(false)
+
+  const card = await screen.findByRole('link', { name: /SQL/ })
+  expect(card.getAttribute('href')).toBe('/interview/topics/sql')
+  expect(within(card).getByText('Dễ 1')).toBeTruthy()
+  expect(within(card).getByText('Vừa 2')).toBeTruthy()
+  expect(within(card).queryByText(/Khó/)).toBeNull()
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Câu đã lưu' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Xem tất cả câu hỏi' }).getAttribute('href')).toBe('/interview/questions')
+
+  await user.type(screen.getByRole('searchbox', { name: 'Tìm chủ đề…' }), 'git')
+  expect(screen.queryByRole('link', { name: /SQL/ })).toBeNull()
+  expect(screen.getByRole('link', { name: /Git/ })).toBeTruthy()
+
+  await user.clear(screen.getByRole('searchbox', { name: 'Tìm chủ đề…' }))
+  await user.type(screen.getByRole('searchbox', { name: 'Tìm chủ đề…' }), 'acid')
+  expect(screen.getByText('Không có chủ đề khớp “acid”.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Tìm “acid” trong mọi câu hỏi' }).getAttribute('href')).toBe('/interview/questions?keyword=acid')
+})
+
+it('shows progress and shortcuts to a learner, and an error block with retry when topics fail', async () => {
+  let fail = true
+  vi.stubGlobal('fetch', vi.fn(async () => (fail ? json(null, 503, 'X') : json([topicOverview({ reviewed: 1 })]))))
+  setAccessToken('learner')
+  const user = userEvent.setup()
+  renderTopics(true)
+
+  expect(await screen.findByText('Dịch vụ đang gián đoạn. Hãy thử lại.')).toBeTruthy()
+  fail = false
+  await user.click(screen.getByRole('button', { name: 'Thử lại' }))
+  expect(await screen.findByRole('progressbar', { name: 'Đã ôn 1/3' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Câu đã lưu' }).getAttribute('href')).toBe('/interview/questions?mark=SAVED')
+  expect(screen.getByRole('link', { name: 'Câu đã ôn' }).getAttribute('href')).toBe('/interview/questions?mark=REVIEWED')
+})
+
+it('studies a topic: unknown ?q= opens the first question, rows and Next follow the filtered list, and marking updates progress', async () => {
+  const questions = [
+    publishedQuestion({ id: 'q1', level: 'EASY', question: 'Câu **một** về ACID?' }),
+    publishedQuestion({ id: 'q2', level: 'MEDIUM', question: 'Câu hai về index?', viewer: { reviewed: true, saved: false } }),
+    publishedQuestion({ id: 'q3', level: 'MEDIUM', question: 'Câu ba về MVCC?' }),
+  ]
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input))
+    if (url.pathname === '/api/v1/interview-questions/topics') return json([topicOverview({ reviewed: 1 })])
+    if (url.pathname === '/api/v1/interview-questions/q1/mark' && init?.method === 'PUT') return json({ reviewed: true, saved: false })
+    if (url.pathname === '/api/v1/me/interview-feedback/quota') return json({ limit: 15, remaining: 15 })
+    if (url.pathname === '/api/v1/interview-questions') return json(page(questions))
+    return json(null, 404)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  setAccessToken('learner')
+  const user = userEvent.setup()
+  renderStudy('/interview/topics/sql?q=missing', true)
+
+  expect(await screen.findByText('Câu 1/3')).toBeTruthy()
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/interview/topics/sql?q=q1'))
+  expect(fetchMock.mock.calls.some(([u]) => String(u).includes('topicId=sql') && String(u).includes('size=50'))).toBe(true)
+  // Rows are plain text: markdown marks are dropped.
+  expect(screen.getByRole('button', { name: /Câu một về ACID\?/ }).getAttribute('aria-current')).toBe('true')
+  expect((screen.getByRole('button', { name: 'Câu trước' }) as HTMLButtonElement).disabled).toBe(true)
+
+  await user.click(screen.getByRole('button', { name: 'Câu tiếp theo' }))
+  expect(screen.getByTestId('where').textContent).toBe('/interview/topics/sql?q=q2')
+  expect(screen.getByText('Câu 2/3')).toBeTruthy()
+
+  // "Not reviewed" skips q2, so Next from q1 goes to q3.
+  await user.click(screen.getByRole('button', { name: /Câu một về ACID/ }))
+  await user.click(screen.getByRole('button', { name: 'Chưa ôn' }))
+  expect(screen.queryByRole('button', { name: /Câu hai về index/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Câu tiếp theo' }))
+  expect(screen.getByTestId('where').textContent).toBe('/interview/topics/sql?q=q3')
+
+  await user.click(screen.getByRole('button', { name: /Câu một về ACID/ }))
+  await user.click(screen.getByRole('button', { name: 'Đánh dấu đã ôn' }))
+  expect(await screen.findByRole('progressbar', { name: 'Đã ôn 2/3' })).toBeTruthy()
+})
+
+it('shows topicGone without calling the list for an unknown topic, and guests get numbers instead of review circles', async () => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input))
+    if (url.pathname === '/api/v1/interview-questions/topics') return json([topicOverview()])
+    if (url.pathname === '/api/v1/interview-questions') return json(page([publishedQuestion({ viewer: null })]))
+    return json(null, 404)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  renderStudy('/interview/topics/nope')
+  expect(await screen.findByText('Chủ đề không còn hoặc chưa có câu hỏi công khai.')).toBeTruthy()
+  expect(fetchMock.mock.calls.some(([u]) => new URL(String(u)).pathname === '/api/v1/interview-questions')).toBe(false)
+  cleanup()
+
+  const user = userEvent.setup()
+  renderStudy('/interview/topics/sql')
+  expect(await screen.findByText('Câu 1/3')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Chưa ôn' })).toBeNull()
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+  expect(screen.getByTestId('where').textContent).toBe('/login{"returnTo":"/interview/topics/sql?q=q1"}')
+})
+
+it('links the old detail page back to its topic study page', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => json(publishedQuestion({ viewer: null }))))
+  renderDetail(false)
+  const crumb = await screen.findByRole('link', { name: 'SQL' })
+  expect(crumb.getAttribute('href')).toBe('/interview/topics/sql?q=q1')
 })

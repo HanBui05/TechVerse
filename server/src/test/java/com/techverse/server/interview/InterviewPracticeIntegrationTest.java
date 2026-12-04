@@ -262,6 +262,50 @@ class InterviewPracticeIntegrationTest extends ArticleIntegrationTestBase {
     }
 
     @Test
+    void topicOverviewCountsOnlyPublicQuestionsPerLevelAndTheCallersReviews() throws Exception {
+        jdbc.update("UPDATE techverse.topics SET description='Server side', icon='spring' WHERE id=?", topic);
+        String first = published();
+        published();
+        pending();
+        UUID other = jdbc.queryForObject("INSERT INTO techverse.topics(name) VALUES ('Alpha') RETURNING id", UUID.class);
+        jdbc.queryForObject("INSERT INTO techverse.topics(name) VALUES ('Empty') RETURNING id", UUID.class);
+        String alpha = published();
+        jdbc.update("UPDATE techverse.interview_questions SET topic_id=?, level='HARD' WHERE id=?::uuid", other, alpha);
+        // A second author who gets suspended: their published question must not count.
+        UUID author2 = user("author2@example.com", "AUTHOR");
+        String hiddenByAuthor = published();
+        jdbc.update("UPDATE techverse.interview_questions SET author_id=? WHERE id=?::uuid", author2, hiddenByAuthor);
+        jdbc.update("UPDATE techverse.author_profiles SET status='SUSPENDED' WHERE user_id=?", author2);
+
+        var guest = data(get(PUB + "/topics", null).andExpect(status().isOk()));
+        assertThat(guest).hasSize(2);
+        var backend = guest.get(0);
+        assertThat(backend.path("id").asText()).isEqualTo(topic.toString());
+        assertThat(backend.path("name").asText()).isEqualTo("Backend");
+        assertThat(backend.path("description").asText()).isEqualTo("Server side");
+        assertThat(backend.path("icon").asText()).isEqualTo("spring");
+        assertThat(backend.path("total").asInt()).isEqualTo(2);
+        assertThat(backend.path("levels").path("MEDIUM").asInt()).isEqualTo(2);
+        assertThat(backend.path("levels").path("EASY").asInt()).isZero();
+        assertThat(backend.path("reviewed").isNull()).isTrue();
+        assertThat(guest.get(1).path("name").asText()).isEqualTo("Alpha");
+        assertThat(guest.get(1).path("levels").path("HARD").asInt()).isEqualTo(1);
+        assertThat(guest.get(1).path("total").asInt()).isEqualTo(1);
+        // The count matches what the list returns for the same topic.
+        assertThat(data(get(PUB + "?topicId=" + topic, null)).path("totalElements").asInt()).isEqualTo(2);
+
+        mark(first, Map.of("reviewed", true)).andExpect(status().isOk());
+        mark(alpha, Map.of("saved", true)).andExpect(status().isOk());
+        var mine = data(get(PUB + "/topics", learnerToken).andExpect(status().isOk()));
+        assertThat(mine.get(0).path("reviewed").asInt()).isEqualTo(1);
+        assertThat(mine.get(1).path("reviewed").asInt()).isZero();
+
+        jdbc.update("UPDATE techverse.topics SET is_active=false WHERE id=?", other);
+        assertThat(data(get(PUB + "/topics", null))).hasSize(1);
+        get(PUB + "/topics", "not.a.jwt").andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void parallelFirstMarksOnDifferentFieldsKeepBoth() throws Exception {
         for (int round = 0; round < 3; round++) {
             String id = published();
