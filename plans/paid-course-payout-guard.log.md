@@ -6,6 +6,7 @@ Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Brief: [`paid-course-payo
 
 - **Task tiếp:** Cuối module — đồng bộ spec theo log: chờ người dùng chọn người làm (không dùng Codex) · Giao diện: Không
 - Task 1, Task 2 đã nhận (2026-12-04).
+- 2026-12-05: người dùng yêu cầu commit hết + mở PR; đợt làm lại giao diện các trang soạn thảo (không do Claude viết) đã commit riêng sau khi chạy 13 file test liên quan (144 đạt; `InterviewPages` timeout khi chạy song song build, chạy riêng 11/11) + `npm run build` đạt.
 - Nhánh `feature/paid-course-payout-guard` tạo từ `feature/ui-redesign` (16d7fb9) vì form tác giả đã được redesign ở đó.
 
 ## Quyết định người dùng chưa có trong spec
@@ -24,6 +25,9 @@ Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Brief: [`paid-course-payo
 - Task 1: test dùng chung `CourseIntegrationTestBase.setPrice` thêm tài khoản tạm rồi xóa — mô phỏng khóa có phí cũ, giữ nguyên ý các test payout/admin dựa trên “chưa có tài khoản”.
 
 ## Nhật ký phiên
+
+### 2026-12-04 — Hỏi đáp thanh toán (không sửa code)
+- Đã đối chiếu code: chống bấm 2 lần, mạng lag, webhook trùng/trễ, trả sau hạn, trả thiếu/trả 2 lần, đổi giá đồng thời đều có xử lý. Lỗ hổng: không có job định kỳ đối soát payOS — mất webhook + người mua không quay lại thì đơn đã trả vẫn treo tới khi Admin bấm sync. Đã đề xuất module nhỏ có spec; chờ người dùng quyết.
 
 ### 2026-12-04 — Task 2 popup tài khoản nhận tiền
 - Task 2 đã nhận (2026-12-04), không Codex review.
