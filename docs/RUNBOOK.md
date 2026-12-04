@@ -9,6 +9,9 @@
 | Postgres 16 + Redis 7 | `docker compose up -d` (gốc repo, `compose.yaml`) | `POSTGRES_HOST_PORT` (5432), `REDIS_HOST_PORT` (6379) trong `.env` |
 | Backend Spring Boot | Thường người dùng chạy từ IntelliJ, profile `dev`. Tự chạy: `cd server && ./gradlew bootRun --args='--spring.profiles.active=dev'` | 8080; cấu hình `server/src/main/resources/application.yaml` + `application-dev.yaml` |
 | Frontend Vite | `cd app && npm run dev -- --port 3000 --strictPort` | Cổng phải bằng `WEB_URL` trong `.env` (hiện `http://localhost:3000`); API ở `VITE_API_BASE_URL` (mặc định `http://localhost:8080`) |
+| Cả bộ không cần IDE | `docker compose up -d --build` (postgres, redis, `server`, `web` = bản build Vite + nginx) | Web `WEB_PORT` (3000), API `SERVER_PORT` (8080). Không hot reload: sửa code thì chạy lại lệnh. `VITE_API_BASE_URL` gắn lúc build ảnh `web` |
+
+- **Compose dùng DB đang có:** container Postgres chạy riêng `techverse` giữ dữ liệu trong volume vô danh. Lấy tên: `docker inspect techverse --format "{{range .Mounts}}{{.Name}}{{end}}"`, ghi `POSTGRES_VOLUME=<tên>` vào `.env`, rồi `docker stop techverse techverse-redis` trước khi `up` (hai Postgres cùng một volume sẽ hỏng dữ liệu; Redis trùng cổng 6379). Không đặt `POSTGRES_VOLUME` → compose dùng volume mới rỗng `techverse_postgres-data`. Tắt IntelliJ backend trước vì trùng cổng 8080.
 
 - **CORS:** backend chỉ nhận origin `WEB_URL` (`SecurityConfiguration.corsConfigurationSource`). Frontend chạy cổng khác → preflight 403, đăng nhập báo “lỗi hệ thống”.
 - **WebSocket nhắn tin (`/ws/messaging?ticket=…`):** chỉ nhận `Origin` = `WEB_URL`; vé một lần (30 giây) nằm trong query nên backend không bật access log ghi query. Khi triển khai sau proxy/reverse proxy: proxy phải chuyển tiếp nâng cấp WebSocket và **không ghi query string của đường này** vào log. Socket giữ trong bộ nhớ, chỉ đúng khi chạy một backend.
@@ -57,7 +60,7 @@ docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB
 docker exec -i techverse sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v admin_email=<INITIAL_ADMIN_EMAIL>' < scripts/dev-seed-admin.sql
 ```
 
-User/DB lấy từ biến môi trường trong container (Compose mặc định `techverse`, container hiện tại `root`). Không tìm thấy admin → seed báo lỗi và rollback toàn bộ. Console Windows có thể hiển thị lỗi vài ký tự tiếng Việt khi in kết quả; dữ liệu lưu đúng UTF-8.
+User/DB lấy từ biến môi trường trong container (Compose và container hiện tại đều mặc định `root`, khớp `application-dev.yaml`). Không tìm thấy admin → seed báo lỗi và rollback toàn bộ. Console Windows có thể hiển thị lỗi vài ký tự tiếng Việt khi in kết quả; dữ liệu lưu đúng UTF-8.
 
 ## Chạy payOS trên máy cá nhân
 

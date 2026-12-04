@@ -1,13 +1,15 @@
 name: techverse
 
+# Whole local stack: docker compose up -d --build  → web http://localhost:3000, API http://localhost:8080.
+# Defaults match application-dev.yaml, so the same .env works for IntelliJ and for compose.
 services:
   postgres:
     image: postgres:16-alpine
     command: ["postgres", "-c", "timezone=Asia/Ho_Chi_Minh"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-techverse}
-      POSTGRES_USER: ${POSTGRES_USER:-techverse}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: ${POSTGRES_USER:-root}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123456}
     ports:
       - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
@@ -32,45 +34,19 @@ services:
   server:
     build:
       context: ./server
-      dockerfile: Dockerfile
+    # Every secret/key comes from .env; only container addresses are overridden below.
+    env_file: .env
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SERVER_PORT: "8080"
       DATABASE_HOST: postgres
       DATABASE_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB:-techverse}
-      POSTGRES_USER: ${POSTGRES_USER:-techverse}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: ${POSTGRES_USER:-root}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123456}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       WEB_URL: ${WEB_URL:-http://localhost:3000}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
-      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
-      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
-      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
-      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
-      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
-      CLOUDINARY_ARTICLE_FOLDER: ${CLOUDINARY_ARTICLE_FOLDER:-techverse/articles}
-      CLOUDINARY_CLEANUP_ENABLED: ${CLOUDINARY_CLEANUP_ENABLED:-true}
-
-      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
-      SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-}
-      SENDGRID_FROM_NAME: ${SENDGRID_FROM_NAME:-}
-      SENDGRID_TEMPLATE_REGISTER_SUCCESS: ${SENDGRID_TEMPLATE_REGISTER_SUCCESS:-}
-      SENDGRID_TEMPLATE_RESET_PASSWORD_OTP: ${SENDGRID_TEMPLATE_RESET_PASSWORD_OTP:-}
-      PASSWORD_RESET_SECRET: ${PASSWORD_RESET_SECRET:?Set PASSWORD_RESET_SECRET in .env}
-      AI_MODEL_CHAT: ${AI_MODEL_CHAT:-none}
-      AI_BASE_URL: ${AI_BASE_URL:-https://api.groq.com/openai/v1}
-      AI_API_KEY: ${AI_API_KEY:-}
-      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-openai/gpt-oss-120b}
-      AI_TIMEOUT: ${AI_TIMEOUT:-60s}
-      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-0}
-      AI_REASONING_EFFORT: ${AI_REASONING_EFFORT:-low}
-      AI_MAX_COMPLETION_TOKENS: ${AI_MAX_COMPLETION_TOKENS:-8192}
-      AI_ASYNC_TIMEOUT: ${AI_ASYNC_TIMEOUT:-195s}
-      AI_OUTLINE_PER_DAY: ${AI_OUTLINE_PER_DAY:-10}
-      AI_DRAFT_PER_DAY: ${AI_DRAFT_PER_DAY:-5}
-      AI_BURST_PER_MINUTE: ${AI_BURST_PER_MINUTE:-3}
     ports:
       - "${SERVER_PORT:-8080}:8080"
     depends_on:
@@ -79,5 +55,17 @@ services:
       redis:
         condition: service_healthy
 
+  web:
+    build:
+      context: ./app
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      - server
+
 volumes:
   postgres-data:
+    # Set POSTGRES_VOLUME in .env to reuse an existing Docker volume (e.g. the old standalone DB container's).
+    name: ${POSTGRES_VOLUME:-techverse_postgres-data}

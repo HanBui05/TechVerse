@@ -55,7 +55,7 @@ TechVerse/
 ├─ server/src/main/resources YAML, Flyway, Redis Lua
 ├─ docs/                     Bối cảnh, runbook, Git, design, SQL hợp nhất (mục lục: docs/README.md)
 ├─ plans/                    PLAN.md, spec + log từng module
-├─ compose.yaml              PostgreSQL, Redis, server
+├─ compose.yaml              PostgreSQL, Redis, server, web
 └─ .github/workflows/ci.yml  CI backend
 ```
 
