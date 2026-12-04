@@ -174,3 +174,10 @@ it('lists payouts with the masked account and shows the empty history copy', asy
   show('/author/revenue?tab=payouts')
   expect(await screen.findByText('Chưa có khoản chi nào.')).toBeTruthy()
 })
+
+it('opens the account form with the bank field focused when reached through #payout-account', async () => {
+  serve({ account: () => json(view(null)) })
+  show('/author/revenue#payout-account')
+  const form = await screen.findByRole('dialog')
+  await waitFor(() => expect(document.activeElement).toBe(within(form).getByLabelText('Ngân hàng')))
+})

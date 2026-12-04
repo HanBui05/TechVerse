@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ImagePlus, Trash2 } from 'lucide-react'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -11,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { TagPicker } from '../../../components/TagPicker'
 import { MarkdownContent } from '../../../components/MarkdownContent'
 import { courseErrorText, courseText } from '../../../data/courseI18n'
-import { authorCourses, authorShare, courseChangedFields, priceValid, vnd } from '../../../services/courseService'
+import { authorCourses, authorShare, courseChangedFields, payoutAccount, priceValid, vnd } from '../../../services/courseService'
 import { imageSources } from '../../../services/articleService'
 import { fieldLabel } from '../AuthorBlogsPage'
 import { MarkdownComposer } from './MarkdownComposer'
@@ -32,9 +34,11 @@ type Props = {
   language: Language; course: AuthorCourse | null; options: { topics: ArticleOption[]; tags: ArticleOption[] }; readOnly: boolean; busy: boolean
   /** Existing course: PATCH the diff. New course: create with the whole form. Resolves false on failure (the shell shows the error). */
   onSave: (fields: Partial<CourseFields>) => Promise<boolean>; guard: MutableRefObject<Guard | null>; error?: string; onUploading: (uploading: boolean) => void
+  /** Bumped by the shell when the server answers COURSE_PAYOUT_ACCOUNT_REQUIRED: opens the payout dialog. */
+  payoutPrompt?: number
 }
 
-export function CourseInfoPanel({ language, course, options, readOnly, busy, onSave, guard, error, onUploading }: Props) {
+export function CourseInfoPanel({ language, course, options, readOnly, busy, onSave, guard, error, onUploading, payoutPrompt = 0 }: Props) {
   const t = courseText(language)
   const uid = useId()
   const [form, setForm] = useState<CourseFields>(course ? fieldsOf(course) : EMPTY)
@@ -44,6 +48,21 @@ export function CourseInfoPanel({ language, course, options, readOnly, busy, onS
   const [free, setFree] = useState(!course || course.priceAmount === 0)
   const [priceText, setPriceText] = useState(course && course.priceAmount > 0 ? String(course.priceAmount) : '')
   const cover = useRef<HTMLInputElement>(null)
+  const navigate = useNavigate()
+  // null = unknown (still loading or the read failed): never block, the server still refuses.
+  const [hasAccount, setHasAccount] = useState<boolean | null>(null)
+  const [askAccount, setAskAccount] = useState(false)
+  const seenPrompt = useRef(payoutPrompt)
+  useEffect(() => {
+    if (readOnly) return
+    let live = true
+    payoutAccount.get().then(v => { if (live) setHasAccount(v.account !== null) }, () => {})
+    return () => { live = false }
+  }, [readOnly])
+  useEffect(() => {
+    if (payoutPrompt === seenPrompt.current) return
+    seenPrompt.current = payoutPrompt; setHasAccount(false); setAskAccount(true)
+  }, [payoutPrompt])
   const [uploading, setUploadingState] = useState(false)
   const setUploading = (next: boolean) => { setUploadingState(next); onUploading(next) }
   const locked = readOnly || busy || uploading
@@ -76,7 +95,10 @@ export function CourseInfoPanel({ language, course, options, readOnly, busy, onS
   }
   // Keep what was typed: "10000.5" must be refused, not turned into 100005 (NaN fails priceValid).
   const setPrice = (text: string) => { const raw = text.trim(); setPriceText(raw); set('priceAmount', raw === '' ? 0 : /^\d{1,9}$/.test(raw) ? Number(raw) : Number.NaN) }
-  const toggleFree = (on: boolean) => { setFree(on); if (on) { setPriceText(''); set('priceAmount', 0) } }
+  const toggleFree = (on: boolean) => {
+    if (!on && hasAccount === false) { setAskAccount(true); return }
+    setFree(on); if (on) { setPriceText(''); set('priceAmount', 0) }
+  }
   // A course that was ever published cannot switch between free and paid (server: COURSE_PRICE_TYPE_LOCKED).
   const typeLocked = course?.publishedVersion != null
   const share = course && !free && form.priceAmount > 0 && priceValid(form.priceAmount) ? authorShare(form.priceAmount, course.commissionRateBps) : null
@@ -159,5 +181,19 @@ export function CourseInfoPanel({ language, course, options, readOnly, busy, onS
       </div>
       {preview}
     </div>}
+    <AlertDialog open={askAccount} onOpenChange={setAskAccount}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('payoutTitle')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('payoutBody')}</AlertDialogDescription>
+          {dirty && <p className="text-sm font-medium text-tone-amber-fg">{t('payoutUnsaved')}</p>}
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className={touch} onClick={() => toggleFree(true)}>{t('payoutKeepFree')}</AlertDialogCancel>
+          {/* Leaving drops the form on purpose (the dialog says so): no save-before-leave round. */}
+          <AlertDialogAction className={touch} onClick={() => { guard.current = null; navigate('/author/revenue#payout-account') }}>{t('payoutAdd')} →</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 }

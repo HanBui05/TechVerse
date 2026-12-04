@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { CalendarDays, CheckCircle2, ChevronRight, Clock, Landmark, Percent, Receipt, RefreshCw, TrendingUp, TriangleAlert, Wallet, X } from 'lucide-react'
 import { enUS, vi as viLocale } from 'date-fns/locale'
 import { cn } from 'cn'
@@ -165,6 +165,10 @@ export function AuthorRevenuePage({ language = 'vi' }: { language?: Language }) 
   }
   const skeletonRows = <>{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</>
   const accountView = account.data
+  // Linked from the course form (#payout-account): open the account form once the account has loaded.
+  const { hash } = useLocation()
+  const linked = useRef(false)
+  useEffect(() => { if (hash === '#payout-account' && accountView && !linked.current) { linked.current = true; setFormOpen(true) } }, [hash, accountView])
   const accountBox = accountView && (accountView.account
     ? <section aria-labelledby="payout-account-title" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-2xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -288,7 +292,7 @@ export function AuthorRevenuePage({ language = 'vi' }: { language?: Language }) 
     </div>
 
     <Dialog open={formOpen && accountView !== null} onOpenChange={setFormOpen}>
-      <DialogContent closeLabel={t('close')} className="flex max-h-[90vh] w-full flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-lg">
+      <DialogContent closeLabel={t('close')} onOpenAutoFocus={e => { e.preventDefault(); document.getElementById('payout-bank')?.focus() }} className="flex max-h-[90vh] w-full flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-lg">
         <DialogHeader className="tv-hero-wash border-b border-border px-6 py-5 pr-14 text-left">
           <DialogTitle className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-foreground">
             <span aria-hidden className="flex size-8 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text">

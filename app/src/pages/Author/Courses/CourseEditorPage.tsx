@@ -81,6 +81,7 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
+  const [payoutPrompt, setPayoutPrompt] = useState(0)
   const [message, setMessage] = useState('')
   const [notReady, setNotReady] = useState(false)
   const [structureOpen, setStructureOpen] = useState(false)
@@ -126,6 +127,7 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
     finally { inflight.current = false; setBusy(false) }
   }
   const handle = (e: unknown) => {
+    if (e instanceof ApiError && e.code === 'COURSE_PAYOUT_ACCOUNT_REQUIRED') { setPayoutPrompt(n => n + 1); return }
     setError(courseErrorText(e, language, t('loadError')))
     if (course && e instanceof ApiError && (e.code === 'COURSE_ORDER_INVALID' || e.code === 'COURSE_NOT_EDITABLE')) void authorCourses.detail(course.id).then(apply, () => {})
   }
@@ -219,7 +221,7 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
       </div>
     </header>
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:px-6">
-      <CourseInfoPanel language={language} course={null} options={options} readOnly={false} busy={busy} guard={guard} onSave={saveInfo} error={error} onUploading={setUploading} />
+      <CourseInfoPanel language={language} course={null} options={options} readOnly={false} busy={busy} guard={guard} onSave={saveInfo} error={error} onUploading={setUploading} payoutPrompt={payoutPrompt} />
     </div>
     {guardElement}
   </main>
@@ -244,7 +246,7 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
   const panelKey = JSON.stringify(current)
 
   const panel = current.kind === 'course'
-    ? <CourseInfoPanel key={`${course.id}:${course.updatedAt}`} language={language} course={course} options={options} readOnly={readOnly} busy={busy} guard={guard} onSave={saveInfo} onUploading={setUploading} />
+    ? <CourseInfoPanel key={`${course.id}:${course.updatedAt}`} language={language} course={course} options={options} readOnly={readOnly} busy={busy} guard={guard} onSave={saveInfo} onUploading={setUploading} payoutPrompt={payoutPrompt} />
     : current.kind === 'chapter' || current.kind === 'newChapter'
       ? <ChapterPanel key={`${panelKey}:${chapter?.title}`} language={language} existing={chapter ?? null} readOnly={readOnly} busy={busy} guard={guard} onSave={saveChapter} onPick={lessonId => void select({ kind: 'lesson', id: lessonId })} />
       : <LessonPanel key={panelKey} language={language} course={course} lessonId={current.kind === 'lesson' ? current.id : null} chapterId={current.kind === 'lesson' ? lessonChapter!.id : current.chapterId}

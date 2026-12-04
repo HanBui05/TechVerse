@@ -16,6 +16,8 @@ const lessonOf = (id: string) => ({ id, chapterId: 'ch1', versionId: null, title
 
 let course: ReturnType<typeof baseCourse>
 let failNext: { code: string; status: number } | null
+/** Payout account view: undefined answers 404 (the read failed, nothing is blocked). */
+let payout: { account: object | null; banks: object[] } | undefined
 const fetchMock = vi.fn<typeof fetch>()
 const response = (data: unknown, status = 200) => new Response(JSON.stringify({ status, message: 'x', data }), { status })
 const errorResponse = (code: string, status: number) => new Response(JSON.stringify({ status, message: 'English', code, data: null }), { status })
@@ -26,6 +28,7 @@ async function backend(input: RequestInfo | URL, init?: RequestInit) {
   const url = new URL(String(input))
   const path = url.pathname.replace('/api/v1/author/courses', '')
   const method = init?.method || 'GET'
+  if (url.pathname === '/api/v1/author/payout-account') return payout ? response(payout) : response(null, 404)
   const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null
   if (method !== 'GET' && failNext) { const { code, status } = failNext; failNext = null; return errorResponse(code, status) }
   if (path === '/options') return response({ topics: { content: [topic], hasNext: false }, tags: { content: [], hasNext: false } })
@@ -52,7 +55,7 @@ function renderEditor(path: string, language: 'vi' | 'en' = 'vi') {
 const tree = () => screen.getByRole('navigation', { name: 'Cấu trúc khóa học' })
 
 beforeEach(() => {
-  setAccessToken('t'); course = baseCourse(); failNext = null
+  setAccessToken('t'); course = baseCourse(); failNext = null; payout = undefined
   fetchMock.mockReset().mockImplementation(backend); vi.stubGlobal('fetch', fetchMock)
 })
 afterEach(() => { cleanup(); setAccessToken(null); sessionStorage.clear(); vi.unstubAllGlobals() })
@@ -417,4 +420,62 @@ it('creates a new course with a price of 0 unless the Author sets one', async ()
   await user.click(screen.getByRole('button', { name: 'Tạo khóa học' }))
   await waitFor(() => expect(find('POST', '')).toHaveLength(1))
   expect(find('POST', '')[0].body).toMatchObject({ priceAmount: 0 })
+})
+
+// Payout guard: a paid price needs a payout account first.
+function renderEditorWithRevenue(path: string) {
+  const page = <><CourseEditorPage language="vi" /><Where /></>
+  return render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/author/courses/:id/edit" element={page} /><Route path="/author/revenue" element={<HashWhere />} /></Routes></MemoryRouter>)
+}
+function HashWhere() { const l = useLocation(); return <output data-testid="where">{l.pathname}{l.hash}</output> }
+
+it('asks for a payout account when Free is turned off without one; "Keep it free" keeps the price at 0', async () => {
+  const user = userEvent.setup()
+  payout = { account: null, banks: [] }
+  renderEditor('/author/courses/c1/edit')
+  await screen.findByRole('heading', { name: 'Java căn bản', level: 1 })
+  await waitFor(() => expect(calls().some(c => c.url.pathname === '/api/v1/author/payout-account')).toBe(true))
+  await user.click(freeBox())
+  const dialog = await screen.findByRole('alertdialog', { name: 'Cần tài khoản nhận tiền' })
+  expect(within(dialog).getByText('Để bán khóa học có phí, hãy khai tài khoản ngân hàng nhận doanh thu trước.')).toBeTruthy()
+  expect(within(dialog).queryByText(/Thay đổi chưa lưu/)).toBeNull()
+  await user.click(within(dialog).getByRole('button', { name: 'Để miễn phí' }))
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(isFree()).toBe(true)
+  expect(priceField().disabled).toBe(true)
+  expect(screen.getByTestId('where').textContent).toBe('/author/courses/c1/edit')
+})
+
+it('lets Free be turned off when the account exists or cannot be read', async () => {
+  const user = userEvent.setup()
+  payout = { account: { bankId: '970436', bankName: 'Vietcombank', accountNo: '0123456789', accountName: 'A', updatedAt: '2026-11-10T00:00:00Z' }, banks: [] }
+  const view = renderEditor('/author/courses/c1/edit')
+  await screen.findByRole('heading', { name: 'Java căn bản', level: 1 })
+  await waitFor(() => expect(calls().some(c => c.url.pathname === '/api/v1/author/payout-account')).toBe(true))
+  await user.click(freeBox())
+  expect(isFree()).toBe(false)
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  view.unmount()
+  payout = undefined
+  renderEditor('/author/courses/c1/edit')
+  await screen.findByRole('heading', { name: 'Java căn bản', level: 1 })
+  await user.click(freeBox())
+  expect(isFree()).toBe(false)
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+})
+
+it('opens the same dialog on a server COURSE_PAYOUT_ACCOUNT_REQUIRED refusal, warns about unsaved changes and goes to the account form', async () => {
+  const user = userEvent.setup()
+  renderEditorWithRevenue('/author/courses/c1/edit')
+  await screen.findByRole('heading', { name: 'Java căn bản', level: 1 })
+  await user.click(freeBox())
+  fireEvent.change(priceField(), { target: { value: '350000' } })
+  failNext = { code: 'COURSE_PAYOUT_ACCOUNT_REQUIRED', status: 409 }
+  await user.click(screen.getByRole('button', { name: 'Lưu' }))
+  const dialog = await screen.findByRole('alertdialog', { name: 'Cần tài khoản nhận tiền' })
+  expect(within(dialog).getByText('Thay đổi chưa lưu sẽ mất — hãy lưu nháp trước.')).toBeTruthy()
+  expect(screen.queryByText('English')).toBeNull()
+  await user.click(within(dialog).getByRole('button', { name: /Khai tài khoản/ }))
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/author/revenue#payout-account'))
+  expect(find('PATCH', '/c1')).toHaveLength(1)
 })
