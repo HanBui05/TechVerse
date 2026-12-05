@@ -1,8 +1,8 @@
 # Kế hoạch thực hiện TechVerse
 
-Mỗi module có đúng một spec `plans/<module>.md` và một nhật ký `plans/<module>.log.md`. [`PROJECT_CONTEXT.md`](../docs/PROJECT_CONTEXT.md): Codex đọc mục 1–3, 5 trước mọi task; Claude chỉ đọc khi task đụng tới. Lý do các quyết định cũ: [`DECISIONS.md`](DECISIONS.md).
+Mỗi module có đúng một spec `plans/<module>.md` và một nhật ký `plans/<module>.log.md`. [`PROJECT_CONTEXT.md`](../docs/PROJECT_CONTEXT.md): Claude chỉ đọc khi task đụng tới. Không dùng Codex từ 2026-12-05 (D-031). Lý do các quyết định cũ: [`DECISIONS.md`](DECISIONS.md).
 
-Module đang làm: [paid-course-payout-guard](paid-course-payout-guard.md)
+Module đang làm: [admin-user-roles](admin-user-roles.md)
 
 <!-- Hook SessionStart của Claude đọc đúng dòng trên (dạng `[slug](slug.md)`, “—” nếu không có) để tự nạp mục “Bắt đầu từ đây” của log. Đổi module thì sửa dòng này. -->
 
@@ -29,11 +29,12 @@ Module đang làm: [paid-course-payout-guard](paid-course-payout-guard.md)
 | Forum & reports | [spec](forum-reports.md) | Hoàn tất | Claude | Task 1a–1c (2026-11-21), 2a–2b (2026-11-22) đã nhận; spec đồng bộ 2026-11-22; PR #14 đã merge vào `main` 2026-11-22, CI đạt. Các mục chưa kiểm: xem spec và log. | [log](forum-reports.log.md) |
 | Dashboard stats | [spec](dashboard-stats.md) | Đang thực hiện | Claude | Task 1 (2026-11-23), Task 2 và 2b biểu đồ “Phân bổ” (2026-11-24) đã nhận; spec đồng bộ 2026-11-24; PR #17 đã mở 2026-11-24. Các mục chưa kiểm: xem spec và log. | [log](dashboard-stats.log.md) |
 | Messaging | [spec](messaging.md) | Hoàn tất | Claude | Task 1a–1c, 2a–2b đã nhận và spec đồng bộ 2026-11-22; Task 2b nhận không qua Codex review. PR #15 đã merge vào `main` 2026-11-23, CI đạt. Các mục chưa kiểm: xem spec và log. | [log](messaging.log.md) |
-| Deploy readiness | — (làn nhẹ, [brief](deploy-readiness.md), 2026-11-23) | Hoàn tất | Claude | Task 1–2 đã nhận, brief đồng bộ; PR #16 đã merge vào `main` 2026-11-23, CI đạt. Còn deploy thật theo RUNBOOK khi có tên miền. Làm trước Dashboard stats. | [log](deploy-readiness.log.md) |
+| Deploy readiness | — (làn nhẹ, [brief](deploy-readiness.md), 2026-11-23) | Hoàn tất | Claude | Task 1–2 đã nhận; 2026-12-05 chốt deploy thật lên Railway, chạy 24/7 trong 3 ngày — xem log. | [log](deploy-readiness.log.md) |
 | AI docs optimization | — (làn nhẹ, [brief](ai-docs-optimization.brief.md), 2026-11-13) | Đóng | Claude | Người dùng đóng 2026-11-24: giữ phần đã làm (`PLAN.md` ≤ 60 dòng, có `DECISIONS.md`), không làm phần còn lại (rút gọn `PROJECT_CONTEXT.md`, `plans/archive/`, job frontend trong CI). | — |
 | Frontend test fix | — (làn nhẹ, 2026-11-24) | Xong | Claude | Task đã nhận (2026-11-24): sửa 4 test frontend lỗi thời; chờ PR nhánh `fix/frontend-tests`. Xem log. | [log](frontend-test-fix.log.md) |
 | Interview browse | [spec](interview-browse.md) | Đang làm | Claude | Task 1 + 2 đã nhận (2026-12-04), commit cục bộ; chờ đồng bộ spec + PR. Xem log. | [log](interview-browse.log.md) |
 | UI redesign | [spec](ui-redesign.md) | Đang thực hiện | Claude | Code dở của phiên song song đã commit `fb01fdf` trên `feature/ui-redesign` (2026-12-04); chưa test đầy đủ, chưa có log riêng. | — |
+| Admin user roles | [spec](admin-user-roles.md) | Chờ người dùng nhận kết quả | Claude | Task 1, 2 đã nhận và spec đồng bộ (2026-12-05); PR #20 đang mở, chờ CI và người dùng merge. | [log](admin-user-roles.log.md) |
 | Paid course payout guard | — (làn nhẹ, [brief](paid-course-payout-guard.md), 2026-12-04) | Đã chốt | Claude | Task 1, 2 đã nhận (2026-12-04); còn đồng bộ spec cuối module. | [log](paid-course-payout-guard.log.md) |
 
 Đã xong: Author profile (Backend) — [spec](author-profile.md), [log](author-profile.log.md) · UI foundation v2 (shadcn) — [spec](ui-foundation-v2.md), [log](ui-foundation-v2.log.md) · Article flow (2026-11-04, PR #2) — [spec](article-flow.md), [log](article-flow.log.md) · AI assist (2026-11-06, PR #3) — [spec](ai-assist.md), [log](ai-assist.log.md).
@@ -42,7 +43,7 @@ Trạng thái hợp lệ: `Đề xuất` → `Đang lập kế hoạch` → `Ch�
 
 ## Quy trình riêng của bảng này
 
-- **Làn đầy đủ (đổi vai 2026-11-14, D-030):** Claude viết spec theo [`_template.md`](_template.md) → Codex phản biện tối đa 2 vòng → người dùng chốt (`course-payment` do Codex viết trước đó, giữ nguyên). **Làn nhẹ:** việc cơ học, rủi ro thấp (đổi tên, di chuyển file, sửa tài liệu) — một dòng ở bảng, không spec, Claude làm, Codex review một lần. Người dùng quyết task vào làn nào.
+- **Làn đầy đủ (D-031, 2026-12-05):** Claude viết spec theo [`_template.md`](_template.md) → Claude tự rà một lượt → người dùng chốt. **Làn nhẹ:** việc cơ học, rủi ro thấp (đổi tên, di chuyển file, sửa tài liệu) — một dòng ở bảng, không spec, Claude làm và tự review. Người dùng quyết task vào làn nào.
 - **Backend trước, giao diện sau** cho chức năng mới: chỉ mở task giao diện khi toàn bộ backend của module xong (API + test đạt); thiếu endpoint thì mở task backend bổ sung trong spec, không sửa backend trong task giao diện. Chức năng đã đầy đủ: sửa giao diện trước.
 - **Cổng wireframe cho mọi giao diện (người dùng chốt 2026-11-16):** module nào có task “Đổi giao diện: Có” thì sau backend phải có `plans/<module>.wireframe.md` được người dùng duyệt rồi mới code giao diện; áp cả cho spec đã chốt trước đó ghi “không làm wireframe” (`exercise-practice`, `interview-practice`, `forum-reports`, `dashboard-stats`, `messaging`, `course-ai-tutor` nếu có giao diện); riêng `interview-practice` đã được người dùng bỏ cổng này ngày 2026-11-20 và `messaging` ngày 2026-11-22.
 - Người dùng quyết định tại bốn cổng: chốt plan; bất đồng giữa các AI; chạm giới hạn vòng; nhận kết quả cuối.

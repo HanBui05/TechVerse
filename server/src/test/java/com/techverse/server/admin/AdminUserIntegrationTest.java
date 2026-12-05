@@ -10,6 +10,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -57,6 +58,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -826,6 +828,119 @@ class AdminUserIntegrationTest {
 				Integer.class
 		);
 		assertThat(activeAdminCount).isEqualTo(1);
+	}
+
+	@Test
+	void adminGrantsModeratorIdempotentlyIncludingToALockedUser() throws Exception {
+		String adminAccessToken = loginAndGetAccessToken("admin@example.com");
+		UUID lockedLearnerId = saveLocalUser("Locked Learner", "locked.learner@example.com", false);
+
+		for (int attempt = 0; attempt < 2; attempt++) {
+			mockMvc.perform(roleRequest("PUT", adminAccessToken, learnerId, "MODERATOR"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.data.id").value(learnerId.toString()))
+					.andExpect(jsonPath("$.data.roles[?(@ == 'MODERATOR')]").exists());
+		}
+		assertThat(countRole(learnerId, RoleName.MODERATOR)).isEqualTo(1);
+
+		mockMvc.perform(roleRequest("PUT", adminAccessToken, lockedLearnerId, "MODERATOR"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.active").value(false));
+		assertThat(countRole(lockedLearnerId, RoleName.MODERATOR)).isEqualTo(1);
+	}
+
+	@Test
+	void adminRemovesModeratorRevokingTheUsersSessionsAndRemovingAgainIsANoOp() throws Exception {
+		assignRole(learnerId, RoleName.MODERATOR);
+		String adminAccessToken = loginAndGetAccessToken("admin@example.com");
+		TestSession moderator = loginAndGetSession("learner@example.com");
+
+		mockMvc.perform(roleRequest("DELETE", adminAccessToken, learnerId, "MODERATOR"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.roles[?(@ == 'MODERATOR')]").doesNotExist());
+		assertThat(countRole(learnerId, RoleName.MODERATOR)).isZero();
+		mockMvc.perform(get("/api/v1/users/me")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + moderator.accessToken()))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(post("/api/v1/auth/refresh")
+				.cookie(new Cookie("refresh_token", moderator.refreshToken())))
+				.andExpect(status().isUnauthorized());
+
+		TestSession newSession = loginAndGetSession("learner@example.com");
+		mockMvc.perform(roleRequest("DELETE", adminAccessToken, learnerId, "MODERATOR"))
+				.andExpect(status().isOk());
+		mockMvc.perform(get("/api/v1/users/me")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + newSession.accessToken()))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void onlyTheModeratorRoleCanBeChangedAndUnknownRolesAreRejected() throws Exception {
+		String adminAccessToken = loginAndGetAccessToken("admin@example.com");
+
+		for (String method : List.of("PUT", "DELETE")) {
+			for (String role : List.of("ADMIN", "AUTHOR", "LEARNER")) {
+				mockMvc.perform(roleRequest(method, adminAccessToken, learnerId, role))
+						.andExpect(status().isBadRequest())
+						.andExpect(jsonPath("$.code").value("ROLE_NOT_ASSIGNABLE"));
+			}
+		}
+		mockMvc.perform(roleRequest("PUT", adminAccessToken, learnerId, "abc"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+		assertThat(countRole(learnerId, RoleName.ADMIN)).isZero();
+		assertThat(countRole(learnerId, RoleName.AUTHOR)).isZero();
+	}
+
+	@Test
+	void rolesOfAnAdministratorAccountCannotBeChangedIncludingTheCallersOwn() throws Exception {
+		String adminAccessToken = loginAndGetAccessToken("admin@example.com");
+
+		for (UUID target : List.of(secondAdminId, adminId)) {
+			mockMvc.perform(roleRequest("PUT", adminAccessToken, target, "MODERATOR"))
+					.andExpect(status().isConflict())
+					.andExpect(jsonPath("$.code").value("ADMIN_ROLES_IMMUTABLE"));
+			mockMvc.perform(roleRequest("DELETE", adminAccessToken, target, "MODERATOR"))
+					.andExpect(status().isConflict())
+					.andExpect(jsonPath("$.code").value("ADMIN_ROLES_IMMUTABLE"));
+			assertThat(countRole(target, RoleName.MODERATOR)).isZero();
+		}
+	}
+
+	@Test
+	void roleChangesRequireAnAdminAndAnExistingUser() throws Exception {
+		String learnerAccessToken = loginAndGetAccessToken("learner@example.com");
+		String adminAccessToken = loginAndGetAccessToken("admin@example.com");
+
+		mockMvc.perform(roleRequest("PUT", learnerAccessToken, pendingAuthorId, "MODERATOR"))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+		assertThat(countRole(pendingAuthorId, RoleName.MODERATOR)).isZero();
+		mockMvc.perform(roleRequest("PUT", adminAccessToken, UUID.randomUUID(), "MODERATOR"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
+		mockMvc.perform(roleRequest("DELETE", adminAccessToken, UUID.randomUUID(), "MODERATOR"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
+	}
+
+	private MockHttpServletRequestBuilder roleRequest(String method, String accessToken, UUID userId, String role) {
+		return request(HttpMethod.valueOf(method), "/api/v1/admin/users/{userId}/roles/{role}", userId, role)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken);
+	}
+
+	private int countRole(UUID userId, RoleName roleName) {
+		Integer count = jdbcTemplate.queryForObject(
+				"""
+						SELECT COUNT(*) FROM techverse.user_roles user_role
+						JOIN techverse.roles role ON role.id = user_role.role_id
+						WHERE user_role.user_id = ? AND role.name = ?
+						""",
+				Integer.class,
+				userId,
+				roleName.name()
+		);
+		return count == null ? 0 : count;
 	}
 
 	private UUID saveLocalUser(String fullName, String email, boolean active) {

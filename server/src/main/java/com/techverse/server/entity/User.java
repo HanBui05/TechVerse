@@ -1,5 +1,6 @@
 package com.techverse.server.entity;
 
+import com.techverse.server.enums.RoleName;
 import com.techverse.server.persistence.CitextJdbcType;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -115,5 +116,9 @@ public class User extends BaseEntity {
 
 	public void addRole(Role role) {
 		userRoles.add(new UserRole(this, role));
+	}
+
+	public boolean removeRole(RoleName roleName) {
+		return userRoles.removeIf(userRole -> userRole.getRole().getName() == roleName);
 	}
 }

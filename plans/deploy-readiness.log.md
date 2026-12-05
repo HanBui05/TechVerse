@@ -2,24 +2,46 @@
 
 Trạng thái chính thức: xem [`PLAN.md`](PLAN.md). Brief: [`deploy-readiness.md`](deploy-readiness.md).
 
-## Bắt đầu từ đây (cập nhật 2026-11-23)
+## Bắt đầu từ đây (cập nhật 2026-12-05)
 
-- **Task tiếp:** không còn task; người dùng deploy theo RUNBOOK khi có tên miền, lỗi thì gửi log Railway · Giao diện: Không
+- **Task tiếp:** đã deploy lên Railway (2026-12-05). Còn: kiểm `https://techverse.fun` chuyển hướng sau khi Cloudflare cấp chứng chỉ; sửa RUNBOOK bước 4 theo Cloudflare (DNS ở Cloudflare, `www`/`api` DNS only, `@` A 192.0.2.1 proxied + Redirect Rule + Always Use HTTPS); người dùng tự thử RUNBOOK bước 5 · Giao diện: Không
+- Trial đã xác nhận deploy được code từ GitHub (2026-12-05). Trước khi deploy: giới hạn heap JVM (`-Xmx512m` hoặc tương đương), xem tab Usage sau vài giờ đầu.
 - Task 1, Task 2 đã nhận (2026-11-23).
-- Task 2 chưa kiểm trên Railway thật: SPA fallback (`RAILPACK_SPA_OUTPUT_DIR`), IP proxy Railway có nằm trong dải Tomcat tin cậy không (RUNBOOK bước 5.2 có cách xử lý).
+- Task 2 chưa kiểm trên Railway thật: `app` build bằng `app/Dockerfile` (nginx, biến `PORT=80`, F5 không 404), IP proxy Railway có nằm trong dải Tomcat tin cậy không (RUNBOOK bước 5.2 có cách xử lý).
 - PR #16 đã merge vào `main` 2026-11-23 (CI `test-server` đạt).
 
 ## Quyết định người dùng chưa có trong spec
 
 - 2026-11-23 — Không sửa góp ý Codex vòng 2 Task 1 (reload về trang nguồn): theo khuyến nghị Claude, đã chứng minh bằng mã nguồn router + kiểm mắt. Màn lỗi tiếng Việt khi chunk lỗi mãi: để task riêng nếu cần.
 - 2026-11-23 — Postgres + Redis dùng dịch vụ có sẵn của Railway (không Supabase/Upstash); dùng gói trial Railway 30 ngày. RUNBOOK Task 2 ghi: theo dõi Usage, gói trả phí khi hết trial/credit.
-- 2026-11-23 — Không chạy 24/7: chỉ bật khi code/test và lúc báo cáo môn học (1–2 giờ). RUNBOOK Task 2: bật App Sleeping hoặc dừng/bật dịch vụ thủ công, khởi động lạnh Spring Boot, deploy sát ngày báo cáo (trial 30 ngày), giới hạn heap JVM vì trial 1 GB RAM/dịch vụ.
+- 2026-12-05 — **Chốt Railway, chạy 24/7 trong 3 ngày** (không dùng VPS); thay quyết định “không chạy 24/7” ngày 2026-11-23 cho đợt báo cáo này. Ước tính ~1,5–3 USD/3 ngày (server ~0,6–0,9 GB, Postgres ~0,2 GB, Redis + web ~0,1 GB), nằm trong credit 5 USD; số liệu giá chưa kiểm lại trên trang Pricing.
+- 2026-11-23 — (đã thay bởi dòng 2026-12-05) Không chạy 24/7: chỉ bật khi code/test và lúc báo cáo môn học (1–2 giờ). RUNBOOK Task 2: bật App Sleeping hoặc dừng/bật dịch vụ thủ công, khởi động lạnh Spring Boot, deploy sát ngày báo cáo (trial 30 ngày), giới hạn heap JVM vì trial 1 GB RAM/dịch vụ.
+
+- 2026-12-05 — Mua `techverse.fun` ở iNET (không hộp thư, không hosting). Frontend `www.techverse.fun`, backend `api.techverse.fun`, CNAME ở DNS iNET (không Cloudflare). RUNBOOK bước 4.1 đã ghi.
+
+- 2026-12-05 — Chuyển DNS `techverse.fun` sang Cloudflare (Free) để `techverse.fun` chuyển hướng 301 sang `https://www.techverse.fun`; `www`/`api` giữ DNS only (Claude khuyến nghị: proxy làm rate limit theo IP thấy IP Cloudflare + cần SSL Full). Đang làm.
+
+- 2026-12-05 — Email (SendGrid hết lượt): người dùng chọn **bỏ qua** cho đợt demo; quên mật khẩu không gửi được OTP, đăng ký vẫn chạy. Hướng đổi sang Resend để sau nếu cần.
 
 ## Câu hỏi mở cho người dùng
 
 - (không có)
 
 ## Nhật ký phiên
+### 2026-12-05 — Deploy Railway (đang làm)
+- `app` Online (Dockerfile, Root `/app`); `server` profile prod: `Started ServerApplication in 35.923 seconds`, Tomcat 8080.
+- Tên miền xanh (CNAME + TXT ở iNET). Kiểm từ máy: `www` 200, `/courses` 200 (SPA fallback nginx), `/oauth2/authorization/google` 302 `redirect_uri=https://api.techverse.fun/...` (proxy Railway được tin, không cần `GOOGLE_REDIRECT_URI`), bundle dùng `https://api.techverse.fun`, CORS preflight 200 `allow-origin=https://www.techverse.fun`. Google redirect URI + webhook payOS đã thêm.
+- Chưa kiểm (người dùng tự thử): đăng nhập email/Google, F5 giữ phiên, WebSocket nhắn tin, thanh toán payOS thật, tab Usage.
+- Email lỗi 401 trên Railway: không phải code/biến. Gọi thẳng SendGrid `mail/send` (sandbox) → `401 Maximum credits exceeded`; `/v3/user/credits`: `total 0, remain 0, last_reset 2026-09-01` → tài khoản SendGrid hết gói dùng thử, không gửi được từ 2026-09 (cả local). Chờ người dùng chọn hướng.
+- Ngoài phạm vi: Swagger (`/v3/api-docs`, `/swagger-ui.html`) đang bật ở prod (log SpringDoc cảnh báo).
+
+### 2026-12-05 — Kiểm `.env` và cấu hình trước deploy (chỉ tài liệu)
+- Railway không đọc `compose.yaml` (chỉ dùng chạy local) và không đọc `.env`: biến khai ở tab Variables của từng dịch vụ. `.env` không bị commit (`.gitignore`).
+- Sửa RUNBOOK: `app/` có `Dockerfile` nên Railway dùng Dockerfile chứ không dùng Railpack → bỏ `RAILPACK_SPA_OUTPUT_DIR`, thêm `PORT=80` (nginx); `app/nginx.conf` đã có SPA fallback.
+- `.env` thiếu `PASSWORD_RESET_SECRET` (dev lấy khóa JWT thay); `WEB_URL`/`PAYOS_RETURN_BASE_URL` trong `.env` là giá trị local, không chép lên Railway.
+### 2026-12-05 — Chọn hướng deploy (không sửa code)
+- So VPS riêng với Railway 24/7 trong 3 ngày: chọn Railway vì RUNBOOK đã sẵn, VPS phải dựng nginx/HTTPS/Docker từ đầu; VPS để tự học sau.
+
 ### 2026-11-23 — Task 2: cấu hình triển khai Railway
 - Người dùng nhận Task 2 (2026-11-23).
 - `application-prod.yaml`: Redis `username`/`password`/`ssl.enabled` qua `REDIS_USERNAME`/`REDIS_PASSWORD`/`REDIS_SSL`; **thêm Google OAuth + SendGrid** (trước chỉ có ở dev → prod không khởi động được); `server.port: ${SERVER_PORT:${PORT:8080}}`; `forward-headers-strategy: native` (để `{baseUrl}` OAuth ra https và `getRemoteAddr` của rate limit quên mật khẩu là IP khách, không phải proxy). Lệch khác spec: 3 mục sau không có trong brief, cần để deploy chạy.
