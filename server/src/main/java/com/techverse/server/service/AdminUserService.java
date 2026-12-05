@@ -6,6 +6,7 @@ import com.techverse.server.dto.response.AdminUserSummaryResponse;
 import com.techverse.server.dto.response.AdminUserDetailResponse;
 import com.techverse.server.dto.response.AdminUserStatusUpdateResponse;
 import com.techverse.server.dto.response.PageResponse;
+import com.techverse.server.enums.RoleName;
 import java.util.UUID;
 
 public interface AdminUserService {
@@ -15,4 +16,6 @@ public interface AdminUserService {
 	AdminUserDetailResponse getUserDetails(UUID userId);
 
 	AdminUserStatusUpdateResponse updateUserStatuses(UUID actorId, AdminUserStatusUpdateRequest request);
+
+	AdminUserDetailResponse changeRole(UUID actorId, UUID userId, RoleName role, boolean grant);
 }

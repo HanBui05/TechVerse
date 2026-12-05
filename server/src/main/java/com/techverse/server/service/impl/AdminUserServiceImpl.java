@@ -177,6 +177,43 @@ public class AdminUserServiceImpl implements AdminUserService {
 				.build();
 	}
 
+	@Override
+	@Transactional
+	public AdminUserDetailResponse changeRole(UUID actorId, UUID userId, RoleName role, boolean grant) {
+		// Checked before taking row locks so a bad request never waits on or holds them.
+		if (role != RoleName.MODERATOR) {
+			throw new CustomException(ErrorCode.ROLE_NOT_ASSIGNABLE);
+		}
+		// List.of allows actorId == userId; locks follow UUID order like account locking and author review.
+		Map<UUID, User> lockedUsers = userRepository.findAllByIdForAdminStatusUpdate(List.of(actorId, userId)).stream()
+				.collect(Collectors.toMap(User::getId, Function.identity()));
+		User actor = lockedUsers.get(actorId);
+		if (actor == null || !actor.isActive() || !hasRole(actor, RoleName.ADMIN)) {
+			throw new CustomException(ErrorCode.ACCESS_DENIED);
+		}
+		User user = lockedUsers.get(userId);
+		if (user == null) {
+			throw new CustomException(ErrorCode.USER_NOT_FOUND);
+		}
+		if (hasRole(user, RoleName.ADMIN)) {
+			throw new CustomException(ErrorCode.ADMIN_ROLES_IMMUTABLE);
+		}
+
+		if (grant) {
+			if (!hasRole(user, role)) {
+				user.addRole(roleRepository.findByName(role)
+						.orElseThrow(() -> new CustomException(ErrorCode.INTERNAL_ERROR)));
+			}
+		} else if (user.removeRole(role)) {
+			tokenService.deleteAllTokensByUserId(userId);
+		}
+		return getUserDetails(userId);
+	}
+
+	private boolean hasRole(User user, RoleName name) {
+		return user.getUserRoles().stream().anyMatch(assignment -> assignment.getRole().getName() == name);
+	}
+
 	private Map<UUID, List<RoleName>> findRolesByUserId(Collection<UUID> userIds) {
 		if (userIds.isEmpty()) {
 			return Map.of();
