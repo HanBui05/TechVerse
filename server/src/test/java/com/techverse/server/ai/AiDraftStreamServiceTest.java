@@ -649,4 +649,27 @@ class AiDraftStreamServiceTest {
     assertThat(lines).anyMatch(l -> l.contains("outcome=AI_PROVIDER_RATE_LIMITED"));
     assertThat(String.join("\n", lines)).doesNotContain("JWT", "Bỏ qua", "Sinh viên");
   }
+
+  @Test
+  void invalidFinalMarkdownLogsTheBrokenRuleButNoContent() {
+    provider = Flux.fromIterable(chunks(CONTENT.replace("## Kết luận nhanh", "## Mục khác hẳn"), "STOP"));
+    run();
+    var warnings = warnings();
+    assertThat(warnings).anyMatch(l -> l.contains("## headings must match the outline"));
+    assertThat(String.join("\n", warnings)).doesNotContain("Mục khác hẳn", "Đoạn mở");
+  }
+
+  @Test
+  void quickGuardLogsWhyItStoppedTheStream() {
+    provider = Flux.fromIterable(chunks("## JWT giải quyết vấn đề gì?\n\n<br>\nthêm\n", "STOP"));
+    run();
+    assertThat(warnings()).anyMatch(l -> l.contains("image or raw HTML line"));
+  }
+
+  private List<String> warnings() {
+    return logs.list.stream()
+        .filter(l -> l.getLevel() == ch.qos.logback.classic.Level.WARN)
+        .map(ILoggingEvent::getFormattedMessage)
+        .toList();
+  }
 }

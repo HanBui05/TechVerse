@@ -211,7 +211,9 @@ public class AiDraftStreamService {
             if (text == null || text.isEmpty()) return;
             buffer.append(text);
             bytes += text.getBytes(StandardCharsets.UTF_8).length;
-            if (!quickGuard()) {
+            String violation = quickGuardViolation();
+            if (violation != null) {
+                log.warn("AI draft generation={} stopped early: {}", g.id(), violation);
                 fail(ErrorCode.AI_OUTPUT_INVALID);
                 return;
             }
@@ -229,7 +231,10 @@ public class AiDraftStreamService {
                 return;
             }
             String content = buffer.toString();
-            if (!validator.validateDraft(content, g.input().request().getH2Headings()).isEmpty()) {
+            var violations = validator.validateDraft(content, g.input().request().getH2Headings());
+            if (!violations.isEmpty()) {
+                // Rule names only (static text); never the generated content.
+                log.warn("AI draft generation={} invalid output: {}", g.id(), violations);
                 fail(ErrorCode.AI_OUTPUT_INVALID);
                 return;
             }
@@ -310,17 +315,18 @@ public class AiDraftStreamService {
          * Cheap early stop on new complete lines: NUL, byte cap, and image or raw HTML lines
          * outside code fences. The full validator at the end stays the source of truth.
          */
-        private boolean quickGuard() {
-            if (buffer.indexOf("\0") >= 0) return false;
-            if (bytes > ArticleContentService.MAX_CONTENT_BYTES) return false;
+        private String quickGuardViolation() {
+            if (buffer.indexOf("\0") >= 0) return "NUL character";
+            if (bytes > ArticleContentService.MAX_CONTENT_BYTES) return "over the size cap";
             int newline;
             while ((newline = buffer.indexOf("\n", scanned)) >= 0) {
                 String line = buffer.substring(scanned, newline).strip();
                 scanned = newline + 1;
                 if (line.startsWith("```") || line.startsWith("~~~")) inFence = !inFence;
-                else if (!inFence && (line.startsWith("![") || RAW_HTML.matcher(line).find())) return false;
+                else if (!inFence && (line.startsWith("![") || RAW_HTML.matcher(line).find()))
+                    return "image or raw HTML line";
             }
-            return true;
+            return null;
         }
     }
 }
