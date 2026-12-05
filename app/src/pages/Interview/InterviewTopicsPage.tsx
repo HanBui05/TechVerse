@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '../../components/EmptyState'
 import { HeroFloatIcon, PageHero } from '../../components/layout/PageHero'
-import { TopicIcon, useBrandIcons, type IconMap } from '../Admin/topicIcons'
+import { TopicIcon } from '../Admin/topicIcons'
 import { interviewLevelLabel, learnerInterviewErrorText, learnerInterviewText } from '../../data/interviewI18n'
 import { publicInterviews } from '../../services/interviewService'
 import type { InterviewLevel, InterviewTopicOverview } from '../../types/interview'
@@ -49,7 +49,7 @@ export function ReviewProgress({ done, total, label }: { done: number; total: nu
   )
 }
 
-function TopicCard({ topic, icons, language }: { topic: InterviewTopicOverview; icons: IconMap | null; language: Language }) {
+function TopicCard({ topic, language }: { topic: InterviewTopicOverview; language: Language }) {
   const t = learnerInterviewText(language)
   return (
     <Link
@@ -58,7 +58,7 @@ function TopicCard({ topic, icons, language }: { topic: InterviewTopicOverview; 
     >
       <div className="flex flex-1 flex-col gap-3.5 p-5">
         <div className="flex items-start justify-between gap-3">
-          <TopicIcon icon={topic.icon} name={topic.name} icons={icons} className="size-12 rounded-xl transition-transform duration-200 group-hover:scale-105" />
+          <TopicIcon icon={topic.icon} name={topic.name} className="size-12 rounded-xl transition-transform duration-200 group-hover:scale-105" />
           <div className="flex flex-col items-end">
             <span className="text-2xl font-extrabold leading-none tabular-nums text-accent-text">{topic.total}</span>
             <span className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t('statQuestions')}</span>
@@ -83,7 +83,6 @@ function TopicCard({ topic, icons, language }: { topic: InterviewTopicOverview; 
 
 export function InterviewTopicsPage({ language = 'vi', authenticated = false }: { language?: Language; authenticated?: boolean }) {
   const t = learnerInterviewText(language)
-  const icons = useBrandIcons()
   const [topics, setTopics] = useState<InterviewTopicOverview[] | null>(null)
   const [error, setError] = useState('')
   const [run, setRun] = useState(0)
@@ -120,7 +119,7 @@ export function InterviewTopicsPage({ language = 'vi', authenticated = false }: 
   const floating = Array.from({ length: 6 }, (_, i) => {
     const topic = decoTopics[i]
     if (topic) {
-      return <TopicIcon key={topic.id} icon={topic.icon} name={topic.name} icons={icons} className="size-16 rounded-2xl border-border/90 bg-card shadow-sm xl:size-18 dark:bg-secondary/80" />
+      return <TopicIcon key={topic.id} icon={topic.icon} name={topic.name} className="size-16 rounded-2xl border-border/90 bg-card shadow-sm xl:size-18 dark:bg-secondary/80" />
     }
     const FallbackIcon = fallbackIcons[i % fallbackIcons.length]
     return <HeroFloatIcon key={`fallback-${i}`} icon={FallbackIcon} />
@@ -243,7 +242,7 @@ export function InterviewTopicsPage({ language = 'vi', authenticated = false }: 
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map(x => (
               <li key={x.id}>
-                <TopicCard topic={x} icons={icons} language={language} />
+                <TopicCard topic={x} language={language} />
               </li>
             ))}
           </ul>

@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
 import { vnd } from '../../services/courseService'
 import { UserAvatar } from '../../components/UserAvatar'
-import { topicIcon } from '../../components/articles/ArticleCard'
+import { TopicIcon } from '../Admin/topicIcons'
 import { readerCourseText } from '../../data/courseI18n'
 import { formatDate } from '../Author/AuthorBlogsPage'
 import type { CourseLevel, PublicCourseSummary } from '../../types/courses'
@@ -30,13 +30,10 @@ export function PriceChip({ amount, language, className }: { amount: number; lan
 
 /** Cover image, or a clean flat tile with the topic icon (same fallback as article cards). */
 export function CourseCover({ course, className }: { course: Pick<PublicCourseSummary, 'coverImageUrl' | 'topic'>; className?: string }) {
-  const Icon = topicIcon(course.topic.name)
   return course.coverImageUrl
     ? <img src={course.coverImageUrl} alt="" loading="lazy" className={cn('size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]', className)} />
     : <span className={cn('flex size-full flex-col items-center justify-center gap-2.5 bg-muted px-4 text-center', className)}>
-        <span className="flex size-11 items-center justify-center rounded-xl border border-border bg-card text-accent-text">
-          <Icon className="size-5" aria-hidden />
-        </span>
+        <TopicIcon icon={course.topic.icon} name={course.topic.name} />
         <span className="max-w-[80%] truncate text-xs font-medium text-muted-foreground">{course.topic.name}</span>
       </span>
 }
@@ -45,7 +42,6 @@ export function CourseCover({ course, className }: { course: Pick<PublicCourseSu
 export function CourseCard({ course, language }: { course: PublicCourseSummary; language: Language }) {
   const t = readerCourseText(language)
   const to = `/courses/${course.id}`
-  const Icon = topicIcon(course.topic.name)
   const topicKey = course.topic.name.trim().toLowerCase()
   const uniqueTags = course.tags.filter(tag => tag.name.trim().toLowerCase() !== topicKey)
   const extra = uniqueTags.length - 3
@@ -59,7 +55,7 @@ export function CourseCard({ course, language }: { course: PublicCourseSummary; 
         <div className="flex min-w-0 items-center gap-2">
           <Badge tone={LEVEL_TONE[course.level]} className="shrink-0 font-medium">{t(course.level)}</Badge>
           <span className="inline-flex min-w-0 items-center gap-1 text-xs font-medium text-muted-foreground">
-            <Icon className="size-3.5 shrink-0" aria-hidden />
+            <TopicIcon compact icon={course.topic.icon} name={course.topic.name} className="size-3.5" />
             <span className="truncate">{course.topic.name}</span>
           </span>
         </div>

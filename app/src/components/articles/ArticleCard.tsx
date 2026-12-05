@@ -1,24 +1,17 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Boxes, Braces, Clock3, Code2, Cpu, Database, Globe, Hash, Layers, Terminal, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Clock3, Hash } from 'lucide-react'
 import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '../UserAvatar'
 import { ArticleSaveButton } from './ArticleSaveButton'
 import { readerText, relativeDate } from '../../data/articleI18n'
 import { TONE_TILE } from '../../pages/Author/AuthorBlogsPage'
+import { TopicIcon } from '../../pages/Admin/topicIcons'
 import type { PublicArticleSummary } from '../../types/articles'
 import type { Language } from '../../types/preferences'
 
 const touch = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11'
-const ICONS: LucideIcon[] = [Code2, Database, Cpu, Globe, Layers, Terminal, Braces, Boxes]
-
-/** Decorative icon for a topic: the same name always gets the same icon (like its `toneFor` color). */
-export function topicIcon(name: string): LucideIcon {
-  let hash = 7
-  for (const char of name.trim().toLowerCase()) hash = (hash * 17 + char.charCodeAt(0)) >>> 0
-  return ICONS[hash % ICONS.length]
-}
 
 /** Text color class of a tone (the tile classes already list it, so Tailwind sees it statically). */
 export const toneText = (tone: keyof typeof TONE_TILE) => TONE_TILE[tone].split(' ').find(c => c.startsWith('text-'))
@@ -32,7 +25,6 @@ export function ArticleCard({ article, from, language = 'vi', canSave = true, sa
   const t = readerText(language)
   const to = `/blogs/${article.id}`
   const state = { from }
-  const Icon = topicIcon(article.topic.name)
   const topicKey = article.topic.name.trim().toLowerCase()
   const uniqueTags = article.tags.filter(tag => tag.name.trim().toLowerCase() !== topicKey)
   const extraTags = uniqueTags.length - 3
@@ -42,16 +34,14 @@ export function ArticleCard({ article, from, language = 'vi', canSave = true, sa
       {article.coverImageUrl
         ? <img src={article.coverImageUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
         : <span className="flex size-full flex-col items-center justify-center gap-2.5 bg-muted px-4 text-center">
-            <span className="flex size-11 items-center justify-center rounded-xl border border-border bg-card text-accent-text">
-              <Icon className="size-5" aria-hidden />
-            </span>
+            <TopicIcon icon={article.topic.icon} name={article.topic.name} />
             <span className="max-w-[80%] truncate text-xs font-medium text-muted-foreground">{article.topic.name}</span>
           </span>}
     </Link>
     <div className="flex flex-1 flex-col gap-3 p-5">
       <div className="flex items-center justify-between gap-2">
         <Badge className="max-w-[60%] border-primary-soft-border bg-primary-soft font-medium text-accent-text">
-          <Icon aria-hidden />
+          <TopicIcon compact icon={article.topic.icon} name={article.topic.name} className="size-3.5" />
           <span className="truncate">{article.topic.name}</span>
         </Badge>
         <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">

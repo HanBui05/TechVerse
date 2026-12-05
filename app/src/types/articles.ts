@@ -3,7 +3,7 @@ export type WorkflowStatus = 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'CHANGES_REQUES
 export type PublicationStatus = 'UNPUBLISHED' | 'PUBLISHED' | 'AUTHOR_HIDDEN' | 'HIDDEN' | 'AUTHOR_DELETED' | 'REMOVED'
 export type HistoryAction = 'APPROVE' | 'REQUEST_CHANGES' | 'HIDE' | 'RESTORE' | 'REMOVE' | 'AUTHOR_HIDE' | 'AUTHOR_UNHIDE' | 'AUTHOR_DELETE'
 
-export type ArticleOption = { id: string; name: string; active?: boolean }
+export type ArticleOption = { id: string; name: string; active?: boolean; icon?: string | null }
 export type Page<T> = { content: T[]; page: number; size: number; totalElements: number; totalPages: number; hasNext: boolean }
 
 export type ImageIssue = { type: 'LOCAL_FILE' | 'EXTERNAL_URL' | 'UNMANAGED_ASSET'; alt: string; source: string; occurrence: number; line: number; column: number; filename: string | null }

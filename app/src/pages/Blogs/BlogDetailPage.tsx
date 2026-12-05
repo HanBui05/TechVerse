@@ -12,7 +12,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { CopyButton, MarkdownContent } from '../../components/MarkdownContent'
 import { UserAvatar } from '../../components/UserAvatar'
 import { ArticleSaveButton } from '../../components/articles/ArticleSaveButton'
-import { topicIcon } from '../../components/articles/ArticleCard'
+import { TopicIcon } from '../Admin/topicIcons'
 import { readerErrorText, readerText } from '../../data/articleI18n'
 import { ApiError } from '../../services/api/client'
 import { publicArticles, readerBackTarget } from '../../services/articleService'
@@ -112,7 +112,7 @@ export function BlogDetailPage({ language = 'vi', canSave = true }: { language?:
     </li>)}
   </ol>
 
-  const TopicIcon = topicIcon(article.topic.name)
+  const topic = article.topic
   const chip = 'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium'
   const sectionIcon = (Icon: LucideIcon) => <span className="flex size-7 items-center justify-center rounded-lg border border-primary-soft-border bg-primary-soft text-accent-text"><Icon className="size-4" aria-hidden /></span>
   const enter = 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:fill-mode-both motion-safe:duration-500'
@@ -137,12 +137,12 @@ export function BlogDetailPage({ language = 'vi', canSave = true }: { language?:
         {article.coverImageUrl
           ? <img src={article.coverImageUrl} alt={t('cover', { title: article.title })} className="max-h-[480px] w-full border-b border-border object-cover" />
           : <div aria-hidden className="flex h-44 items-center justify-center border-b border-border bg-muted sm:h-52">
-              <span className="flex size-16 items-center justify-center rounded-2xl border border-primary-soft-border bg-primary-soft text-accent-text"><TopicIcon className="size-8" /></span>
+              <TopicIcon icon={topic.icon} name={topic.name} className="size-16 rounded-2xl" />
             </div>}
         <div className="flex flex-col gap-6 p-5 sm:p-8">
           <header className="flex flex-col gap-4">
             <Link to={topicLink} className={cn('inline-flex items-center gap-2 self-start text-sm font-semibold text-accent-text transition hover:opacity-85', touch)}>
-              <span className="flex size-8 items-center justify-center rounded-lg border border-primary-soft-border bg-primary-soft text-accent-text shadow-2xs"><TopicIcon className="size-4" aria-hidden /></span>{article.topic.name}
+              <TopicIcon icon={topic.icon} name={topic.name} className="size-8 rounded-lg shadow-2xs" />{article.topic.name}
             </Link>
             <h1 className="text-[28px] leading-tight font-extrabold tracking-tight sm:text-4xl sm:leading-[1.18]">{article.title}</h1>
             <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-4">
@@ -199,9 +199,10 @@ export function BlogDetailPage({ language = 'vi', canSave = true }: { language?:
           <h2 className={SECTION_TITLE}>{sectionIcon(BookOpen)}{t('related')}</h2>
           <ul className="flex flex-col gap-1">{related.map(item => <li key={item.id}>
             <Link to={`/blogs/${item.id}`} state={location.state} className={cn('group flex gap-3 rounded-xl p-1.5 transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring', touch)}>
-              <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-primary-soft-border bg-primary-soft text-accent-text">
-                {item.coverImageUrl ? <img src={item.coverImageUrl} alt="" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-110" /> : <TopicIcon className="size-6 transition group-hover:scale-110" aria-hidden />}
-              </span>
+              {item.coverImageUrl
+                ? <span className="flex size-14 shrink-0 overflow-hidden rounded-lg border border-border"><img src={item.coverImageUrl} alt="" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-110" /></span>
+                // Related articles may share only a tag, so the current topic's logo would mislabel them.
+                : <span className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/70 text-muted-foreground dark:bg-secondary"><BookOpen className="size-6 transition group-hover:scale-110" aria-hidden /></span>}
               <span className="flex min-w-0 flex-col gap-0.5"><span className="line-clamp-2 text-sm font-medium transition-colors group-hover:text-accent-text">{item.title}</span>
                 <time dateTime={item.publishedAt} className="text-xs text-muted-foreground">{formatDate(item.publishedAt, language)}</time></span>
             </Link>
@@ -212,7 +213,7 @@ export function BlogDetailPage({ language = 'vi', canSave = true }: { language?:
           <h2 className={SECTION_TITLE}>{sectionIcon(Zap)}{t('quickActions')}</h2>
           <ul className="flex flex-col gap-0.5 text-sm">
             <li><Link to={back} className={cn(QUICK, touch)}><LayoutGrid className="size-4 text-accent-text" aria-hidden />{t('allArticles')}</Link></li>
-            <li><Link to={topicLink} className={cn(QUICK, touch)}><TopicIcon className="size-4 text-accent-text" aria-hidden />{t('sameTopic', { topic: article.topic.name })}</Link></li>
+            <li><Link to={topicLink} className={cn(QUICK, touch)}><TopicIcon compact icon={topic.icon} name={topic.name} className="size-4" />{t('sameTopic', { topic: article.topic.name })}</Link></li>
           </ul>
         </Card>
       </aside>

@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '../../components/EmptyState'
 import { Pagination } from '../../components/Pagination'
 import { HeroFloatIcon, PageHero } from '../../components/layout/PageHero'
-import { topicIcon } from '../../components/articles/ArticleCard'
+import { TopicIcon } from '../Admin/topicIcons'
 import { courseErrorText, readerCourseText } from '../../data/courseI18n'
 import { courseFilter, courseSearch, publicCourses } from '../../services/courseService'
 import { CourseCard, touch } from './courseParts'
@@ -138,11 +138,10 @@ export function CoursesPage({ language = 'vi', authenticated = false }: { langua
         {options && <div role="group" aria-label={t('topics')} className="flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-border pt-3 pb-1.5">
           {[{ id: '', name: t('allTopics') }, ...(options?.topics ?? [])].map(topic => {
             const selected = filter.topicId === topic.id
-            const Icon = topic.id ? topicIcon(topic.name) : LayoutGrid
             return <button key={topic.id || 'all'} type="button" aria-pressed={selected} onClick={() => commit({ topicId: topic.id })}
               className={cn('inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring', touch,
                 selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground')}>
-              <Icon className="size-3.5" aria-hidden />{topic.name}
+              {topic.id ? <TopicIcon compact icon={topic.icon} name={topic.name} className="size-3.5" /> : <LayoutGrid className="size-3.5" aria-hidden />}{topic.name}
             </button>
           })}
         </div>}

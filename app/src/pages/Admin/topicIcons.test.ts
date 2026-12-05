@@ -1,42 +1,30 @@
-import { describe, expect, it } from 'vitest'
-import { iconFill, initials, searchIcons, suggestIcons, type BrandIcon } from './topicIcons'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { initials, POPULAR, searchIconify } from './topicIcons'
 
-const icon = (slug: string, title: string, hex = '2496ED'): BrandIcon => ({ slug, title, hex, path: 'M0 0h24v24H0z' })
-const icons = [icon('javascript', 'JavaScript'), icon('openjdk', 'OpenJDK'), icon('docker', 'Docker'), icon('springboot', 'Spring Boot'), icon('spring', 'Spring'), icon('dockerhub', 'Docker Hub')]
+afterEach(() => vi.unstubAllGlobals())
 
-describe('searchIcons', () => {
-  it('ranks an exact slug first, then title prefixes, then partial matches', () => {
-    expect(searchIcons(icons, 'docker').map(i => i.slug)).toEqual(['docker', 'dockerhub'])
-    expect(searchIcons(icons, 'Spring Boot').map(i => i.slug)[0]).toBe('springboot')
-    expect(searchIcons(icons, 'jdk').map(i => i.slug)).toEqual(['openjdk'])
+describe('searchIconify', () => {
+  it('queries the allowed icon sets and returns the ids', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ icons: ['logos:java', 'devicon:java'], total: 2 })))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await searchIconify(' spring boot ')).toEqual(['logos:java', 'devicon:java'])
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0]))
+      .toBe('https://api.iconify.design/search?query=spring%20boot&prefixes=logos%2Cdevicon%2Clucide%2Csimple-icons&limit=96')
   })
-  it('suggests a substitute logo for brands missing from simple-icons', () => {
-    expect(searchIcons(icons, 'Java').map(i => i.slug)).toEqual(['openjdk', 'javascript'])
+  it('returns an empty list when the answer has no icons', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ total: 0 }))))
+    expect(await searchIconify('zzz')).toEqual([])
   })
-  it('ignores case, spaces and punctuation and respects the limit', () => {
-    expect(searchIcons(icons, '  SPRING-boot ').map(i => i.slug)[0]).toBe('springboot')
-    expect(searchIcons(icons, 'o', 2)).toHaveLength(2)
-    expect(searchIcons(icons, '   ')).toEqual([])
+  it('throws when Iconify does not answer 200', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('busy', { status: 503 })))
+    await expect(searchIconify('java')).rejects.toThrow('503')
   })
 })
 
-describe('suggestIcons', () => {
-  const map = new Map(icons.map(i => [i.slug, i]))
-  it('shows the popular set when nothing is typed, name matches first and no duplicates', () => {
-    expect(suggestIcons(map, '', '').map(i => i.slug)).toEqual(['javascript', 'openjdk', 'spring', 'springboot', 'docker'])
-    expect(suggestIcons(map, '', 'Docker').map(i => i.slug)).toEqual(['docker', 'dockerhub', 'javascript', 'openjdk', 'spring', 'springboot'])
-  })
-  it('searches every icon once a query is typed', () => {
-    expect(suggestIcons(map, 'hub', 'Docker').map(i => i.slug)).toEqual(['dockerhub'])
-  })
-})
-
-describe('iconFill', () => {
-  it('keeps the brand colour unless it would vanish on a dark or light surface', () => {
-    expect(iconFill('2496ED')).toBe('#2496ED')
-    expect(iconFill('000000')).toBe('currentColor')
-    expect(iconFill('181717')).toBe('currentColor')
-    expect(iconFill('FFFFFF')).toBe('currentColor')
+describe('POPULAR', () => {
+  it('lists unique Iconify ids from the allowed sets', () => {
+    expect(new Set(POPULAR).size).toBe(POPULAR.length)
+    for (const id of POPULAR) expect(id).toMatch(/^(logos|devicon|lucide|simple-icons):[a-z0-9]+(-[a-z0-9]+)*$/)
   })
 })
 
