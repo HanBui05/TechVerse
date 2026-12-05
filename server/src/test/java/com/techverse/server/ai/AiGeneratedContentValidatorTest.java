@@ -84,8 +84,14 @@ class AiGeneratedContentValidatorTest {
   }
 
   @Test
+  void titleAndSummaryArePlainTextSoAngleBracketsPass() {
+    // The model copies the user's own title; both fields are shown as text, never as Markdown.
+    String summary = "Bài viết về kiểu có giới hạn <T extends Comparable<T>> và wildcard trong Java hiện đại.";
+    assertThat(check(outline("Java Generics: List<T> và <b>wildcard</b>", summary, sections(3)))).isEmpty();
+  }
+
+  @Test
   void rawHtmlAndImageSyntaxAreErrors() {
-    assertThat(check(outline("Tiêu đề <b>đậm</b>", "s".repeat(60), sections(3)))).isNotEmpty();
     assertThat(check(outline("Tiêu đề ổn", "Tóm tắt ![x](https://a.b/c.png) " + "s".repeat(50), sections(3))))
         .isNotEmpty();
     var list = new ArrayList<>(sections(3));
@@ -169,15 +175,18 @@ class AiGeneratedContentValidatorTest {
   }
 
   @Test
-  void onlyH2AndH3AreAllowedAndH3NeedsAPrecedingH2() {
+  void onlyH2ToH4AreAllowedAndH3H4NeedAPrecedingH2() {
     assertThat(checkDraft("# Tiêu đề\n\n" + draft(""))).isNotEmpty();
-    assertThat(checkDraft(draft("\n#### Sâu quá\n"))).isNotEmpty();
+    assertThat(checkDraft(draft("\n##### Sâu quá\n"))).isNotEmpty();
+    // Models keep adding an H4 under an H3; the reader renders it, so it is accepted.
+    assertThat(checkDraft(draft("\n#### Chi tiết\n"))).isEmpty();
     assertThat(checkDraft("### Mồ côi\n\n" + draft(""))).isNotEmpty();
+    assertThat(checkDraft("#### Mồ côi\n\n" + draft(""))).isNotEmpty();
   }
 
   @Test
   void headingErrorNamesTheOffendingLevel() {
-    assertThat(checkDraft(draft("\n#### Sâu quá\n"))).anyMatch(e -> e.contains("found H4"));
+    assertThat(checkDraft(draft("\n##### Sâu quá\n"))).anyMatch(e -> e.contains("found H5"));
     assertThat(checkDraft("# Tiêu đề\n\n" + draft(""))).anyMatch(e -> e.contains("found H1"));
   }
 
@@ -202,8 +211,10 @@ class AiGeneratedContentValidatorTest {
   }
 
   @Test
-  void codeFenceNeedsALanguage() {
-    assertThat(checkDraft(draft("\n```\nplain\n```\n"))).isNotEmpty();
+  void codeFenceLanguageIsOptionalButMustBeValid() {
+    // Models leave .env or output blocks unlabeled; the reader shows them as plain code.
+    assertThat(checkDraft(draft("\n```\nPOSTGRES_USER=dev\n```\n"))).isEmpty();
+    assertThat(checkDraft(draft("\n```java script\nx\n```\n"))).isNotEmpty();
     assertThat(checkDraft(draft("\n```c#\nvar x = 1;\n```\n"))).isEmpty();
     assertThat(checkDraft(draft("\n```" + "a".repeat(33) + "\nx\n```\n"))).isNotEmpty();
   }

@@ -161,6 +161,9 @@ public class AuthorExerciseService {
     /** The cleaned question when it passes the same checks as {@code PUT questions}, else null. */
     public Question aiUsable(ExerciseType type, Question q) {
         try {
+            q = new Question(ArticleContentService.codeSpanTags(q.content()), q.codeSnippet(), q.codeLanguage(), q.options(),
+                    q.correctIndex(), ArticleContentService.codeSpanTags(q.explanation()),
+                    ArticleContentService.codeSpanTags(q.front()), ArticleContentService.codeSpanTags(q.back()));
             var clean = normalize(type, List.of(q)).get(0);
             checkContent(clean);
             // The AI contract is exactly four options (the save rules allow 2 to 6).

@@ -202,6 +202,15 @@ class AiOutlineServiceTest {
   }
 
   @Test
+  void tagLikeHeadingsAreWrappedInBackticksInsteadOfRepaired() {
+    reply(validJson(List.of()).replace("Cấu trúc token", "Kiểu List<T>").replace("Refresh token hoạt động ra sao", "Thẻ <div> và <span>"));
+    var result = service(model).outline(actor, parsed(request()));
+    assertThat(result.body().sections().get(0).subsections()).containsExactly("Kiểu `List<T>`");
+    assertThat(result.body().sections().get(1).heading()).isEqualTo("Thẻ `<div>` và `<span>`");
+    assertThat(prompts).hasSize(1);
+  }
+
+  @Test
   void validOutputKeepsAuthorTagsAndReturnsQuota() {
     reply(validJson(List.of(spring.getId())));
     var result = service(model).outline(actor, parsed(request()));

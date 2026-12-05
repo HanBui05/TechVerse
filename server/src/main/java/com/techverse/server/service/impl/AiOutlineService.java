@@ -193,6 +193,11 @@ public class AiOutlineService implements AuthorAiService {
             errors.add("Output is not JSON matching outputSchema");
             return null;
         }
+        if (output.sections() != null) // headings become Markdown in the draft
+            output = new AiOutlineModelOutput(output.title(), output.summary(), output.topicId(), output.suggestedTagIds(),
+                    output.sections().stream().map(s -> s == null ? null : new AiOutlineModelOutput.AiOutlineSection(
+                            ArticleContentService.codeSpanTags(s.heading()), s.subsections() == null ? null
+                                    : s.subsections().stream().map(ArticleContentService::codeSpanTags).toList())).toList());
         errors.addAll(
                 validator.validateOutline(
                         output,

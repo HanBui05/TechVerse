@@ -253,6 +253,18 @@ class ExerciseAiServiceTest {
         assertThat(service(model).suggest(actor, setId, new AiQuestions(6, null, null, 2)).body().questions()).hasSize(1);
     }
 
+    // The real model writes <div> or List<T> bare; dropping those questions left 0–2 of 5.
+    @Test
+    void tagLikeTextIsWrappedInBackticksInsteadOfDroppingTheQuestion() {
+        givenSet(ExerciseType.MULTIPLE_CHOICE);
+        reply("{\"questions\":[{\"content\":\"Thẻ <div> là gì?\",\"codeSnippet\":\"\",\"codeLanguage\":\"\","
+                + "\"options\":[\"<div>\",\"b\",\"c\",\"d\"],\"correctIndex\":0,\"explanation\":\"<div> là thẻ khối\"}]}");
+        var q = service(model).suggest(actor, setId, new AiQuestions(6, null, null, 1)).body().questions().get(0);
+        assertThat(q.content()).isEqualTo("Thẻ `<div>` là gì?");
+        assertThat(q.explanation()).isEqualTo("`<div>` là thẻ khối");
+        assertThat(q.options()).contains("<div>");
+    }
+
     @Test
     void flashcardSuggestionsUseTheCardShape() {
         givenSet(ExerciseType.FLASHCARD);
