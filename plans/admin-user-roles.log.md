@@ -4,19 +4,34 @@ Spec: [`admin-user-roles.md`](admin-user-roles.md).
 
 ## Bắt đầu từ đây (cập nhật 2026-12-05)
 
-- **Task tiếp:** Người dùng duyệt wireframe `plans/admin-user-roles.wireframe.md`, rồi Task 2 Giao diện · Giao diện: Có
-- Task 1 đã nhận (2026-12-05).
+- **Task tiếp:** Không còn task — module xong, spec đã đồng bộ (2026-12-05); chờ người dùng quyết PR · Giao diện: Không
+- Task 1, Task 2 đã nhận (2026-12-05).
+- Chưa kiểm (Task 2): bấm xác nhận cấp/gỡ trên app thật; ẩn nút với ADMIN chỉ có unit test.
 - Nhánh `feature/admin-user-roles`, commit cục bộ, chưa push.
 
 ## Quyết định người dùng chưa có trong spec
 
-- 2026-12-05 — Người dùng chốt spec sau tự rà, giữ cả 5 diễn giải (chỉ MODERATOR; không đổi vai trò tài khoản ADMIN; gỡ thì đăng xuất; cho đổi khi bị khóa; copy mô tả cấp quyền mới). Đã ghi ở mục “Quyết định của người dùng” của spec.
+- (không có — đã đưa vào spec 2026-12-05)
 
 ## Câu hỏi mở cho người dùng
 
 - (không có)
 
 ## Nhật ký phiên
+
+### 2026-12-05 — Nhận Task 2, đồng bộ spec
+- Người dùng nhận Task 2; commit `65df349`. Đồng bộ spec: 14 mục “Xong khi” đánh `[x]` (mục ẩn nút với ADMIN ghi chưa kiểm bằng mắt), thêm dòng “Đã nhận” cho từng task, đưa copy lỗi chung và kiểu nút gỡ (`outline` + `text-danger`) vào thân spec.
+
+### 2026-12-05 — Task 2 Giao diện
+- Wireframe duyệt 2026-12-05, nút gỡ `outline` chữ đỏ. TDD: 4 ca mới trong `AdminUsersPage.test.tsx` (cấp, gỡ, ẩn với ADMIN, 409 vi/en); đỏ: không thấy nút.
+- `npx vitest run src/pages/Admin/AdminUsersPage.test.tsx` → 14/14 đạt; `npm run build` đạt (chạy lại sau lần sửa `sm:ml-auto`).
+- Kiểm mắt (Playwright MCP, Vite :3000 + backend của người dùng, `/admin/users`, hộp chi tiết Trần Thu Hà đang là MODERATOR): desktop 1280 dark + light — nút gỡ chữ đỏ có viền, Khóa đỏ đặc, dạt phải (sửa `sm:ml-auto` sau khi thấy dạt trái); mobile cảm ứng 390 dark + light — coarse, không cuộn ngang, 2 nút 309×44 xếp dọc, không tràn chữ; hộp xác nhận gỡ đúng copy, nút 44px. Không bấm xác nhận (không đổi dữ liệu dev).
+- Tự review (soát diff thủ công): 1 lỗi đã sửa — đóng/đổi người trong lúc chờ API thì kết quả mở lại hộp người cũ; giờ chỉ cập nhật khi `selected.id` khớp. Sau sửa: 14/14 đạt, build đạt.
+- Lệch khác spec: lỗi chung khi đổi vai trò dùng fallback inline “Không thể đổi vai trò / Could not change the role” (spec không ghi).
+
+### 2026-12-05 — Nhận Task 1, viết wireframe
+- Người dùng nhận Task 1; commit cục bộ `fb10d1d` (kèm 2 commit tài liệu riêng: deploy-readiness, bỏ Codex).
+- Viết `plans/admin-user-roles.wireframe.md`: nút vai trò `outline` (icon `ShieldPlus`/`ShieldMinus`) trước nút Khóa ở footer hộp chi tiết; mobile xếp dọc full width; 2 `AlertDialog`; trạng thái đang gửi/thành công/lỗi. Câu hỏi mở: nút gỡ `outline` chữ đỏ hay `destructive`.
 
 ### 2026-12-05 — Task 1 Backend
 - TDD: 5 ca mới trong `AdminUserIntegrationTest` (cấp idempotent + người bị khóa; gỡ thu hồi phiên + gỡ lại no-op; chỉ MODERATOR + `abc`; tài khoản ADMIN kể cả chính mình → 409; 403/404). Đỏ: 500 (chưa có route).

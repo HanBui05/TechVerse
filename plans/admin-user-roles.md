@@ -32,6 +32,7 @@ Trạng thái: xem [`PLAN.md`](PLAN.md). Spec do Claude viết và tự rà mộ
 
 **Giai đoạn:** Backend
 **Đổi giao diện:** Không
+**Đã nhận:** 2026-12-05 — log [Task 1 Backend](admin-user-roles.log.md), commit `fb10d1d`.
 
 ### Phạm vi
 
@@ -73,18 +74,19 @@ Trạng thái: xem [`PLAN.md`](PLAN.md). Spec do Claude viết và tự rà mộ
 
 ### Xong khi
 
-- [ ] `PUT` cấp MODERATOR cho learner → 200, `data.roles` chứa `MODERATOR`; gọi lại lần hai → 200, DB vẫn đúng một hàng `user_roles` cho cặp đó.
-- [ ] `DELETE` gỡ MODERATOR → 200, `data.roles` không còn `MODERATOR`, mọi token của người đó bị thu hồi (request dùng access token cũ bị 401); gỡ lần hai → 200, không lỗi.
-- [ ] Cấp rồi gỡ MODERATOR cho một tài khoản đang bị khóa → 200 (gộp vào ca cấp hoặc ca gỡ).
-- [ ] `PUT .../roles/ADMIN` và `DELETE .../roles/ADMIN` → 400 `ROLE_NOT_ASSIGNABLE`; `PUT .../roles/abc` → 400 `VALIDATION_ERROR`; DB không đổi.
-- [ ] Đổi vai trò của một tài khoản đang có ADMIN (kể cả chính mình) → 409 `ADMIN_ROLES_IMMUTABLE`.
-- [ ] Người gọi không phải admin → 403; `userId` lạ → 404 `USER_NOT_FOUND`.
-- [ ] Các ca trên là test tích hợp mới trong `AdminUserIntegrationTest` (khoảng 5 ca, gộp ca 403/404 và ca ADMIN-path vào cùng ca nếu gọn); không tạo lớp test mới. Lớp `AdminUserIntegrationTest` đạt (cần Docker); full backend do CI khi mở PR. Không test: ca đồng thời và ca người gọi vừa bị khóa (chỉ xảy ra khi chạy đua; dùng lại đúng mẫu khóa hàng của khóa tài khoản/duyệt tác giả), ca thiếu hàng `roles`.
+- [x] `PUT` cấp MODERATOR cho learner → 200, `data.roles` chứa `MODERATOR`; gọi lại lần hai → 200, DB vẫn đúng một hàng `user_roles` cho cặp đó.
+- [x] `DELETE` gỡ MODERATOR → 200, `data.roles` không còn `MODERATOR`, mọi token của người đó bị thu hồi (request dùng access token cũ bị 401); gỡ lần hai → 200, không lỗi.
+- [x] Cấp rồi gỡ MODERATOR cho một tài khoản đang bị khóa → 200 (gộp vào ca cấp hoặc ca gỡ).
+- [x] `PUT .../roles/ADMIN` và `DELETE .../roles/ADMIN` → 400 `ROLE_NOT_ASSIGNABLE`; `PUT .../roles/abc` → 400 `VALIDATION_ERROR`; DB không đổi.
+- [x] Đổi vai trò của một tài khoản đang có ADMIN (kể cả chính mình) → 409 `ADMIN_ROLES_IMMUTABLE`.
+- [x] Người gọi không phải admin → 403; `userId` lạ → 404 `USER_NOT_FOUND`.
+- [x] Các ca trên là test tích hợp mới trong `AdminUserIntegrationTest` (khoảng 5 ca, gộp ca 403/404 và ca ADMIN-path vào cùng ca nếu gọn); không tạo lớp test mới. Lớp `AdminUserIntegrationTest` đạt (cần Docker); full backend do CI khi mở PR. Không test: ca đồng thời và ca người gọi vừa bị khóa (chỉ xảy ra khi chạy đua; dùng lại đúng mẫu khóa hàng của khóa tài khoản/duyệt tác giả), ca thiếu hàng `roles`.
 
 ## Task 2 — Giao diện: nút đổi vai trò trong hộp chi tiết người dùng
 
 **Giai đoạn:** Giao diện (mở sau khi Task 1 được nhận và `plans/admin-user-roles.wireframe.md` được người dùng duyệt)
 **Đổi giao diện:** Có
+**Đã nhận:** 2026-12-05 — log [Task 2 Giao diện](admin-user-roles.log.md), commit `65df349`. Chưa kiểm: bấm xác nhận cấp/gỡ trên app thật.
 
 ### Phạm vi
 
@@ -125,23 +127,24 @@ Trạng thái: xem [`PLAN.md`](PLAN.md). Spec do Claude viết và tự rà mộ
 | Nút xác nhận | Cấp quyền / Gỡ quyền | Grant / Remove |
 | `ROLE_NOT_ASSIGNABLE` | Vai trò này không thể thay đổi tại đây. | This role cannot be changed here. |
 | `ADMIN_ROLES_IMMUTABLE` | Không thể đổi vai trò của tài khoản quản trị. | Administrator accounts' roles cannot be changed. |
+| Lỗi chung (mã không có trong `byCode`, không có câu theo HTTP) | Không thể đổi vai trò | Could not change the role |
 
 ### UI
 
-- Bám [`docs/design/UI_GUIDE.md`](../docs/design/UI_GUIDE.md) và các nút sẵn có trong hộp chi tiết; nút vai trò dùng biến thể `outline` (cấp) / `outline` + chữ màu destructive hoặc `destructive` (gỡ) — chốt ở wireframe.
+- Bám [`docs/design/UI_GUIDE.md`](../docs/design/UI_GUIDE.md) và các nút sẵn có trong hộp chi tiết; nút vai trò dùng biến thể `outline` (cấp, icon `ShieldPlus`) / `outline` + chữ `text-danger` (gỡ, icon `ShieldMinus`) — người dùng chốt ở wireframe 2026-12-05.
 - Trạng thái: thường, đang gửi (nút vô hiệu như nút khóa; không thêm chữ “Đang lưu…”), lỗi (khối `errorText` trong hộp chi tiết), ẩn với ADMIN.
 - Mobile: khối nút trong `Dialog` xuống dòng, nút rộng đủ chạm (class `touch` sẵn có).
 - Màu chỉ dùng token có sẵn của theme (không thêm cặp chữ/nền mới), nên không phát sinh cặp tương phản mới cần tính.
 
 ### Xong khi
 
-- [ ] Wireframe `plans/admin-user-roles.wireframe.md` (desktop + mobile, trạng thái thường/đang gửi/lỗi/ẩn với ADMIN) được người dùng duyệt trước khi code.
-- [ ] Người dùng chưa có MODERATOR: thấy nút cấp → xác nhận → gọi `PUT /api/v1/admin/users/{id}/roles/MODERATOR`, huy hiệu MODERATOR hiện ngay.
-- [ ] Người dùng có MODERATOR: nút gỡ → xác nhận → gọi `DELETE`, huy hiệu biến mất.
-- [ ] Người dùng có ADMIN: không có nút.
-- [ ] Lỗi 409 `ADMIN_ROLES_IMMUTABLE` hiện đúng copy vi/en.
-- [ ] `AdminUsersPage.test.tsx` có các ca trên (khoảng 4 ca) và cả file đạt; `npm run build` trong `app/` đạt (không chạy full `npm test`).
-- [ ] Kiểm bằng mắt hộp chi tiết: dark/light × một desktop + một mobile, một lượt.
+- [x] Wireframe `plans/admin-user-roles.wireframe.md` (desktop + mobile, trạng thái thường/đang gửi/lỗi/ẩn với ADMIN) được người dùng duyệt trước khi code.
+- [x] Người dùng chưa có MODERATOR: thấy nút cấp → xác nhận → gọi `PUT /api/v1/admin/users/{id}/roles/MODERATOR`, huy hiệu MODERATOR hiện ngay.
+- [x] Người dùng có MODERATOR: nút gỡ → xác nhận → gọi `DELETE`, huy hiệu biến mất.
+- [x] Người dùng có ADMIN: không có nút. (unit test; chưa kiểm bằng mắt — xem log)
+- [x] Lỗi 409 `ADMIN_ROLES_IMMUTABLE` hiện đúng copy vi/en.
+- [x] `AdminUsersPage.test.tsx` có các ca trên (khoảng 4 ca) và cả file đạt; `npm run build` trong `app/` đạt (không chạy full `npm test`).
+- [x] Kiểm bằng mắt hộp chi tiết: dark/light × một desktop + một mobile, một lượt.
 
 ## Tự rà soát (Claude)
 
