@@ -4,14 +4,18 @@ import userEvent from '@testing-library/user-event'
 import { TaxonomyPage } from './TaxonomyPage'
 import { setAccessToken } from '../../services/api/client'
 
+// jsdom cannot reach the Iconify API: icons render as a labelled placeholder.
+vi.mock('@iconify/react', () => ({ Icon: ({ icon }: { icon: string }) => <span data-icon={icon} /> }))
+
 afterEach(() => { cleanup(); setAccessToken(null); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 const java = { id: 't1', name: 'Java', description: 'Ngôn ngữ JVM', active: true }
 type Call = { url: string; init?: RequestInit }
-function stub(calls: Call[], content = [java]) {
+function stub(calls: Call[], content = [java], iconify: () => Response = () => new Response(JSON.stringify({ icons: [] }))) {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     calls.push({ url, init })
+    if (url.startsWith('https://api.iconify.design/')) return iconify()
     const body = init?.body ? JSON.parse(String(init.body)) : null
     const data = init?.method === 'POST' ? { id: 't2', active: true, ...body }
       : url.endsWith('/status') ? { ...java, active: false }
@@ -123,21 +127,47 @@ it('pages 12 items at a time and shows active/hidden statistics', async () => {
   await waitFor(() => expect(urls.some(url => url.includes('size=12') && url.includes('page=2'))).toBe(true))
 })
 
-// Topics carry a brand icon: the picker suggests icons from the typed name and the slug is sent with the form.
-it('picks a suggested brand icon for a new topic', async () => {
+// Topics carry an Iconify id: a typed query searches Iconify and the chosen id is sent with the form.
+it('picks an icon from the Iconify search for a new topic', async () => {
   const calls: Call[] = []
-  stub(calls)
+  stub(calls, [java], () => new Response(JSON.stringify({ icons: ['logos:java', 'devicon:java'] })))
   const user = userEvent.setup()
   render(<TaxonomyPage kind="topics" />)
   await screen.findByRole('button', { name: /Java/ })
   await user.click(screen.getByRole('button', { name: 'Tạo mới' }))
   const dialog = await screen.findByRole('dialog')
-  fireEvent.change(within(dialog).getByLabelText('Tên'), { target: { value: 'Docker' } })
-  await user.click(await within(dialog).findByRole('button', { name: 'Docker' }, { timeout: 10000 }))
-  expect(within(dialog).getByRole('button', { name: 'Docker' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.change(within(dialog).getByLabelText('Tên'), { target: { value: 'Java 21' } })
+  fireEvent.change(within(dialog).getByLabelText('Tìm icon'), { target: { value: 'java' } })
+  await within(dialog).findByText('2 kết quả')
+  await user.click(within(dialog).getByRole('button', { name: 'logos:java' }))
+  expect(within(dialog).getByRole('button', { name: 'logos:java' }).getAttribute('aria-pressed')).toBe('true')
+  expect(calls.some(call => call.url.startsWith('https://api.iconify.design/search?query=java&'))).toBe(true)
   await user.click(within(dialog).getByRole('button', { name: 'Tạo mới' }))
-  await waitFor(() => expect(calls.find(call => call.init?.method === 'POST')?.init?.body).toBe(JSON.stringify({ name: 'Docker', description: '', icon: 'docker' })))
-}, 20000)
+  await waitFor(() => expect(calls.find(call => call.init?.method === 'POST')?.init?.body).toBe(JSON.stringify({ name: 'Java 21', description: '', icon: 'logos:java' })))
+})
+
+// Iconify being down never blocks saving: the error offers a retry and the chosen icon is kept.
+it('reports a failed icon search and still saves the topic', async () => {
+  const calls: Call[] = []
+  let down = true
+  stub(calls, [java], () => down ? new Response('busy', { status: 503 }) : new Response(JSON.stringify({ icons: ['logos:kotlin'] })))
+  const user = userEvent.setup()
+  render(<TaxonomyPage kind="topics" />)
+  await screen.findByRole('button', { name: /Java/ })
+  await user.click(screen.getByRole('button', { name: 'Tạo mới' }))
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.change(within(dialog).getByLabelText('Tên'), { target: { value: 'Kotlin' } })
+  fireEvent.change(within(dialog).getByLabelText('Tìm icon'), { target: { value: 'kotlin' } })
+  expect((await within(dialog).findByText('Không tải được danh sách icon. Bạn vẫn có thể lưu chủ đề.')).closest('[role=alert]')).not.toBeNull()
+  down = false
+  await user.click(within(dialog).getByRole('button', { name: 'Thử lại' }))
+  await user.click(await within(dialog).findByRole('button', { name: 'logos:kotlin' }))
+  down = true
+  fireEvent.change(within(dialog).getByLabelText('Tìm icon'), { target: { value: 'kotlin lang' } })
+  await within(dialog).findByText('Không tải được danh sách icon. Bạn vẫn có thể lưu chủ đề.')
+  await user.click(within(dialog).getByRole('button', { name: 'Tạo mới' }))
+  await waitFor(() => expect(calls.find(call => call.init?.method === 'POST')?.init?.body).toBe(JSON.stringify({ name: 'Kotlin', description: '', icon: 'logos:kotlin' })))
+})
 
 // Tags keep the plain form: no icon field is shown or sent.
 it('does not offer icons for tags', async () => {

@@ -4,21 +4,21 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors outline-none pointer-coarse:min-h-11 pointer-coarse:min-w-11 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none active:scale-[0.97] pointer-coarse:min-h-11 pointer-coarse:min-w-11 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-2xs hover:bg-primary/90",
+          "bg-primary text-primary-foreground shadow-2xs hover:-translate-y-px hover:bg-primary/92 hover:shadow-[0_6px_16px_-6px_color-mix(in_srgb,var(--primary)_55%,transparent)] active:translate-y-0",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-2xs hover:bg-destructive/90",
+          "bg-destructive text-destructive-foreground shadow-2xs hover:-translate-y-px hover:bg-destructive/92 active:translate-y-0",
         outline:
-          "border border-border bg-card shadow-2xs hover:bg-accent hover:text-accent-foreground",
+          "border border-border bg-card shadow-2xs hover:border-primary-soft-border hover:bg-accent hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:
           "hover:bg-accent hover:text-accent-foreground",
-        link: "text-accent-text underline-offset-4 hover:underline",
+        link: "text-accent-text underline-offset-4 hover:underline active:scale-100",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

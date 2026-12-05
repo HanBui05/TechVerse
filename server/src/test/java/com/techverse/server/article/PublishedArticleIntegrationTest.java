@@ -60,6 +60,7 @@ class PublishedArticleIntegrationTest extends ArticleIntegrationTestBase {
         String bio = "  " + "😀".repeat(305) + "  ";
         jdbc.update("UPDATE techverse.author_profiles SET bio=? WHERE user_id=?", bio, author);
         UUID id = published("Java guide", topic, tag);
+        jdbc.update("UPDATE techverse.topics SET icon='logos:java' WHERE id=?", topic);
         list().andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalElements").value(1))
                 .andExpect(jsonPath("$.data.content[0].id").value(id.toString()))
@@ -69,6 +70,8 @@ class PublishedArticleIntegrationTest extends ArticleIntegrationTestBase {
                 .andExpect(jsonPath("$.data.content[0].author.fullName").value("Test user"))
                 .andExpect(jsonPath("$.data.content[0].topic.id").value(topic.toString()))
                 .andExpect(jsonPath("$.data.content[0].topic.name").value("Backend"))
+                .andExpect(jsonPath("$.data.content[0].topic.icon").value("logos:java"))
+                .andExpect(jsonPath("$.data.content[0].tags[0].icon").isEmpty())
                 .andExpect(jsonPath("$.data.content[0].tags[0].id").value(tag.toString()))
                 .andExpect(jsonPath("$.data.content[0].publishedAt").isNotEmpty())
                 .andExpect(jsonPath("$.data.content[0].approvedAt").isNotEmpty())
@@ -99,7 +102,9 @@ class PublishedArticleIntegrationTest extends ArticleIntegrationTestBase {
         request("/options")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.topics.content[0].id").value(topic.toString()))
-                .andExpect(jsonPath("$.data.tags.content[0].id").value(tag.toString()));
+                .andExpect(jsonPath("$.data.topics.content[0].icon").value("logos:java"))
+                .andExpect(jsonPath("$.data.tags.content[0].id").value(tag.toString()))
+                .andExpect(jsonPath("$.data.tags.content[0].icon").isEmpty());
     }
 
     @Test

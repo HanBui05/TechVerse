@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ArrowRight, BookCheck, ChevronDown, FileText, GraduationCap, Heart, MessageSquareQuote, PlayCircle, Receipt, LogOut, Settings, UserRound, UserRoundPlus, Wallet, X } from 'lucide-react'
@@ -18,10 +18,10 @@ import {
   SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarSeparator, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar'
 
-// NavLink sets aria-current on the active route; style it with a left vertical accent bar and soft brand tint.
-export const activeLink = "relative before:pointer-events-none before:absolute before:top-1/2 before:left-0 before:hidden before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-primary aria-[current=page]:before:block aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:[&_svg]:text-sidebar-accent-foreground"
-// Clean monochrome icons in the sidebar; `data-tone` is preserved on SVGs for semantic hooks.
-const cleanIcon = 'text-muted-foreground transition-colors group-hover/menu-button:text-foreground'
+// NavLink sets aria-current on the active route; SidebarFrame floats a pure-GPU gliding highlight pill underneath.
+export const activeLink = "relative z-10 transition-colors duration-150 active:scale-[0.98] [&_svg]:transition-colors [&_svg]:duration-150 aria-[current=page]:bg-transparent aria-[current=page]:hover:bg-transparent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:[&_svg]:text-sidebar-accent-foreground"
+// Clean monochrome icons in the sidebar; warm orange highlight on hover & active.
+const cleanIcon = 'text-muted-foreground transition-colors duration-150 group-hover/menu-button:text-accent-text'
 export const toneText: Record<string, string> = { blue: cleanIcon, green: cleanIcon, violet: cleanIcon, purple: cleanIcon, amber: cleanIcon, rose: cleanIcon, cyan: cleanIcon, sky: cleanIcon }
 
 // Collapse state (desktop) and the mobile sheet live in the SidebarProvider that App controls.
@@ -30,11 +30,61 @@ export function useSidebarNav() {
   return { iconOnly: !isMobile && state === 'collapsed', close: () => setOpenMobile(false) }
 }
 
+type IndicatorRect = { top: number; left: number; width: number; height: number }
+
 type FrameProps = { mobileTitle: string; toggleLabel: string; closeLabel: string; footer: ReactNode; footerClassName?: string; children: ReactNode }
-// Shared shell for the user, admin and moderator sidebars: brand + toggle, scrollable menu, footer.
+// Shared shell for the user, admin and moderator sidebars: brand + toggle, scrollable menu with GPU-only gliding active pill, footer.
 export function SidebarFrame({ mobileTitle, toggleLabel, closeLabel, footer, footerClassName, children }: FrameProps) {
   const { isMobile, setOpenMobile } = useSidebar()
   const { iconOnly } = useSidebarNav()
+  const { pathname } = useLocation()
+  const navRef = useRef<HTMLElement>(null)
+  const [activeRect, setActiveRect] = useState<IndicatorRect | null>(null)
+  const [animatePill, setAnimatePill] = useState(false)
+
+  const syncActive = useCallback(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const current = nav.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!current) {
+      setActiveRect(null)
+      return
+    }
+    const navBox = nav.getBoundingClientRect()
+    const elBox = current.getBoundingClientRect()
+    if (elBox.width === 0 || elBox.height === 0) {
+      setActiveRect(null)
+      return
+    }
+    setActiveRect({
+      top: elBox.top - navBox.top,
+      left: elBox.left - navBox.left,
+      width: elBox.width,
+      height: elBox.height,
+    })
+  }, [])
+
+  useLayoutEffect(() => {
+    syncActive()
+    const raf = requestAnimationFrame(() => {
+      syncActive()
+      setAnimatePill(true)
+    })
+    const timer = window.setTimeout(syncActive, 260)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearTimeout(timer)
+    }
+  }, [pathname, iconOnly, syncActive])
+
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => syncActive())
+    ro.observe(nav)
+    return () => ro.disconnect()
+  }, [syncActive])
+
   return <UiSidebar collapsible="icon" mobileTitle={mobileTitle}>
     <SidebarHeader className="h-16 flex-row items-center justify-between border-b border-sidebar-border px-3 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-3 pointer-coarse:group-data-[collapsible=icon]:px-0.5">
       <Brand compact={iconOnly} />
@@ -42,7 +92,26 @@ export function SidebarFrame({ mobileTitle, toggleLabel, closeLabel, footer, foo
         ? <Button variant="ghost" size="icon" onClick={() => setOpenMobile(false)} aria-label={closeLabel}><X /></Button>
         : <SidebarTrigger label={toggleLabel} className="size-8 text-muted-foreground" />}
     </SidebarHeader>
-    <SidebarContent><nav className="flex flex-1 flex-col">{children}</nav></SidebarContent>
+    <SidebarContent>
+      <nav ref={navRef} className="relative flex flex-1 flex-col">
+        {/* Pure-GPU gliding active pill + warm-orange left accent bar */}
+        <span
+          aria-hidden
+          className={animatePill
+            ? 'pointer-events-none absolute top-0 left-0 z-0 rounded-lg border border-primary-soft-border bg-sidebar-accent transition-[transform,opacity] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform'
+            : 'pointer-events-none absolute top-0 left-0 z-0 rounded-lg border border-primary-soft-border bg-sidebar-accent will-change-transform'}
+          style={activeRect ? {
+            transform: `translate3d(${activeRect.left}px, ${activeRect.top}px, 0)`,
+            width: activeRect.width,
+            height: activeRect.height,
+            opacity: 1,
+          } : { opacity: 0, width: 0, height: 0 }}
+        >
+          <span className="absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary" />
+        </span>
+        {children}
+      </nav>
+    </SidebarContent>
     <SidebarFooter className={`border-t border-sidebar-border group-data-[collapsible=icon]:px-1 ${footerClassName ?? ''}`}>{footer}</SidebarFooter>
   </UiSidebar>
 }
@@ -59,10 +128,10 @@ export function SettingsMenu({ label, links, className, icon: Icon = Settings, t
   return <SidebarGroup className={className}>
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton tooltip={label} aria-expanded={open} onClick={() => { if (iconOnly) { setOpen(true); setSettingsOpen(true) } else setSettingsOpen(!open) }}>
-          <Icon className={toneText[tone]} data-tone={tone} /><span>{label}</span><ChevronDown className={`ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
+        <SidebarMenuButton tooltip={label} aria-expanded={open} className="transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98]" onClick={() => { if (iconOnly) { setOpen(true); setSettingsOpen(true) } else setSettingsOpen(!open) }}>
+          <Icon className={toneText[tone]} data-tone={tone} /><span>{label}</span><ChevronDown className={`ml-auto transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? 'rotate-180 text-accent-text' : ''}`} />
         </SidebarMenuButton>
-        {open && !iconOnly && <SidebarMenuSub className="animate-in fade-in slide-in-from-top-1">
+        {open && !iconOnly && <SidebarMenuSub className="tv-submenu-enter">
           {links.map(({ path, icon: Icon, tone, label }) => <SidebarMenuSubItem key={path}><SidebarMenuSubButton asChild className={activeLink}><NavLink to={path} onClick={close}><Icon className={toneText[tone]} data-tone={tone} /><span>{label}</span></NavLink></SidebarMenuSubButton></SidebarMenuSubItem>)}
         </SidebarMenuSub>}
       </SidebarMenuItem>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,12 +7,16 @@
     <link rel="apple-touch-icon" href="https://res.cloudinary.com/baxlqjtt/image/upload/c_crop,x_545,y_490,w_960,h_960/c_scale,w_180/v1793638005/techverse/brand/logo.png" />
     <title>TechVerse — Explore Technology. Build Your Future.</title>
     <script>
-      // Apply the saved theme before React renders so light users do not see a dark flash. Dark is the fallback.
+      // Apply the saved theme before React renders so dark users do not see a light flash. Light is the default.
       try {
+        if (!localStorage.getItem('techverse-theme-default-v2')) {
+          localStorage.setItem('techverse-theme-default-v2', 'light')
+          localStorage.setItem('techverse-theme', 'light')
+        }
         var saved = localStorage.getItem('techverse-theme')
-        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : 'dark'
+        document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved : 'light'
       } catch (error) {
-        document.documentElement.dataset.theme = 'dark'
+        document.documentElement.dataset.theme = 'light'
       }
     </script>
   </head>

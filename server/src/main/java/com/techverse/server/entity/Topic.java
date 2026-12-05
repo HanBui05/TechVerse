@@ -25,7 +25,7 @@ public class Topic extends BaseEntity {
 	@Column(length = 500)
 	private String description;
 
-	@Column(length = 64)
+	@Column(length = 100)
 	private String icon;
 
 	@Column(name = "is_active", nullable = false)

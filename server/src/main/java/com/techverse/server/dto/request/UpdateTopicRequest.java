@@ -21,8 +21,10 @@ public class UpdateTopicRequest {
 	@Schema(description = "Omit to preserve; null or blank clears the description")
 	private String description;
 
-	@Pattern(regexp = "^[a-z0-9]{1,64}$", message = "Topic icon must be a lowercase simple-icons slug")
-	@Schema(description = "Omit to preserve; null or blank clears the icon", example = "docker")
+	@Size(max = 100, message = "Topic icon must be an Iconify id from logos, devicon, lucide or simple-icons")
+	@Pattern(regexp = "^(logos|devicon|lucide|simple-icons):[a-z0-9]+(-[a-z0-9]+)*$",
+			message = "Topic icon must be an Iconify id from logos, devicon, lucide or simple-icons")
+	@Schema(description = "Omit to preserve; null or blank clears the icon", example = "logos:java")
 	private String icon;
 
 	@JsonIgnore

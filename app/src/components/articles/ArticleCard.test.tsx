@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -6,6 +6,9 @@ import { ArticleCard } from './ArticleCard'
 import { publicSummaryFixture as article } from '../../test/articleFixtures'
 
 afterEach(cleanup)
+
+// jsdom cannot reach the Iconify API: icons render as a placeholder carrying the id.
+vi.mock('@iconify/react', () => ({ Icon: ({ icon }: { icon: string }) => <span data-icon={icon} /> }))
 
 function Detail() {
   const location = useLocation()
@@ -47,4 +50,15 @@ it('renders no save control for a management account (canSave=false)', () => {
   renderCard({ canSave: false })
   expect(screen.queryByRole('button', { name: 'Lưu bài viết' })).toBeNull()
   expect(screen.getByRole('link', { name: 'Đọc tiếp: Spring Boot từ đầu' })).not.toBeNull()
+})
+
+// The topic shows the admin's Iconify icon, or its initials when none is chosen.
+it('shows the chosen topic icon on the empty cover and the badge, initials without one', () => {
+  const { container, unmount } = renderCard({ article: { ...article, topic: { id: 'java', name: 'Java', icon: 'logos:java' } } })
+  expect(container.querySelectorAll('[data-icon="logos:java"]')).toHaveLength(2)
+  unmount()
+  const plain = renderCard({ article: { ...article, topic: { id: 'java', name: 'Java', icon: null } } })
+  expect(plain.container.querySelector('[data-icon]')).toBeNull()
+  expect(screen.getByText('JA')).not.toBeNull()
+  expect(screen.getByText('J')).not.toBeNull()
 })

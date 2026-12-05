@@ -174,6 +174,7 @@ class SavedArticleIntegrationTest extends ArticleIntegrationTestBase {
         savedAt(newer, "2026-01-03T00:00:00Z");
         savedAt(other, "2026-01-02T00:00:00Z");
 
+        jdbc.update("UPDATE techverse.topics SET icon='logos:java' WHERE name='Backend'");
         var page =
                 json(savedList("?size=2"))
                         .at("/data");
@@ -184,6 +185,7 @@ class SavedArticleIntegrationTest extends ArticleIntegrationTestBase {
         assertThat(item.at("/savedAt").asText()).startsWith("2026-01-03");
         assertThat(item.at("/title").asText()).isEqualTo("Spring newer");
         assertThat(item.at("/topic/name").asText()).isEqualTo("Backend");
+        assertThat(item.at("/topic/icon").asText()).isEqualTo("logos:java");
         assertThat(item.at("/tags/0/name").asText()).isEqualTo("Java");
         assertThat(item.at("/author/fullName").asText()).isEqualTo("Test user");
         assertThat(item.at("/readingMinutes").asInt()).isEqualTo(1);

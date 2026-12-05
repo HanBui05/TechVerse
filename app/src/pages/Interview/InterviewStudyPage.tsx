@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '../../components/EmptyState'
-import { TopicIcon, useBrandIcons } from '../Admin/topicIcons'
+import { TopicIcon } from '../Admin/topicIcons'
 import { interviewLevelTone } from '../Author/InterviewQuestions/AuthorInterviewQuestionsPage'
 import { interviewLevelLabel, learnerInterviewErrorText, learnerInterviewText } from '../../data/interviewI18n'
 import { publicInterviews } from '../../services/interviewService'
@@ -29,7 +29,6 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
   const { topicId = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const t = learnerInterviewText(language)
-  const icons = useBrandIcons()
   const bodyTop = useRef<HTMLDivElement>(null)
 
   const [topic, setTopic] = useState<InterviewTopicOverview | null | 'gone'>(null)
@@ -292,7 +291,7 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
           </div>
 
           <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
-            <TopicIcon icon={topic.icon} name={topic.name} icons={icons} className="size-14 rounded-2xl shadow-2xs sm:size-16" />
+            <TopicIcon icon={topic.icon} name={topic.name} className="size-14 rounded-2xl shadow-2xs sm:size-16" />
             <div className="flex min-w-0 flex-1 flex-col gap-2.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{topic.name}</h1>
@@ -355,9 +354,8 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
 
         <div ref={bodyTop} className="flex scroll-mt-20 flex-col gap-6">
           {current ? (
-            <>
+            <div key={current.id} className="tv-panel-enter flex flex-col gap-6">
               <InterviewQuestionBody
-                key={current.id}
                 item={current}
                 language={language}
                 authenticated={authenticated}
@@ -404,7 +402,7 @@ export function InterviewStudyPage({ language = 'vi', authenticated = false }: {
                   <ChevronRight aria-hidden />
                 </Button>
               </nav>
-            </>
+            </div>
           ) : items === null && !error ? (
             <Skeleton className="h-96 rounded-2xl" />
           ) : null}

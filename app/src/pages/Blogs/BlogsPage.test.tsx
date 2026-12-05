@@ -8,9 +8,12 @@ import { publicSummaryFixture as item } from '../../test/articleFixtures'
 
 afterEach(() => { cleanup(); setAccessToken(null); vi.unstubAllGlobals() })
 
+// jsdom cannot reach the Iconify API: icons render as a placeholder carrying the id.
+vi.mock('@iconify/react', () => ({ Icon: ({ icon }: { icon: string }) => <span data-icon={icon} /> }))
+
 const json = (data: unknown, status = 200) => new Response(JSON.stringify({ status, message: 'English', data }), { status })
 const page = (content: unknown[], totalElements = content.length, totalPages = 1) => ({ content, page: 0, size: 9, totalElements, totalPages, hasNext: false })
-const options = { topics: page([{ id: 'java', name: 'Java' }, { id: 'react', name: 'React' }]), tags: page([{ id: 't1', name: 'Spring' }]) }
+const options = { topics: page([{ id: 'java', name: 'Java', icon: 'logos:java' }, { id: 'react', name: 'React', icon: null }]), tags: page([{ id: 't1', name: 'Spring' }]) }
 
 function mockApi(list: (url: URL) => Response | Promise<Response> = () => json(page([item], 42, 5))) {
   const fetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -126,4 +129,15 @@ it('links “Saved articles” in the header and shows save buttons only when th
   expect(screen.queryByRole('link', { name: 'Bài đã lưu' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Lưu bài viết' })).toBeNull()
   expect(fetch.mock.calls.filter(([input]) => /saved/.test(String(input)))).toEqual([])
+})
+
+it('topic chips show the chosen icon, one initial without one, and the grid icon for “all”', async () => {
+  mockApi()
+  renderPage()
+  const java = await screen.findByRole('button', { name: 'Java' })
+  expect(java.querySelector('[data-icon="logos:java"]')).not.toBeNull()
+  const react = screen.getByRole('button', { name: 'React' })
+  expect(react.querySelector('[data-icon]')).toBeNull()
+  expect(within(react).getByText('R')).not.toBeNull()
+  expect(screen.getByRole('button', { name: 'Tất cả' }).querySelector('[data-icon]')).toBeNull()
 })

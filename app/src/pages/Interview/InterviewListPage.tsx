@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPagination } from '../Admin/AdminPagination'
 import { SaveToggle } from '../../components/articles/ArticleSaveButton'
 import { EmptyState } from '../../components/EmptyState'
-import { TopicIcon, useBrandIcons } from '../Admin/topicIcons'
+import { TopicIcon } from '../Admin/topicIcons'
 import { interviewLevelTone } from '../Author/InterviewQuestions/AuthorInterviewQuestionsPage'
 import { fieldLabel } from '../Author/AuthorBlogsPage'
 import {
@@ -90,7 +90,6 @@ function InterviewCardSaveButton({
 export function InterviewListPage({ language = 'vi', authenticated = false }: { language?: Language; authenticated?: boolean }) {
   const t = learnerInterviewText(language)
   const [searchParams, setSearchParams] = useSearchParams()
-  const icons = useBrandIcons()
   // Topic logos come from the overview endpoint; without it the cards fall back to initials.
   const [topicIcons, setTopicIcons] = useState<Map<string, string | null>>(new Map())
   useEffect(() => {
@@ -337,7 +336,7 @@ export function InterviewListPage({ language = 'vi', authenticated = false }: { 
                       <div className="flex flex-1 flex-col gap-3.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <TopicIcon icon={topicIcons.get(item.topic.id)} name={item.topic.name} icons={icons} className="size-9 rounded-xl" />
+                            <TopicIcon icon={topicIcons.get(item.topic.id)} name={item.topic.name} className="size-9 rounded-xl" />
                             <Badge tone={interviewLevelTone(item.level)} className="font-semibold">{interviewLevelLabel[item.level][language]}</Badge>
                             <Badge variant="secondary" className="font-medium text-muted-foreground">{item.topic.name}</Badge>
                             {item.hasHint && (

@@ -36,7 +36,7 @@ public record PublishedCourseSummaryResponse(
                 v.getLevel(),
                 c.getPriceAmount(),
                 "VND",
-                new ArticleTaxonomyResponse(v.getTopic().getId(), v.getTopic().getName()),
+                new ArticleTaxonomyResponse(v.getTopic().getId(), v.getTopic().getName(), v.getTopic().getIcon()),
                 tags,
                 new ArticleAuthorResponse(author.getId(), author.getFullName(), author.getAvatarUrl()),
                 c.getPublishedAt(),

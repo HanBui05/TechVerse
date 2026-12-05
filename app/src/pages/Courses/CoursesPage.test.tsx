@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { CoursesPage } from './CoursesPage'
@@ -7,6 +7,9 @@ import { setAccessToken } from '../../services/api/client'
 import { json, options, page, summary } from './fixtures'
 
 afterEach(() => { cleanup(); setAccessToken(null); vi.unstubAllGlobals() })
+
+// jsdom cannot reach the Iconify API: icons render as a placeholder carrying the id.
+vi.mock('@iconify/react', () => ({ Icon: ({ icon }: { icon: string }) => <span data-icon={icon} /> }))
 
 function Where() { const l = useLocation(); return <output data-testid="where">{l.pathname + l.search}</output> }
 function mockApi(list: (url: URL) => Response = () => json(page([summary]))) {
@@ -81,4 +84,16 @@ it('marks each card Free or with its price (Task 2a)', async () => {
   await screen.findByRole('link', { name: 'Spring Boot' })
   expect(screen.getAllByText('Miễn phí')).toHaveLength(1)
   expect(screen.getByText(/^350\.000\s₫$/)).toBeTruthy()
+})
+
+it('shows the chosen topic icon on chips and cards, one initial without one', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => new URL(String(input)).pathname.endsWith('/options')
+    ? json({ ...options, topics: page([{ id: 'java', name: 'Java', icon: 'logos:java' }, { id: 'web', name: 'Web', icon: null }]) })
+    : json(page([{ ...summary, topic: { id: 'java', name: 'Java', icon: 'logos:java' } }]))))
+  renderPage()
+  await screen.findByRole('link', { name: 'Java cơ bản' })
+  const java = await screen.findByRole('button', { name: 'Java' })
+  expect(java.querySelector('[data-icon="logos:java"]')).not.toBeNull()
+  expect(within(screen.getByRole('button', { name: 'Web' })).getByText('W')).not.toBeNull()
+  expect(document.querySelectorAll('[data-icon="logos:java"]').length).toBeGreaterThan(1)
 })

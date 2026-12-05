@@ -134,8 +134,14 @@ class PublishedCourseIntegrationTest extends CourseIntegrationTestBase {
                 .andExpect(jsonPath("$.data.topics.content.length()").value(0))
                 .andExpect(jsonPath("$.data.tags.content.length()").value(0));
         String id = publishedCourse("Options");
+        jdbc.update("UPDATE techverse.topics SET icon='logos:java' WHERE id=?", topic);
+        get(PUBLIC, null).andExpect(jsonPath("$.data.content[0].topic.icon").value("logos:java"))
+                .andExpect(jsonPath("$.data.content[0].tags[0].icon").isEmpty());
+        get(PUBLIC + "/" + id, null).andExpect(jsonPath("$.data.topic.icon").value("logos:java"));
         get(PUBLIC + "/options", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.topics.content[*].name", contains("Backend")))
+                .andExpect(jsonPath("$.data.topics.content[0].icon").value("logos:java"))
+                .andExpect(jsonPath("$.data.tags.content[0].icon").isEmpty())
                 .andExpect(jsonPath("$.data.tags.content[*].name", contains("Java")));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(PUBLIC + "/options").param("tagKeyword", "zzz"))
                 .andExpect(jsonPath("$.data.tags.content.length()").value(0))

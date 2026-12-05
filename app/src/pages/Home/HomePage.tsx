@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { toneFor } from '@/lib/utils'
 import { HeroFloatIcon, SectionHeading } from '../../components/layout/PageHero'
 import { CourseCard, CourseCover, LEVEL_TONE, PriceChip } from '../Courses/courseParts'
-import { TopicIcon, useBrandIcons } from '../Admin/topicIcons'
+import { TopicIcon } from '../Admin/topicIcons'
 import { readerCourseText } from '../../data/courseI18n'
 import { difficultyLabel, practiceText, typeLabel } from '../../data/exerciseI18n'
 import { learnerInterviewText } from '../../data/interviewI18n'
@@ -30,7 +30,6 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
   const ct = readerCourseText(lang)
   const pt = practiceText(lang)
   const it = learnerInterviewText(lang)
-  const icons = useBrandIcons()
 
   const [courses, setCourses] = useState<PublicCourseSummary[]>([])
   const [topics, setTopics] = useState<InterviewTopicOverview[]>([])
@@ -65,7 +64,7 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
         </span>
 
         <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
-          <div className="flex flex-col items-start gap-5 lg:col-span-7">
+          <div className="tv-cascade flex flex-col items-start gap-5 lg:col-span-7">
             <span className="inline-flex items-center gap-2 rounded-full border border-primary-soft-border bg-primary-soft px-3.5 py-1 text-xs font-semibold text-accent-text">
               <GraduationCap className="size-3.5" aria-hidden />
               {t.welcome}
@@ -127,7 +126,7 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
           </div>
 
           {/* Right column: Real live course carousel (or clean quick-launch paths before data loads) */}
-          <div className="lg:col-span-5">
+          <div className="tv-rise-late lg:col-span-5">
             {featured ? (
               <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-md transition-all duration-200 dark:shadow-none">
                 <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-muted">
@@ -202,7 +201,7 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
 
       {/* Band 2 (Canvas #f7f7f9 Light / #0b0b0e Dark): Real Courses */}
       {courses.length > 0 && (
-        <section className="w-full border-b border-border bg-background py-12 sm:py-16">
+        <section className="tv-band w-full border-b border-border bg-background py-12 sm:py-16">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:px-8">
             <SectionHeading
               title={en ? 'Latest Courses' : 'Khóa học mới nhất'}
@@ -210,7 +209,7 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
               actionTo="/courses"
               actionLabel={en ? 'All courses' : 'Xem tất cả khóa học'}
             />
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="tv-stagger grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {courses.slice(0, 3).map(course => (
                 <CourseCard key={course.id} course={course} language={lang} />
               ))}
@@ -221,7 +220,7 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
 
       {/* Band 3 (Alternating Surface #ffffff Light / #16161a Dark): Real Interview Topics */}
       {topics.length > 0 && (
-        <section className="w-full border-b border-border bg-card py-12 sm:py-16">
+        <section className="tv-band w-full border-b border-border bg-card py-12 sm:py-16">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:px-8">
             <SectionHeading
               title={en ? 'Interview Topics' : 'Ôn tập theo Chủ đề'}
@@ -229,7 +228,7 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
               actionTo="/interview"
               actionLabel={en ? 'All topics' : 'Xem tất cả chủ đề'}
             />
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="tv-stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {topics.map(topic => (
                 <Link
                   key={topic.id}
@@ -237,7 +236,7 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
                   className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md dark:bg-background/80 dark:shadow-none"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <TopicIcon icon={topic.icon} name={topic.name} icons={icons} className="size-12" />
+                    <TopicIcon icon={topic.icon} name={topic.name} className="size-12" />
                     <div className="text-right">
                       <span className="block text-2xl font-extrabold leading-none text-accent-text tabular-nums">{topic.total}</span>
                       <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{it('statQuestions')}</span>
@@ -260,7 +259,7 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
 
       {/* Band 4 (Canvas #f7f7f9 Light / #0b0b0e Dark): Real Practice Sets */}
       {sets.length > 0 && (
-        <section className="w-full bg-background py-12 sm:py-16">
+        <section className="tv-band w-full bg-background py-12 sm:py-16">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:px-8">
             <SectionHeading
               title={en ? 'Quick Practice Drills' : 'Bộ luyện tập thực hành'}
@@ -268,7 +267,7 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
               actionTo="/practice"
               actionLabel={en ? 'All practice sets' : 'Xem tất cả bài tập'}
             />
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="tv-stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {sets.map(set => (
                 <Link
                   key={set.id}

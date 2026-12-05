@@ -7,9 +7,9 @@ import { request } from '../../services/api/client'
 import { adminErrorText } from './adminErrors'
 import { adminContentLinks, AdminHeader } from './AdminHeader'
 import { AdminPagination } from './AdminPagination'
-import { BookOpen, CheckCircle2, ChevronRight, EyeOff, Hash, Layers, Plus, Power, Search, SlidersHorizontal, Tag, X } from 'lucide-react'
+import { BookOpen, CheckCircle2, ChevronRight, EyeOff, Hash, Layers, Plus, Power, RefreshCw, Search, SlidersHorizontal, Tag, X } from 'lucide-react'
 import { cn } from 'cn'
-import { suggestIcons, TopicIcon, useBrandIcons } from './topicIcons'
+import { POPULAR, searchIconify, TopicIcon } from './topicIcons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -60,7 +60,19 @@ export function TaxonomyPage({ kind, language = 'vi' }: { kind: 'topics' | 'tags
   const title = vi ? `Quản lý ${one}` : (kind === 'topics' ? 'Manage topics' : 'Manage tags')
   const Icon = kind === 'topics' ? BookOpen : Tag
   const topics = kind === 'topics'
-  const icons = useBrandIcons(topics)
+  // Icon picker: a typed query searches Iconify; without one the topic name is searched and the popular set follows.
+  const iconTerm = useDebouncedValue(formOpen && topics ? (iconQuery.trim() || name.trim()) : '', 300)
+  const [iconSearch, setIconSearch] = useState<{ term: string; ids?: string[]; failed?: boolean }>({ term: '' })
+  const [iconRetry, setIconRetry] = useState(0)
+  useEffect(() => {
+    if (!iconTerm) return
+    const abort = new AbortController()
+    setIconSearch({ term: iconTerm })
+    searchIconify(iconTerm, abort.signal).then(
+      ids => { if (!abort.signal.aborted) setIconSearch({ term: iconTerm, ids }) },
+      () => { if (!abort.signal.aborted) setIconSearch({ term: iconTerm, failed: true }) })
+    return () => abort.abort()
+  }, [iconTerm, iconRetry])
 
   // Only the newest list request may update the page; an older search answering late must not overwrite it.
   const latest = useRef(0)
@@ -371,7 +383,7 @@ export function TaxonomyPage({ kind, language = 'vi' }: { kind: 'topics' | 'tags
                   >
                     <span className="flex w-full items-start gap-3">
                       {topics ? (
-                        <TopicIcon icon={item.icon} name={item.name} icons={icons} />
+                        <TopicIcon icon={item.icon} name={item.name} />
                       ) : (
                         <span
                           aria-hidden
@@ -465,12 +477,12 @@ export function TaxonomyPage({ kind, language = 'vi' }: { kind: 'topics' | 'tags
                 <fieldset className="m-0 flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-background/60 p-4">
                   <legend className={`px-1 ${fieldLabel}`}>Icon</legend>
                   <div className="flex items-center gap-3">
-                    <TopicIcon icon={icon} name={name || '?'} icons={icons} />
+                    <TopicIcon icon={icon} name={name || '?'} />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                      {icon ? (icons?.get(icon)?.title ?? icon) : (vi ? 'Chưa chọn — hiện chữ cái đầu' : 'None — initials are shown')}
+                      {icon || (vi ? 'Chưa chọn — hiện chữ cái đầu' : 'None — initials are shown')}
                     </span>
                     {icon && (
-                      <Button type="button" size="sm" variant="ghost" onClick={() => setIcon('')}>
+                      <Button type="button" size="sm" variant="ghost" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={() => setIcon('')}>
                         <X />
                         {vi ? 'Bỏ icon' : 'Remove'}
                       </Button>
@@ -482,41 +494,65 @@ export function TaxonomyPage({ kind, language = 'vi' }: { kind: 'topics' | 'tags
                       aria-label={vi ? 'Tìm icon' : 'Search icons'}
                       type="search"
                       className="h-9 rounded-lg bg-card pl-9 pointer-coarse:min-h-11"
-                      placeholder={vi ? 'Tìm logo: docker, react, postgresql…' : 'Search logos: docker, react…'}
+                      placeholder={vi ? 'Tìm icon: java, docker, database…' : 'Search icons: java, docker, database…'}
                       value={iconQuery}
                       onChange={e => setIconQuery(e.target.value)}
                     />
                   </div>
-                  {/* Without a query: logos matching the topic name, then popular tech logos. */}
-                  {!icons ? (
-                    <p className="text-xs text-muted-foreground">{t('Đang tải...')}</p>
-                  ) : (() => {
-                    const found = suggestIcons(icons, iconQuery, name)
-                    return found.length ? (
-                      <>
-                        <p aria-live="polite" className="text-xs text-muted-foreground">
-                          {vi ? `${found.length} logo · gõ để tìm trong ${icons.size.toLocaleString('vi-VN')} logo` : `${found.length} logos · type to search ${icons.size.toLocaleString('en-US')} logos`}
-                        </p>
-                        <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto p-0.5 sm:grid-cols-6">
-                          {found.map(option => (
-                            <Button
-                              key={option.slug}
-                              type="button"
-                              variant={icon === option.slug ? 'default' : 'outline'}
-                              title={option.title}
-                              aria-label={option.title}
-                              aria-pressed={icon === option.slug}
-                              className="h-12 rounded-xl pointer-coarse:min-h-12"
-                              onClick={() => setIcon(option.slug)}
-                            >
-                              <TopicIcon icon={option.slug} name={option.title} icons={icons} className="size-8 border-0 bg-transparent" />
-                            </Button>
-                          ))}
+                  {(() => {
+                    const typed = iconQuery.trim()
+                    const term = typed || name.trim()
+                    const pending = !!term && (iconSearch.term !== term || (!iconSearch.ids && !iconSearch.failed))
+                    const failed = !pending && !!term && iconSearch.failed
+                    const found = term && !pending && !failed && iconSearch.term === term ? iconSearch.ids ?? [] : []
+                    const ids = typed ? found : [...new Set([...found, ...POPULAR])].slice(0, 96)
+                    return <>
+                      {failed && (
+                        <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-danger">
+                          {vi ? 'Không tải được danh sách icon. Bạn vẫn có thể lưu chủ đề.' : 'Could not load icons. You can still save the topic.'}
+                          <Button type="button" size="sm" variant="outline" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={() => setIconRetry(n => n + 1)}>
+                            <RefreshCw />
+                            {vi ? 'Thử lại' : 'Retry'}
+                          </Button>
                         </div>
-                      </>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">{vi ? 'Không có logo khớp. Thử từ khóa khác.' : 'No matching logo. Try another keyword.'}</p>
-                    )
+                      )}
+                      {typed && pending ? (
+                        <>
+                          <p aria-live="polite" className="text-xs text-muted-foreground">{vi ? 'Đang tìm icon…' : 'Searching icons…'}</p>
+                          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                            {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className={cn('h-12 rounded-xl', i >= 4 && 'max-sm:hidden')} />)}
+                          </div>
+                        </>
+                      ) : typed && !failed && !ids.length ? (
+                        <p aria-live="polite" className="text-xs text-muted-foreground">
+                          {vi ? 'Không tìm thấy icon phù hợp. Thử từ khóa tiếng Anh, ví dụ "database".' : 'No matching icons. Try an English keyword, e.g. "database".'}
+                        </p>
+                      ) : ids.length > 0 && (
+                        <>
+                          <p aria-live="polite" className="text-xs text-muted-foreground">
+                            {typed
+                              ? (vi ? `${ids.length} kết quả` : `${ids.length} results`)
+                              : (vi ? 'Gợi ý theo tên chủ đề · gõ để tìm trong hàng nghìn icon (logos, devicon, lucide)' : 'Suggested from the topic name · type to search thousands of icons (logos, devicon, lucide)')}
+                          </p>
+                          <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto p-0.5 sm:grid-cols-6">
+                            {ids.map(id => (
+                              <Button
+                                key={id}
+                                type="button"
+                                variant={icon === id ? 'default' : 'outline'}
+                                title={id}
+                                aria-label={id}
+                                aria-pressed={icon === id}
+                                className="h-12 rounded-xl pointer-coarse:min-h-12 pointer-coarse:min-w-11"
+                                onClick={() => setIcon(id)}
+                              >
+                                <TopicIcon icon={id} name={id.split(':')[1]} className="size-8 border-0 bg-transparent dark:bg-transparent" />
+                              </Button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </>
                   })()}
                 </fieldset>
               )}

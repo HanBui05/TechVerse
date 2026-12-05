@@ -1,72 +1,49 @@
-import { useEffect, useState } from 'react'
+import { Icon } from '@iconify/react'
 
-// A brand icon from simple-icons: the slug is what the API stores (topics.icon).
-export type BrandIcon = { slug: string; title: string; hex: string; path: string }
-export type IconMap = Map<string, BrandIcon>
+// Topic icons are Iconify ids '<set>:<name>' (topics.icon). The SVG is fetched on demand from the public Iconify API
+// and cached by the browser; nothing is bundled. The backend also accepts simple-icons (already stored ids), but the
+// picker never offers it: Iconify serves that set without brand colours, so it renders in the text colour.
+export const SEARCH_SETS = ['logos', 'devicon', 'lucide']
 
-const norm = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
-// Brands removed from simple-icons (trademark requests) map to the closest logo that still exists.
-const ALIASES: Record<string, string> = { java: 'openjdk' }
-
-// Exact slug/title first, then prefixes, then partial matches; shorter titles win ties.
-export function searchIcons(icons: BrandIcon[], query: string, limit = 48): BrandIcon[] {
-  const q = norm(query)
-  if (!q) return []
-  const rank = (icon: BrandIcon) => {
-    const title = norm(icon.title)
-    if (ALIASES[q] === icon.slug || icon.slug === q || title === q) return 0
-    if (icon.slug.startsWith(q) || title.startsWith(q)) return 1
-    return icon.slug.includes(q) || title.includes(q) ? 2 : -1
-  }
-  return icons.map(icon => [rank(icon), icon] as const).filter(([r]) => r >= 0)
-    .sort(([a, x], [b, y]) => a - b || x.title.length - y.title.length).slice(0, limit).map(([, icon]) => icon)
+export async function searchIconify(query: string, signal?: AbortSignal): Promise<string[]> {
+  const params = new URLSearchParams({ query: query.trim(), prefixes: SEARCH_SETS.join(','), limit: '96' })
+  const response = await fetch(`https://api.iconify.design/search?${params.toString().replace(/\+/g, '%20')}`, { signal })
+  if (!response.ok) throw new Error(`Iconify search failed: ${response.status}`)
+  return ((await response.json()) as { icons?: string[] }).icons ?? []
 }
 
-// Shown before anything is typed, so the picker is never empty. Only slugs that exist in simple-icons (no AWS/Azure/C#/OpenAI logos there).
-export const POPULAR = ('javascript typescript python openjdk kotlin go rust cplusplus c dotnet php ruby swift dart scala elixir haskell lua r '
-  + 'react vuedotjs angular svelte nextdotjs nuxt astro tailwindcss bootstrap html5 css sass vite webpack nodedotjs deno bun express nestjs '
-  + 'spring springboot django flask fastapi laravel rubyonrails graphql postgresql mysql mariadb mongodb redis sqlite elasticsearch apachekafka rabbitmq '
-  + 'docker kubernetes terraform ansible linux ubuntu git github gitlab githubactions jenkins nginx googlecloud cloudflare vercel firebase supabase '
-  + 'android ios flutter tensorflow pytorch jupyter pandas numpy anthropic figma jest vitest selenium postman jira').split(' ')
-
-// Typed query: search everything. Otherwise logos matching the topic name first, then the popular set.
-export function suggestIcons(icons: IconMap, query: string, name: string, limit = 120): BrandIcon[] {
-  if (query.trim()) return searchIcons([...icons.values()], query, limit)
-  const popular = POPULAR.map(slug => icons.get(slug)).filter((icon): icon is BrandIcon => !!icon)
-  return [...new Set([...searchIcons([...icons.values()], name, limit), ...popular])].slice(0, limit)
-}
-
-// Brand colour unless it is too dark or near-white to read clearly; then follow the text colour.
-export function iconFill(hex: string): string {
-  const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return luminance < 0.14 || luminance > 0.85 ? 'currentColor' : `#${hex}`
-}
+// Shown before anything is typed, so the picker is never empty. Every id was checked against the Iconify API (2026-12-06).
+export const POPULAR = ('logos:javascript logos:typescript-icon logos:python logos:java logos:kotlin-icon logos:go logos:rust logos:c-plusplus logos:c '
+  + 'logos:c-sharp logos:dotnet logos:php logos:ruby logos:swift logos:dart logos:scala logos:elixir logos:haskell-icon logos:lua logos:r-lang '
+  + 'logos:react logos:vue logos:angular-icon logos:svelte-icon logos:nextjs-icon logos:nuxt-icon logos:astro-icon logos:tailwindcss-icon '
+  + 'logos:bootstrap logos:html-5 logos:css-3 logos:sass logos:vitejs logos:webpack logos:nodejs-icon logos:deno logos:bun logos:express '
+  + 'logos:nestjs logos:spring-icon logos:django-icon logos:flask logos:fastapi-icon logos:laravel logos:rails logos:graphql '
+  + 'logos:postgresql logos:mysql-icon logos:mariadb-icon logos:mongodb-icon logos:redis logos:sqlite logos:elasticsearch logos:kafka-icon '
+  + 'logos:rabbitmq-icon logos:docker-icon logos:kubernetes logos:terraform-icon logos:ansible logos:linux-tux logos:ubuntu logos:git-icon '
+  + 'logos:github-icon logos:gitlab logos:github-actions logos:jenkins logos:nginx logos:aws logos:microsoft-azure logos:google-cloud '
+  + 'logos:cloudflare-icon logos:vercel-icon logos:firebase logos:supabase-icon logos:android-icon logos:apple logos:flutter '
+  + 'logos:tensorflow logos:pytorch-icon logos:jupyter logos:pandas-icon logos:numpy logos:openai-icon logos:anthropic-icon logos:figma '
+  + 'logos:jest logos:vitest logos:selenium logos:postman-icon logos:jira '
+  + 'lucide:code lucide:database lucide:server lucide:cloud lucide:shield lucide:cpu lucide:brain lucide:layers lucide:network '
+  + 'lucide:smartphone lucide:globe lucide:terminal lucide:git-branch lucide:test-tube lucide:palette lucide:book-open').split(' ')
 
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)
   return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || '').slice(0, 2)).toUpperCase()
 }
 
-// simple-icons is ~5 MB, so it is loaded once, lazily, only by pages that show topic icons.
-let loading: Promise<IconMap> | null = null
-const loadIcons = () => loading ??= import('simple-icons').then(module => new Map(Object.values(module as Record<string, unknown>)
-  .filter((value: unknown): value is BrandIcon => typeof value === 'object' && value !== null && 'slug' in value && 'path' in value)
-  .map(({ slug, title, hex, path }) => [slug, { slug, title, hex, path }])))
-
-export function useBrandIcons(enabled = true): IconMap | null {
-  const [icons, setIcons] = useState<IconMap | null>(null)
-  useEffect(() => { if (enabled) void loadIcons().then(setIcons).catch(() => setIcons(new Map())) }, [enabled])
-  return icons
-}
-
-// Brand logo on a neutral tile, or the topic's initials while icons load or when none is chosen.
-export function TopicIcon({ icon, name, icons, className = 'size-11' }: { icon?: string | null; name: string; icons: IconMap | null; className?: string }) {
-  const brand = icon ? icons?.get(icon) : undefined
-  const fill = brand ? iconFill(brand.hex) : undefined
+/**
+ * The topic's icon in its own colours. The tile (default) sits on a neutral square with two-letter initials as fallback;
+ * `compact` (chips, badges, links) is the bare icon sized by `className`, falling back to one letter in a 16 px circle.
+ * Initials also show while the icon loads, when it fails to load or when the id does not exist.
+ */
+export function TopicIcon({ icon, name, className = 'size-11', compact = false }: { icon?: string | null; name: string; className?: string; compact?: boolean }) {
+  if (compact) {
+    const letter = <span aria-hidden className="flex size-4 shrink-0 items-center justify-center rounded-full bg-current/15 text-[10px] leading-none font-bold">{initials(name).slice(0, 1)}</span>
+    return icon ? <Icon icon={icon} aria-hidden className={`shrink-0 ${className}`} fallback={letter} /> : letter
+  }
+  const fallback = <span className="text-sm font-bold text-muted-foreground">{initials(name)}</span>
   return <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/70 text-foreground dark:bg-secondary ${className}`}>
-    {brand
-      ? <svg viewBox="0 0 24 24" className={`size-[58%] ${fill !== 'currentColor' ? 'dark:brightness-125' : ''}`} fill={fill}><path d={brand.path} /></svg>
-      : <span className="text-sm font-bold text-muted-foreground">{initials(name)}</span>}
+    {icon ? <Icon icon={icon} className="size-[58%]" fallback={fallback} /> : fallback}
   </span>
 }

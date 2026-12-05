@@ -54,11 +54,11 @@ export function Topbar({ theme, onToggleTheme, language, onToggleLanguage, t, au
           onClick={onToggleTheme}
           aria-label={themeLabel}
           title={themeLabel}
-          className={cn('rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground', touch)}
+          className={cn('group rounded-full text-muted-foreground hover:bg-secondary hover:text-accent-text', touch)}
         >
           {theme === 'dark'
-            ? <Sun className="size-4.5 transition-transform duration-200 hover:rotate-12" aria-hidden />
-            : <Moon className="size-4.5 transition-transform duration-200 hover:-rotate-12" aria-hidden />}
+            ? <Sun className="size-4.5 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-45 group-hover:scale-110" aria-hidden />
+            : <Moon className="size-4.5 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-12 group-hover:scale-110" aria-hidden />}
         </Button>
 
         <Button
@@ -70,7 +70,7 @@ export function Topbar({ theme, onToggleTheme, language, onToggleLanguage, t, au
           title={langLabel}
           className={cn('h-8 gap-1.5 rounded-full px-3 text-xs font-semibold text-foreground', touch)}
         >
-          <Globe className="size-3.5 text-muted-foreground" aria-hidden />
+          <Globe className="size-3.5 text-muted-foreground transition-colors group-hover:text-accent-text" aria-hidden />
           <span>{language.toUpperCase()}</span>
         </Button>
 
@@ -78,7 +78,7 @@ export function Topbar({ theme, onToggleTheme, language, onToggleLanguage, t, au
           <Link
             to="/profile"
             className={cn(
-              'ml-1 inline-flex items-center gap-2 rounded-full border border-border bg-background/70 py-1 pr-3 pl-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
+              'ml-1 inline-flex items-center gap-2 rounded-full border border-border bg-background/70 py-1 pr-3 pl-1 text-xs font-semibold text-foreground transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:border-primary-soft-border hover:bg-secondary hover:shadow-xs active:translate-y-0 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-ring',
               touch,
             )}
           >

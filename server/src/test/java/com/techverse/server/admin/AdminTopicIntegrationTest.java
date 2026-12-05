@@ -135,24 +135,30 @@ class AdminTopicIntegrationTest {
                 .andExpect(jsonPath("$.data.active").value(false));
     }
 
-    // The icon is an optional simple-icons slug chosen by the admin; only lowercase letters/digits are stored, never URLs or markup.
+    // The icon is an optional Iconify id '<set>:<name>' from logos/devicon/lucide/simple-icons; never URLs or markup.
     @Test
-    void iconIsAnOptionalSlugThatPatchCanSetPreserveAndClear() throws Exception {
-        UUID id = idOf(create(adminToken, Map.of("name", "Docker", "icon", "  docker  ")).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.icon").value("docker")).andReturn());
-        detail(id).andExpect(jsonPath("$.data.icon").value("docker"));
-        list().andExpect(jsonPath("$.data.content[0].icon").value("docker"));
-        update(adminToken, id, Map.of("description", "Containers")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.icon").value("docker"));
-        update(adminToken, id, Map.of("icon", "kubernetes")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.icon").value("kubernetes"))
-                .andExpect(jsonPath("$.data.name").value("Docker"));
+    void iconIsAnOptionalIconifyIdThatPatchCanSetPreserveAndClear() throws Exception {
+        UUID id = idOf(create(adminToken, Map.of("name", "Java", "icon", "  logos:java  ")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.icon").value("logos:java")).andReturn());
+        detail(id).andExpect(jsonPath("$.data.icon").value("logos:java"));
+        list().andExpect(jsonPath("$.data.content[0].icon").value("logos:java"));
+        update(adminToken, id, Map.of("description", "JVM")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.icon").value("logos:java"));
+        update(adminToken, id, Map.of("icon", "devicon:spring")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.icon").value("devicon:spring"))
+                .andExpect(jsonPath("$.data.name").value("Java"));
         sendPatch(ROOT + "/" + id, adminToken, "{\"icon\":null}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.icon").isEmpty());
         create(adminToken, Map.of("name", "Plain")).andExpect(status().isCreated()).andExpect(jsonPath("$.data.icon").isEmpty());
-        for (String icon : List.of("Docker", "spring-boot", "https://x.io/a.svg", "<svg/>", "a".repeat(65))) {
-            create(adminToken, Map.of("name", "Bad " + icon.length(), "icon", icon)).andExpect(status().isBadRequest());
-            update(adminToken, id, Map.of("icon", icon)).andExpect(status().isBadRequest());
+        create(adminToken, Map.of("name", "Layers", "icon", "lucide:layers-3")).andExpect(status().isCreated());
+        String message = "Topic icon must be an Iconify id from logos, devicon, lucide or simple-icons";
+        for (String icon : List.of("docker", "spring-boot", "mdi:x", "logos:Java", "https://x.io/a.svg", "<svg/>",
+                "logos:" + "a".repeat(95))) {
+            create(adminToken, Map.of("name", "Bad " + icon.length(), "icon", icon)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                    .andExpect(jsonPath("$.fieldErrors.icon").value(message));
+            update(adminToken, id, Map.of("icon", icon)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.icon").value(message));
         }
         detail(id).andExpect(jsonPath("$.data.icon").isEmpty());
     }

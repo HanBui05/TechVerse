@@ -160,7 +160,8 @@ public class PublishedArticleRepository {
         query.multiselect(
                 link.get("version").get("id").alias("versionId"),
                 tag.get("id").alias("id"),
-                tag.get("name").alias("name"));
+                tag.get("name").alias("name"),
+                cb.nullLiteral(String.class).alias("icon"));
         query.where(link.get("version").get("id").in(versionIds));
         query.orderBy(cb.asc(tag.get("name")), cb.asc(tag.get("id")));
         Map<UUID, List<ArticleTaxonomyResponse>> tags = new HashMap<>();
@@ -257,7 +258,10 @@ public class PublishedArticleRepository {
             return new PageImpl<>(List.of(), pageable, total);
         var query = cb.createTupleQuery();
         var root = query.from(type);
-        query.multiselect(root.get("id").alias("id"), root.get("name").alias("name"));
+        query.multiselect(
+                root.get("id").alias("id"),
+                root.get("name").alias("name"),
+                (type == Topic.class ? root.<String>get("icon") : cb.nullLiteral(String.class)).alias("icon"));
         query.where(taxonomyPredicate(type, owner, root, query, keyword));
         query.orderBy(cb.asc(root.get("name")), cb.asc(root.get("id")));
         var rows =
@@ -348,6 +352,7 @@ public class PublishedArticleRepository {
                 author.get("avatarUrl").alias("authorAvatar"),
                 topic.get("id").alias("topicId"),
                 topic.get("name").alias("topicName"),
+                topic.get("icon").alias("topicIcon"),
                 (includeContent
                                 ? version.<String>get("content")
                                 : entityManager.getCriteriaBuilder().nullLiteral(String.class))
@@ -377,6 +382,7 @@ public class PublishedArticleRepository {
                         ArticleTaxonomyResponse.builder()
                                 .id(row.get("topicId", UUID.class))
                                 .name(row.get("topicName", String.class))
+                                .icon(row.get("topicIcon", String.class))
                                 .build())
                 .build();
     }
@@ -385,6 +391,7 @@ public class PublishedArticleRepository {
         return ArticleTaxonomyResponse.builder()
                 .id(tuple.get("id", UUID.class))
                 .name(tuple.get("name", String.class))
+                .icon(tuple.get("icon", String.class))
                 .build();
     }
 }

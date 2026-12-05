@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, matchPath, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import type { ComponentType, ReactNode } from 'react'
 import { Sidebar } from './components/layout/Sidebar'
@@ -110,7 +110,34 @@ function ReaderRoute({ roles, children }: { roles: string[]; children: ReactNode
   return home ? <Navigate to={home} replace /> : children
 }
 
-const LOADING_MAIN = 'tw-page flex min-h-svh flex-col items-center justify-center p-10 text-center text-muted-foreground'
+const LOADING_MAIN = 'tw-page tv-suspense-fallback flex min-h-svh flex-col items-center justify-center p-10 text-center text-muted-foreground'
+
+/** Maps pathname to a stable transition key so /new -> /:id/edit and /messages/:id stay fluid without re-triggering page enter. */
+function routeTransitionKey(pathname: string): string {
+  if (pathname === '/author/blogs/new' || matchPath('/author/blogs/:id/edit', pathname)) return 'author-blog-editor'
+  if (pathname === '/author/courses/new' || matchPath('/author/courses/:id/edit', pathname)) return 'author-course-editor'
+  if (pathname === '/author/exercises/new' || matchPath('/author/exercises/:id/edit', pathname)) return 'author-exercise-editor'
+  if (pathname === '/author/interview-questions/new' || matchPath('/author/interview-questions/:id/edit', pathname)) return 'author-interview-editor'
+  if (pathname === '/messages' || matchPath('/messages/:id', pathname)) return 'messages'
+  return pathname
+}
+
+/** Lightweight route helper: scrolls to top smoothly on tab switches with zero forced reflows or blocking wrappers. */
+function RouteStage({ transitionKey, hash, children }: { transitionKey: string; hash: string; children: ReactNode }) {
+  const prevKey = useRef<string | null>(null)
+
+  useEffect(() => {
+    const isInitial = prevKey.current === null
+    const changed = prevKey.current !== transitionKey
+    prevKey.current = transitionKey
+    if (!changed || isInitial || hash) return
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      try { window.scrollTo(0, 0) } catch { /* jsdom */ }
+    }
+  }, [transitionKey, hash])
+
+  return <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+}
 
 function RoleRoute({ authenticated, roles, allowed, children }: { authenticated: boolean; roles: string[]; allowed: string[]; children: ReactNode }) {
   if (!authenticated) return <Navigate to="/login" replace />
@@ -120,7 +147,7 @@ function RoleRoute({ authenticated, roles, allowed, children }: { authenticated:
 
 export default function App() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('techverse-sidebar') === 'collapsed')
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('techverse-theme') as Theme) === 'light' ? 'light' : 'dark')
+  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('techverse-theme') as Theme) === 'dark' ? 'dark' : 'light')
   const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('techverse-language') as Language) === 'en' ? 'en' : 'vi')
   const [authenticated, setAuthenticated] = useState(() => localStorage.getItem('techverse-authenticated') === 'true')
   const [profile, setProfile] = useState<UserProfile | null>(null)
@@ -263,8 +290,8 @@ export default function App() {
       <Route path="/moderator/reports" element={<RoleRoute authenticated={authenticated} roles={profile?.roles || []} allowed={['MODERATOR']}><ModeratorReportsPage language={language} /></RoleRoute>} />
       <Route path="/admin/author-applications" element={<RoleRoute authenticated={authenticated} roles={profile?.roles || []} allowed={['ADMIN']}><AuthorApplicationsPage language={language} /></RoleRoute>} />
       <Route path="/admin/users" element={<RoleRoute authenticated={authenticated} roles={profile?.roles || []} allowed={['ADMIN']}><AdminUsersPage language={language} /></RoleRoute>} />
-      <Route path="/admin/topics" element={<RoleRoute authenticated={authenticated} roles={profile?.roles || []} allowed={['ADMIN']}><TaxonomyPage kind="topics" language={language} /></RoleRoute>} />
-      <Route path="/admin/tags" element={<RoleRoute authenticated={authenticated} roles={profile?.roles || []} allowed={['ADMIN']}><TaxonomyPage kind="tags" language={language} /></RoleRoute>} />
+      <Route path="/admin/topics" element={<RoleRoute authenticated={authenticated} roles={profile?.roles || []} allowed={['ADMIN']}><TaxonomyPage key="topics" kind="topics" language={language} /></RoleRoute>} />
+      <Route path="/admin/tags" element={<RoleRoute authenticated={authenticated} roles={profile?.roles || []} allowed={['ADMIN']}><TaxonomyPage key="tags" kind="tags" language={language} /></RoleRoute>} />
       <Route path="/admin/orders" element={<RoleRoute authenticated={authenticated} roles={profile?.roles || []} allowed={['ADMIN']}><AdminOrdersPage language={language} /></RoleRoute>} />
       <Route path="/admin/commission" element={<RoleRoute authenticated={authenticated} roles={profile?.roles || []} allowed={['ADMIN']}><AdminCommissionPage language={language} /></RoleRoute>} />
       <Route path="/admin/revenue" element={<RoleRoute authenticated={authenticated} roles={profile?.roles || []} allowed={['ADMIN']}><AdminRevenuePage language={language} /></RoleRoute>} />
@@ -291,9 +318,15 @@ export default function App() {
       <Route path="/settings/language" element={<LanguagePage language={language} setLanguage={setLanguage} t={t} />} />
       <Route path="*" element={<PlaceholderPage t={t} language={language} />} />
     </Routes></Suspense>
+  const transitionKey = routeTransitionKey(location.pathname)
+  const stagedRoutes = (
+    <RouteStage transitionKey={transitionKey} hash={location.hash}>
+      {routes}
+    </RouteStage>
+  )
   // The learning frame has its own top bar and curriculum: no app Sidebar or mobile bar around it.
   const isLearningFrame = Boolean(matchPath('/courses/:id', location.pathname) || matchPath('/courses/:courseId/lessons/:lessonId', location.pathname))
-  if (isAuthPage || (isLearningFrame && !roles.some(role => role === 'ADMIN' || role === 'MODERATOR'))) return <div className="min-h-svh">{routes}</div>
+  if (isAuthPage || (isLearningFrame && !roles.some(role => role === 'ADMIN' || role === 'MODERATOR'))) return <div className="flex min-h-svh flex-col">{stagedRoutes}</div>
   const sidebar = authenticated && roles.includes('MODERATOR') && (isModeratorPage || !roles.includes('ADMIN'))
     ? <ModeratorSidebar language={language} profile={profile} onLogout={logout} />
     : roles.includes('ADMIN')
@@ -312,7 +345,7 @@ export default function App() {
         authenticated={authenticated}
         profile={profile}
       />
-      {routes}
+      {stagedRoutes}
     </div>
   </SidebarProvider>
 }

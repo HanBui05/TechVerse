@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '../../components/EmptyState'
 import { MarkdownContent } from '../../components/MarkdownContent'
 import { UserAvatar } from '../../components/UserAvatar'
-import { topicIcon } from '../../components/articles/ArticleCard'
+import { TopicIcon } from '../Admin/topicIcons'
 import { courseErrorText, readerCourseText } from '../../data/courseI18n'
 import { messagingErrorText, messagingText } from '../../data/messagingI18n'
 import { ApiError } from '../../services/api/client'
@@ -76,7 +76,6 @@ export function CourseOverviewPage({ language = 'vi', authenticated = false, cur
   const lessons = flatLessons(course.chapters)
   const firstPreview = lessons.find(lesson => lesson.preview)
   const allOpen = course.chapters.every(chapter => open.has(chapter.id))
-  const TopicIcon = topicIcon(course.topic.name)
   const topicKey = course.topic.name.trim().toLowerCase()
   const uniqueTags = course.tags.filter(tag => tag.name.trim().toLowerCase() !== topicKey)
   const continueLesson = course.viewer.enrolled ? course.learning?.continueLesson : null
@@ -92,7 +91,7 @@ export function CourseOverviewPage({ language = 'vi', authenticated = false, cur
           <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={LEVEL_TONE[course.level]} className="font-medium">{t(course.level)}</Badge>
-              <Badge className="border-primary-soft-border bg-primary-soft font-medium text-accent-text"><TopicIcon aria-hidden />{course.topic.name}</Badge>
+              <Badge className="border-primary-soft-border bg-primary-soft font-medium text-accent-text"><TopicIcon compact icon={course.topic.icon} name={course.topic.name} className="size-3.5" />{course.topic.name}</Badge>
             </div>
             <h1 id="course-title" className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{course.title}</h1>
             {course.summary && <p className="line-clamp-3 text-base leading-relaxed text-muted-foreground">{course.summary}</p>}
