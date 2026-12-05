@@ -20,6 +20,12 @@ Spec: [`topic-icons.md`](topic-icons.md).
 
 ## Nhật ký phiên
 
+### 2026-12-06 — Lỗi ngoài module: production báo `AI_OUTPUT_INVALID` khi AI viết bản nháp (đang làm)
+- Log production: `AI draft generation=… outcome=AI_OUTPUT_INVALID ms=6177`; server không ghi quy tắc nào bị vi phạm (`validateDraft` và `quickGuard` bỏ lý do) nên chưa biết nguyên nhân.
+- Xong: `AiDraftStreamService` ghi `log.warn` quy tắc vi phạm (chuỗi tĩnh, không ghi nội dung bài) ở cả `quickGuard` lẫn `validateDraft`. TDD: `quickGuardLogsWhyItStoppedTheStream` đỏ (danh sách cảnh báo rỗng) rồi xanh; `AiDraftStreamServiceTest` + `AuthorAiControllerTest` xanh. Chưa commit.
+- Việc dở: deploy production rồi tạo bản nháp lại, đọc dòng `WARN … AI draft generation=… (stopped early|invalid output): …` để biết nguyên nhân thật rồi mới sửa.
+- Giả thuyết chưa kiểm: model production đổi tiêu đề `##` so với dàn ý, hoặc viết `List<String>` ngoài backtick (bị coi là HTML thô), hoặc khối code thiếu ngôn ngữ. Luồng dàn ý (`AiOutlineService`) cũng chưa ghi lý do, chưa sửa.
+
 ### 2026-12-06 — Icon cũ hiện đen: V25 + bỏ simple-icons khỏi ô tìm
 - `V25__topic_icon_coloured_logos.sql` đổi 22 id `simple-icons:*` sang `logos:*` (id kiểm qua `api.iconify.design/logos.json`; thêm `springboot` → `logos:spring-icon` cho production). `searchIconify` chỉ tìm `logos,devicon,lucide`; copy `iconHint` bỏ “simple-icons” (spec đã sửa).
 - TDD: `TopicIconMigrationTest` đỏ (`simple-icons:docker` chưa đổi) rồi xanh; `topicIcons.test` đỏ (URL còn simple-icons) rồi xanh. `TopicIconMigrationTest` + `AdminTopicIntegrationTest` 19/19; `topicIcons` + `TaxonomyPage` 16/16; build đạt.
