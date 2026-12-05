@@ -20,6 +20,12 @@ Spec: [`topic-icons.md`](topic-icons.md).
 
 ## Nhật ký phiên
 
+### 2026-12-06 — Rà lỗi AI bài tập, phỏng vấn, dàn ý, chatbot khóa học (ngoài module)
+- Ghi `log.warn` lý do `AI_OUTPUT_INVALID` (chuỗi tĩnh, không ghi nội dung) ở `ExerciseAiService`, `InterviewAiService`, `AiOutlineService`; 4 prompt (`OUTLINE`, `DRAFT`, `EXERCISE`, `INTERVIEW_DRAFT`) dặn đặt `<`/`>` (vd. `List<String>`) trong backtick vì ngoài backtick commonmark coi là HTML nên cả mục bị loại âm thầm.
+- TDD: 4 test mới đỏ (không có cảnh báo / prompt thiếu chữ) rồi xanh; `ai.*`, `ExerciseAiServiceTest`, `InterviewAiServiceTest`, 3 controller test exercise/interview xanh. Chưa commit-push lúc ghi.
+- Chatbot khóa học (`LessonTutorService`): quyền đọc bài đúng (bài không preview cần ghi danh), FE render `skipHtml`, giới hạn request có; không thấy lỗi nghiêm trọng. Nhỏ, chưa sửa: `prompts.tutor/options` dựng ngoài `try` trong `begin()` (cả `AiDraftStreamService`), ném lỗi thì rò slot + lượt dùng. Chưa kiểm: cách model thật phản ứng với dặn backtick.
+- Chưa sửa (đổi hành vi, chờ người dùng): bước thẩm định bài tập loại hết → báo `AI_OUTPUT_INVALID` và không có lần sửa; nhận xét phỏng vấn dài quá 300/800 ký tự bị loại thay vì cắt.
+
 ### 2026-12-06 — Lỗi ngoài module: production báo `AI_OUTPUT_INVALID` khi AI viết bản nháp (đang làm)
 - Log production: `AI draft generation=… outcome=AI_OUTPUT_INVALID ms=6177`; server không ghi quy tắc nào bị vi phạm (`validateDraft` và `quickGuard` bỏ lý do) nên chưa biết nguyên nhân.
 - Xong: `AiDraftStreamService` ghi `log.warn` quy tắc vi phạm (chuỗi tĩnh, không ghi nội dung bài) ở cả `quickGuard` lẫn `validateDraft`. TDD: `quickGuardLogsWhyItStoppedTheStream` đỏ (danh sách cảnh báo rỗng) rồi xanh; `AiDraftStreamServiceTest` + `AuthorAiControllerTest` xanh. Chưa commit.
