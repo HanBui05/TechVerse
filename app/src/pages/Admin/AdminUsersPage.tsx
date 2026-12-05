@@ -19,6 +19,8 @@ import {
   Phone,
   RefreshCw,
   Search,
+  ShieldMinus,
+  ShieldPlus,
   SlidersHorizontal,
   Users,
 } from 'lucide-react'
@@ -74,6 +76,8 @@ export function AdminUsersPage({ language = 'vi' }: { language?: Language } = {}
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState<Pending | null>(null)
+  // Grant (true) or remove (false) MODERATOR for `selected`; separate from `pending` so only one AlertDialog opens.
+  const [pendingRole, setPendingRole] = useState<boolean | null>(null)
   const [total, setTotal] = useState<number | null>(null)
   const [stats, setStats] = useState<Stats | null>(null)
 
@@ -144,6 +148,21 @@ export function AdminUsersPage({ language = 'vi' }: { language?: Language } = {}
       void loadStats()
     } catch (e) {
       setError(adminErrorText(e, language, t('Không thể cập nhật')))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const changeRole = async (user: User, grant: boolean) => {
+    setLoading(true)
+    setError('')
+    try {
+      const changed = await request<User>(`/api/v1/admin/users/${user.id}/roles/MODERATOR`, { method: grant ? 'PUT' : 'DELETE' })
+      // The admin may have closed the dialog or opened someone else while waiting.
+      setSelected(current => current?.id === changed.id ? changed : current)
+      refresh()
+    } catch (e) {
+      setError(adminErrorText(e, language, vi ? 'Không thể đổi vai trò' : 'Could not change the role'))
     } finally {
       setLoading(false)
     }
@@ -509,10 +528,23 @@ export function AdminUsersPage({ language = 'vi' }: { language?: Language } = {}
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {selected.createdAt ? `${t('Ngày tạo')}: ${date(selected.createdAt)}` : ''}
                 </span>
-                <Button variant={selected.active ? 'destructive' : 'default'} disabled={loading} className={touch} onClick={() => lockOne(selected)}>
-                  {selected.active ? <Lock /> : <LockOpen />}
-                  {selected.active ? t('Khóa tài khoản') : t('Mở khóa tài khoản')}
-                </Button>
+                <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row">
+                  {!selected.roles.includes('ADMIN') && (selected.roles.includes('MODERATOR') ? (
+                    <Button variant="outline" disabled={loading} className={cn('text-danger hover:text-danger', touch)} onClick={() => setPendingRole(false)}>
+                      <ShieldMinus />
+                      {vi ? 'Gỡ quyền kiểm duyệt' : 'Remove moderator role'}
+                    </Button>
+                  ) : (
+                    <Button variant="outline" disabled={loading} className={touch} onClick={() => setPendingRole(true)}>
+                      <ShieldPlus />
+                      {vi ? 'Cấp quyền kiểm duyệt' : 'Grant moderator role'}
+                    </Button>
+                  ))}
+                  <Button variant={selected.active ? 'destructive' : 'default'} disabled={loading} className={touch} onClick={() => lockOne(selected)}>
+                    {selected.active ? <Lock /> : <LockOpen />}
+                    {selected.active ? t('Khóa tài khoản') : t('Mở khóa tài khoản')}
+                  </Button>
+                </div>
               </div>
             </>
           )}
@@ -530,6 +562,31 @@ export function AdminUsersPage({ language = 'vi' }: { language?: Language } = {}
               <AlertDialogCancel>{vi ? 'Hủy' : 'Cancel'}</AlertDialogCancel>
               <AlertDialogAction variant={pending.nextActive ? 'default' : 'destructive'} onClick={() => void update(pending.userIds, pending.nextActive)}>
                 {pending.title}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
+
+      <AlertDialog open={pendingRole !== null && selected !== null} onOpenChange={next => { if (!next) setPendingRole(null) }}>
+        {pendingRole !== null && selected && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {pendingRole ? (vi ? 'Cấp quyền kiểm duyệt?' : 'Grant moderator role?') : (vi ? 'Gỡ quyền kiểm duyệt?' : 'Remove moderator role?')}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {pendingRole
+                  ? (vi ? `${selected.fullName} sẽ có quyền kiểm duyệt nội dung và xử lý báo cáo sau khi tải lại trang hoặc đăng nhập lại.`
+                    : `${selected.fullName} will be able to moderate content and handle reports after reloading the page or signing in again.`)
+                  : (vi ? `${selected.fullName} sẽ mất quyền kiểm duyệt và bị đăng xuất khỏi mọi thiết bị.`
+                    : `${selected.fullName} will lose moderator access and be signed out on every device.`)}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{vi ? 'Hủy' : 'Cancel'}</AlertDialogCancel>
+              <AlertDialogAction variant={pendingRole ? 'default' : 'destructive'} onClick={() => void changeRole(selected, pendingRole)}>
+                {pendingRole ? (vi ? 'Cấp quyền' : 'Grant') : (vi ? 'Gỡ quyền' : 'Remove')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

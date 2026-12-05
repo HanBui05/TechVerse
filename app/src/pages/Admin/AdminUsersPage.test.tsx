@@ -175,3 +175,85 @@ it('keeps the newest search results when an older request answers last', async (
   expect(screen.queryByText('Kết quả cũ')).toBeNull()
   expect(screen.getByText('Kết quả mới')).toBeTruthy()
 })
+
+// Role endpoints answer with the full user detail; the dialog swaps its badges from that answer.
+function stubRoles(roles: string[], calls: { url: string; init?: RequestInit }[], roleAnswer?: () => Response) {
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    calls.push({ url, init })
+    const detail = { ...minh, roles, avatarUrl: null, phoneNumber: '0900', dateOfBirth: null, authorProfile: null }
+    if (url.includes('/roles/MODERATOR')) {
+      if (roleAnswer) return roleAnswer()
+      return json({ ...detail, roles: init?.method === 'PUT' ? [...roles, 'MODERATOR'] : roles.filter(role => role !== 'MODERATOR') })
+    }
+    if (url.includes('/admin/users/u1')) return json(detail)
+    return json({ content: [{ ...minh, roles }], hasNext: false, totalElements: 1 })
+  }))
+  setAccessToken('admin-test')
+}
+
+async function openDetails() {
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Xem chi tiết Trần Minh' }))
+  return { user, sheet: await screen.findByRole('dialog') }
+}
+
+it('grants the moderator role after confirmation and shows the new badge at once', async () => {
+  const calls: { url: string; init?: RequestInit }[] = []
+  stubRoles(['LEARNER'], calls)
+  render(<AdminUsersPage />)
+  const { user, sheet } = await openDetails()
+  expect(within(sheet).queryByText('Kiểm duyệt viên')).toBeNull()
+  await user.click(within(sheet).getByRole('button', { name: 'Cấp quyền kiểm duyệt' }))
+  const confirm = await screen.findByRole('alertdialog')
+  expect(within(confirm).getByText(/Trần Minh sẽ có quyền kiểm duyệt nội dung/)).toBeTruthy()
+  expect(calls.some(call => call.url.includes('/roles/'))).toBe(false)
+  await user.click(within(confirm).getByRole('button', { name: 'Cấp quyền' }))
+  await waitFor(() => expect(within(screen.getByRole('dialog')).getByText('Kiểm duyệt viên')).toBeTruthy())
+  const call = calls.find(item => item.url.includes('/roles/'))
+  expect(call?.url).toContain('/api/v1/admin/users/u1/roles/MODERATOR')
+  expect(call?.init?.method).toBe('PUT')
+  expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gỡ quyền kiểm duyệt' })).toBeTruthy()
+})
+
+it('removes the moderator role after a warning that the user will be signed out', async () => {
+  const calls: { url: string; init?: RequestInit }[] = []
+  stubRoles(['LEARNER', 'MODERATOR'], calls)
+  render(<AdminUsersPage />)
+  const { user, sheet } = await openDetails()
+  expect(within(sheet).getByText('Kiểm duyệt viên')).toBeTruthy()
+  await user.click(within(sheet).getByRole('button', { name: 'Gỡ quyền kiểm duyệt' }))
+  const confirm = await screen.findByRole('alertdialog')
+  expect(within(confirm).getByText(/bị đăng xuất khỏi mọi thiết bị/)).toBeTruthy()
+  await user.click(within(confirm).getByRole('button', { name: 'Gỡ quyền' }))
+  await waitFor(() => expect(within(screen.getByRole('dialog')).queryByText('Kiểm duyệt viên')).toBeNull())
+  expect(calls.find(item => item.url.includes('/roles/MODERATOR'))?.init?.method).toBe('DELETE')
+})
+
+it('offers no role button for an administrator account', async () => {
+  stubRoles(['ADMIN'], [])
+  render(<AdminUsersPage />)
+  const { sheet } = await openDetails()
+  expect(within(sheet).getByRole('button', { name: 'Khóa tài khoản' })).toBeTruthy()
+  expect(within(sheet).queryByRole('button', { name: /quyền kiểm duyệt/ })).toBeNull()
+})
+
+it('explains in Vietnamese and English that an administrator account cannot change roles', async () => {
+  const refuse = () => json({ code: 'ADMIN_ROLES_IMMUTABLE', message: 'Roles of an administrator account cannot be changed' }, 409)
+  stubRoles(['LEARNER'], [], refuse)
+  render(<AdminUsersPage />)
+  const { user, sheet } = await openDetails()
+  await user.click(within(sheet).getByRole('button', { name: 'Cấp quyền kiểm duyệt' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cấp quyền' }))
+  expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toBe('Không thể đổi vai trò của tài khoản quản trị.')
+  expect(within(screen.getByRole('dialog')).queryByText('Kiểm duyệt viên')).toBeNull()
+
+  cleanup()
+  stubRoles(['LEARNER'], [], refuse)
+  render(<AdminUsersPage language="en" />)
+  const english = userEvent.setup()
+  await english.click(await screen.findByRole('button', { name: 'View details of Trần Minh' }))
+  await english.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Grant moderator role' }))
+  await english.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Grant' }))
+  expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toBe("Administrator accounts' roles cannot be changed.")
+})
