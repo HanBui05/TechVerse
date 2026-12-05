@@ -2,22 +2,33 @@
 
 Spec: [`topic-icons.md`](topic-icons.md).
 
-## Bắt đầu từ đây (cập nhật 2026-12-05)
+## Bắt đầu từ đây (cập nhật 2026-12-06)
 
-- **Task tiếp:** Task 2 — Giao diện (wireframe trước, chờ duyệt) · Giao diện: Có
-- Task 1 đã nhận (2026-12-06).
-- Nhánh `feature/topic-icons` (từ `main`). Nhánh này chưa có `task-workflow`/CLAUDE.md D-031 (nằm ở `feature/admin-user-roles`, PR #20) — rebase sau khi PR #20 merge.
-- Sau Task 1: Admin/trang chủ/phỏng vấn tạm hiện chữ cái đầu tới khi Task 2 xong (đúng Ràng buộc). Không deploy riêng.
+- **Task tiếp:** (không có) — module xong, PR Task 1 + 2 đã mở, chờ CI và người dùng merge · Giao diện: Không
+- Task 1 đã nhận (2026-12-06); Task 2 đã nhận (2026-12-06); spec đã đồng bộ.
+- Nhánh `feature/topic-icons` (từ `main`) chưa có thay đổi của PR #20 — rebase nếu PR #20 merge trước.
+- PR có thêm commit giao diện chung (theme mặc định light, sidebar/route chuyển động, cache nginx) có sẵn trong working tree, không thuộc spec này; người dùng bảo commit cùng (2026-12-06).
 
 ## Quyết định người dùng chưa có trong spec
 
-- (không có)
+- (đã đưa vào spec)
 
 ## Câu hỏi mở cho người dùng
 
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+
+### 2026-12-06 — Nhận Task 2, commit, mở PR
+- Người dùng bảo commit + push + mở PR (coi là nhận Task 2). Working tree còn thay đổi giao diện chung không thuộc module (theme light, sidebar pill, route scroll, cache nginx): `vitest` StaffPreferences, Sidebar, `components/ui`, App.auth 194/194 đạt + build đạt rồi commit riêng.
+
+### 2026-12-06 — Task 2 Giao diện
+- `@iconify/react` 6.0.5 thay `simple-icons`; `fallback` của `Icon` hiện cả lúc đang tải lẫn tải lỗi/id không có (đọc `iconify.d.ts`) → dùng cho chữ cái đầu. `TopicIcon` thêm `compact` (chip/Badge/link, chữ cái trong ô tròn `bg-current/15`); bỏ `topicIcon`, `useBrandIcons`, `iconFill`, `searchIcons`, `suggestIcons`.
+- `POPULAR` 106 id, kiểm từng id qua `api.iconify.design/<bộ>.json` (0 thiếu).
+- TDD: test mới đỏ (thiếu `searchIconify`; thẻ/chip chưa có `data-icon`) rồi xanh. `npx vitest run` 11 file (topicIcons, TaxonomyPage, ArticleCard, BlogsPage, BlogDetailPage, SavedArticlesPage, CoursesPage, CourseOverviewPage, MyCoursesPage, HomePage, InterviewPages): 81/81 đạt. `npm run build` đạt; chunk lớn nhất trước: `simple-icons` 5,29 MB (+ `index` 540 KB); sau: `index` 551 KB, không còn chunk `simple-icons`.
+- Lệch khác spec: test chip khóa học + thẻ khóa học gộp vào `CoursesPage.test.tsx`; mock `@iconify/react` thành `<span data-icon>` (ô icon `aria-hidden` nên khẳng định theo `data-icon`, không theo `aria-label`).
+- Tự review (code-review medium): 5 phát hiện. Sửa 4: bài liên quan không ảnh bìa dùng ô trung tính + `BookOpen` thay logo chủ đề (bài liên quan có thể chỉ chung thẻ; lệch wireframe 2-4); gợi ý cũ còn sót khi tên rỗng; bỏ kết quả tìm đã hủy; thêm `min-w-11` cho nút Bỏ icon/Thử lại. Bỏ 1: "tên tiếng Việt làm Iconify 4xx" sai (curl trả 200 cho `Cơ sở dữ liệu`, `C`, `C#`). Chạy lại TaxonomyPage + BlogDetailPage 18/18, build đạt.
+- Kiểm bằng mắt (Playwright MCP, `docker compose up -d --build server`; Vite của người dùng kẹt `504 Outdated Optimize Dep` → chạm mtime `vite.config.ts` cho Vite tự khởi động lại): `/admin/topics` dialog — gợi ý 96, tìm `spring` 11 kết quả, rỗng, lỗi (chặn route 503) + Thử lại, lưu `logos:spring-icon`; desktop light (ảnh) + dark (đo), mobile cảm ứng 390 light/dark: lưới 4 cột, không tràn, mọi control ≥ 44 px. `/blogs` (học viên seed): dark desktop (ảnh), light desktop, mobile cảm ứng 390 light/dark: 23 chip đủ icon, chip ≥ 44 px, không cuộn ngang. Chưa kiểm bằng mắt ô ảnh bìa trống (mọi bài dev có ảnh bìa; ảnh Cloudinary 404 có sẵn, ngoài phạm vi) — đã có unit test.
 
 ### 2026-12-05 — Task 1 Backend (đã nhận 2026-12-06)
 - V24 (nới `varchar(100)`, tiền tố `simple-icons:`, CHECK `topics_icon_check`); `@Size(100)` + `@Pattern` cùng message ở 2 DTO; `Topic.icon` length 100; `ArticleTaxonomyResponse.icon` (tag luôn null) qua repository + course service.

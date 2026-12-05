@@ -35,7 +35,7 @@ Module đang làm: [topic-icons](topic-icons.md)
 | Interview browse | [spec](interview-browse.md) | Đang làm | Claude | Task 1 + 2 đã nhận (2026-12-04), commit cục bộ; chờ đồng bộ spec + PR. Xem log. | [log](interview-browse.log.md) |
 | UI redesign | [spec](ui-redesign.md) | Đang thực hiện | Claude | Code dở của phiên song song đã commit `fb01fdf` trên `feature/ui-redesign` (2026-12-04); chưa test đầy đủ, chưa có log riêng. | — |
 | Paid course payout guard | — (làn nhẹ, [brief](paid-course-payout-guard.md), 2026-12-04) | Đã chốt | Claude | Task 1, 2 đã nhận (2026-12-04); còn đồng bộ spec cuối module. | [log](paid-course-payout-guard.log.md) |
-| Topic icons (Iconify) | [spec](topic-icons.md) | Đang thực hiện | Claude | Task 1 đã nhận (2026-12-06); tiếp Task 2 (wireframe) cùng PR. | [log](topic-icons.log.md) |
+| Topic icons (Iconify) | [spec](topic-icons.md) | Chờ người dùng nhận kết quả | Claude | Task 1, 2 đã nhận và spec đồng bộ (2026-12-06); PR đang mở, chờ CI và người dùng merge. | [log](topic-icons.log.md) |
 
 Đã xong: Author profile (Backend) — [spec](author-profile.md), [log](author-profile.log.md) · UI foundation v2 (shadcn) — [spec](ui-foundation-v2.md), [log](ui-foundation-v2.log.md) · Article flow (2026-11-04, PR #2) — [spec](article-flow.md), [log](article-flow.log.md) · AI assist (2026-11-06, PR #3) — [spec](ai-assist.md), [log](ai-assist.log.md).
 

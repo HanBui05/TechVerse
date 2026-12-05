@@ -79,10 +79,10 @@ Trạng thái: xem [`PLAN.md`](PLAN.md). Spec do Claude viết và tự rà mộ
 
 ### Xong khi
 
-- [ ] V24 chạy trên DB có icon cũ: `docker` thành `simple-icons:docker`, null giữ null; CHECK mới chặn `docker`. Kiểm bằng `TopicIconMigrationTest` (Flyway thuần tới V23, chèn dữ liệu, migrate tiếp).
-- [ ] `AdminTopicIntegrationTest`: tạo, sửa, xóa icon với `logos:java`, `devicon:spring`; mọi giá trị sai trong bảng trả 400.
-- [ ] `PublishedArticleIntegrationTest`, `SavedArticleIntegrationTest`, `PublishedCourseIntegrationTest`: mỗi lớp thêm một khẳng định `topic.icon` có giá trị ở danh sách; bài viết và khóa học thêm cả `topics[].icon` của options.
-- [ ] Các lớp `AdminTopicIntegrationTest`, `InterviewPracticeIntegrationTest`, `PublishedArticleIntegrationTest`, `SavedArticleIntegrationTest`, `PublishedCourseIntegrationTest`, `TopicIconMigrationTest` đạt (cần Docker). Full backend do CI chạy khi mở PR.
+- [x] V24 chạy trên DB có icon cũ: `docker` thành `simple-icons:docker`, null giữ null; CHECK mới chặn `docker`. Kiểm bằng `TopicIconMigrationTest` (Flyway thuần tới V23, chèn dữ liệu, migrate tiếp).
+- [x] `AdminTopicIntegrationTest`: tạo, sửa, xóa icon với `logos:java`, `devicon:spring`; mọi giá trị sai trong bảng trả 400.
+- [x] `PublishedArticleIntegrationTest`, `SavedArticleIntegrationTest`, `PublishedCourseIntegrationTest`: mỗi lớp thêm một khẳng định `topic.icon` có giá trị ở danh sách; bài viết và khóa học thêm cả `topics[].icon` của options.
+- [x] Các lớp `AdminTopicIntegrationTest`, `InterviewPracticeIntegrationTest`, `PublishedArticleIntegrationTest`, `SavedArticleIntegrationTest`, `PublishedCourseIntegrationTest`, `TopicIconMigrationTest` đạt (cần Docker). Full backend do CI chạy khi mở PR.
 
 ## Task 2 — Giao diện: ô chọn icon Iconify và hiện đúng icon ở trang công khai
 
@@ -145,12 +145,12 @@ Trạng thái: xem [`PLAN.md`](PLAN.md). Spec do Claude viết và tự rà mộ
 
 ### Xong khi
 
-- [ ] `topicIcons.test.ts`: unit test `searchIconify` (dựng URL đúng, trả danh sách id, ném lỗi khi không phải 200) và `initials`.
-- [ ] `TaxonomyPage.test.tsx`: chọn icon từ kết quả tìm kiếm rồi lưu, gửi `icon: "logos:java"`; ca lỗi tìm kiếm hiện `iconSearchError`, vẫn lưu được.
-- [ ] `ArticleCard.test.tsx`, `BlogsPage.test.tsx`, `CoursesPage.test.tsx`: topic có `icon` thì render `TopicIcon` với id đó; topic có `icon: null` thì hiện chữ cái đầu.
-- [ ] `grep -rn "simple-icons\|topicIcon(\|useBrandIcons" app/src` chỉ còn chuỗi `simple-icons` trong danh sách bộ và trong test. `app/package.json` không còn `simple-icons`.
-- [ ] Chạy các file test trên cùng `BlogDetailPage.test.tsx`, `CourseOverviewPage.test.tsx`, `HomePage.test.tsx`, `InterviewPages.test.tsx` và `npm run build` trong `app/`: tất cả đạt. Build không còn chunk `simple-icons`; ghi vào log cỡ chunk lớn nhất trước và sau.
-- [ ] Kiểm bằng mắt `/admin/topics` (khối chọn icon) và `/blogs`, mỗi trang: dark/light × desktop 1280 + mobile 390, một lượt.
+- [x] `topicIcons.test.ts`: unit test `searchIconify` (dựng URL đúng, trả danh sách id, ném lỗi khi không phải 200) và `initials`.
+- [x] `TaxonomyPage.test.tsx`: chọn icon từ kết quả tìm kiếm rồi lưu, gửi `icon: "logos:java"`; ca lỗi tìm kiếm hiện `iconSearchError`, vẫn lưu được.
+- [x] `ArticleCard.test.tsx`, `BlogsPage.test.tsx`, `CoursesPage.test.tsx`: topic có `icon` thì render `TopicIcon` với id đó; topic có `icon: null` thì hiện chữ cái đầu.
+- [x] `grep -rn "simple-icons\|topicIcon(\|useBrandIcons" app/src` chỉ còn chuỗi `simple-icons` trong danh sách bộ và trong test. `app/package.json` không còn `simple-icons`.
+- [x] Chạy các file test trên cùng `BlogDetailPage.test.tsx`, `CourseOverviewPage.test.tsx`, `HomePage.test.tsx`, `InterviewPages.test.tsx` và `npm run build` trong `app/`: tất cả đạt. Build không còn chunk `simple-icons`; ghi vào log cỡ chunk lớn nhất trước và sau.
+- [x] Kiểm bằng mắt `/admin/topics` (khối chọn icon) và `/blogs`, mỗi trang: dark/light × desktop 1280 + mobile 390, một lượt.
 
 ## Tự rà soát (Claude)
 
@@ -175,5 +175,8 @@ Sai / Thiếu / Thừa — điểm — bằng chứng — đã sửa gì (thân 
 - Tự host Iconify API hoặc lưu sẵn SVG các icon đang dùng để bỏ phụ thuộc ngoài: lợi ích khi Iconify chậm/sập, công sức vừa. Tách module sau, chỉ khi thấy sự cố thật.
 
 ## Quyết định của người dùng
+
+- 2026-12-06: duyệt `topic-icons.wireframe.md`; ô nhỏ không icon hiện 1 chữ cái trong ô tròn 16 px; ảnh bìa trống/hero chi tiết bài viết dùng ô trung tính.
+- Lệch khác spec (đã giao): `@Size(max=100)` cùng message cho `icon`; `TopicIconMigrationTest` ở gói `admin`; test mock `@iconify/react` thành `<span data-icon>`; bài liên quan không ảnh bìa dùng ô trung tính + `BookOpen` (có thể chỉ chung thẻ, không dùng logo chủ đề). Chi tiết: [log](topic-icons.log.md).
 
 Chốt theo: người dùng chốt 2026-12-05, đồng ý cả 3 mục “Diễn giải chờ chốt” theo khuyến nghị (Iconify API lúc chạy; icon cũ thành `simple-icons:<slug>`; logo tối chọn bản một màu). Bộ ưu tiên là `logos` (logo chính thức đủ màu). Hai đề xuất ngoài spec không làm.
