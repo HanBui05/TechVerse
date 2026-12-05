@@ -83,7 +83,7 @@ Mô hình (quyết định 2026-11-23, `plans/deploy-readiness.md`): một proje
 ### 1. Tạo dịch vụ
 
 1. Railway → New Project → Deploy from GitHub repo (repo TechVerse) → tạo dịch vụ `server`: Settings → Root Directory `server` (Railway dùng `server/Dockerfile`). Branch deploy: nhánh bạn muốn demo.
-2. Thêm dịch vụ thứ hai từ cùng repo, đặt tên `app`, Root Directory `app` (Railpack nhận ra Vite, build `npm run build`, phục vụ `dist` bằng Caddy).
+2. Thêm dịch vụ thứ hai từ cùng repo, đặt tên `app`, Root Directory `app`. Railway thấy `app/Dockerfile` nên build bằng Dockerfile, không dùng Railpack: Vite build rồi nginx phục vụ `dist`; `app/nginx.conf` trả `index.html` cho mọi đường dẫn (F5 ở `/courses` không 404).
 3. New → Database → PostgreSQL; New → Database → Redis. Giữ tên mặc định `Postgres`, `Redis` (tên này dùng trong biến tham chiếu bên dưới).
 
 ### 2. Biến môi trường `server`
@@ -121,12 +121,12 @@ Railway → `server` → Variables. Cú pháp `${{Dịch_vụ.BIẾN}}` là bi�
 
 | Biến | Giá trị |
 |---|---|
-| `VITE_API_BASE_URL` | `https://api.<tên-miền>` (không `/` cuối). Vite chép giá trị vào bundle **lúc build**: đổi biến này phải Redeploy `app`. WebSocket tự đổi thành `wss://api.<tên-miền>/ws/messaging`. |
-| `RAILPACK_SPA_OUTPUT_DIR` | `dist` — bật chế độ SPA (mọi đường dẫn lạ trả `index.html`) để F5 ở `/courses` không ra 404 |
+| `VITE_API_BASE_URL` | `https://api.<tên-miền>` (không `/` cuối). Railway truyền biến của dịch vụ vào `ARG VITE_API_BASE_URL` của `app/Dockerfile`; Vite chép giá trị vào bundle **lúc build**: đổi biến này phải Redeploy `app`. WebSocket tự đổi thành `wss://api.<tên-miền>/ws/messaging`. |
+| `PORT` | `80` — nginx trong `app/Dockerfile` nghe cổng 80; Railway định tuyến tên miền tới cổng `PORT` |
 
 ### 4. Tên miền, HTTPS, Google OAuth
 
-1. `server` → Settings → Networking → `+ Custom Domain` → `api.<tên-miền>`; `app` → `+ Custom Domain` → `<tên-miền>`. Railway hiện một bản ghi **CNAME** và một bản ghi **TXT** cho mỗi tên miền: thêm **cả hai** ở nhà cung cấp DNS (thiếu TXT thì Railway trả 404). Tên miền gốc (`<tên-miền>` không có `www`) cần DNS hỗ trợ CNAME flattening/ALIAS (Cloudflare có); nếu nhà cung cấp không hỗ trợ, chuyển DNS sang Cloudflare. Ở Cloudflare để bản ghi **DNS only** (đám mây xám, tắt proxy): TLS do Railway lo từ đầu đến cuối; bật proxy thì Railway yêu cầu SSL/TLS `Full`, chế độ này không xác thực chứng chỉ origin.
+1. `server` → Settings → Networking → `+ Custom Domain` → `api.<tên-miền>`; `app` → `+ Custom Domain` → `<tên-miền>`. Railway hiện một bản ghi **CNAME** và một bản ghi **TXT** cho mỗi tên miền: thêm **cả hai** ở nhà cung cấp DNS (thiếu TXT thì Railway trả 404). Tên miền gốc (`<tên-miền>` không có `www`) cần DNS hỗ trợ CNAME flattening/ALIAS (Cloudflare có); nếu nhà cung cấp không hỗ trợ, chuyển DNS sang Cloudflare. Cách đơn giản hơn (đang dùng, 2026-12-05): frontend ở `www.<tên-miền>` thay cho tên miền gốc, mọi bản ghi là CNAME thường ở DNS của nhà đăng ký (iNET), không cần Cloudflare; khi đó `WEB_URL`, `PAYOS_RETURN_BASE_URL`, origin Google đều dùng `https://www.<tên-miền>`. Ở Cloudflare để bản ghi **DNS only** (đám mây xám, tắt proxy): TLS do Railway lo từ đầu đến cuối; bật proxy thì Railway yêu cầu SSL/TLS `Full`, chế độ này không xác thực chứng chỉ origin.
 2. Railway tự cấp chứng chỉ Let's Encrypt; chờ trạng thái tên miền xanh.
 3. Google Cloud Console → APIs & Services → Credentials → OAuth client: thêm **Authorized redirect URI** `https://api.<tên-miền>/login/oauth2/code/google` và **Authorized JavaScript origin** `https://<tên-miền>`. OAuth consent screen ở chế độ Testing thì thêm email người demo vào Test users.
 4. payOS (nếu bật): đăng ký webhook `https://api.<tên-miền>/api/v1/payments/payos/webhook` (mục “Chạy payOS” ở trên, bước 3 — không cần ngrok).
