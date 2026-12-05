@@ -16,7 +16,7 @@ Môi trường (cổng, CORS, tài khoản theo vai trò, luồng phiên) ở [`
 | Playwright MCP không có trong phiên, hoặc người dùng muốn xem trên Chrome/phiên đăng nhập của chính họ | Claude in Chrome |
 | Chỉ sửa tài liệu/luật, `server/`, hoặc trang không đổi giao diện | Không mở trình duyệt; kiểm tĩnh |
 
-Không viết test e2e Playwright vào repo (`app/`) — chỉ dùng để kiểm trong phiên; muốn có e2e thì phải có spec của Codex.
+Không viết test e2e Playwright vào repo (`app/`) — chỉ dùng để kiểm trong phiên; muốn có e2e thì phải có trong spec đã chốt.
 
 ## Công cụ
 

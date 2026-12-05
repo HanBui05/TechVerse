@@ -1,6 +1,6 @@
 # <Tên module>
 
-Trạng thái: xem [`PLAN.md`](PLAN.md). Spec do Claude viết; Codex chỉ ghi vào mục “Phản hồi” (D-030, 2026-11-14; tiêu đề “Phản hồi (Claude)/Trả lời (Codex)” bên dưới đổi vai tương ứng).
+Trạng thái: xem [`PLAN.md`](PLAN.md). Spec do Claude viết và tự rà một lượt (D-031, 2026-12-05; skill `plan-review`).
 
 **Mục tiêu:** <một hai câu: kết quả cuối cùng>
 **Làn:** Nhẹ / Đầy đủ
@@ -71,22 +71,16 @@ Tối đa khoảng 10 mục, theo “Ngân sách kiểm chứng” trong `AGENTS
 
 Trong lần đồng bộ cuối module, thu mỗi task người dùng đã nhận còn 1–2 dòng: ngày nhận, link tới phần tương ứng trong `plans/<module>.log.md` và commit.
 
-## Phản hồi vòng 1 (Claude)
+## Tự rà soát (Claude)
 
-Đúng / Sai / Thiếu / Thừa:
+Sai / Thiếu / Thừa — điểm — bằng chứng — đã sửa gì (thân spec đã sửa theo):
+
+### Diễn giải chờ chốt
 
 ### Đề xuất ngoài spec (không chặn chốt)
 
 Tối đa ~3 ý; mỗi ý: lợi ích, công sức, làm ngay hay tách module sau.
 
-## Trả lời vòng 1 (Codex)
-
-## Phản hồi vòng 2 (Claude)
-
-## Trả lời vòng 2 (Codex)
-
 ## Quyết định của người dùng
 
 Chốt theo: ...
-
-Sau khi chốt, chuyển nguyên bốn mục “Phản hồi/Trả lời vòng 1/2” sang `plans/<module>.review.md`; spec chỉ giữ tối đa 5 dòng kết luận tại mục này. Không áp dụng hồi tố cho spec module cũ.

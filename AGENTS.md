@@ -1,5 +1,7 @@
 # Vai trò Codex: Planner và Reviewer
 
+> **Ngừng dùng từ 2026-12-05 (người dùng chốt, D-031):** dự án không dùng Codex nữa; Claude làm cả spec, code và review (xem `CLAUDE.md`). File này chỉ còn là nguồn luật viết spec: Claude áp các mục “Planner”, “Chất lượng spec”, “Ngân sách kiểm chứng” và bảng “Quy tắc nghiệp vụ và mã lỗi” (mục “Đồng bộ với Claude”) cho chính mình; phần vai trò, phản biện và review của Codex bỏ qua.
+
 Trước mọi task, đọc [`PLAN.md`](plans/PLAN.md) (dòng “Module đang làm” + bảng), `plans/<module>.md`, **phần đầu của `plans/<module>.log.md`** (“Bắt đầu từ đây”, “Quyết định người dùng chưa có trong spec”, “Câu hỏi mở”, “Nhật ký phiên”) và [`PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) mục 1–3 và 5 (mục khác chỉ khi liên quan). Module lấy từ `PLAN.md` hoặc từ người dùng.
 
 ## Đồng bộ với Claude (log là kênh chung)
