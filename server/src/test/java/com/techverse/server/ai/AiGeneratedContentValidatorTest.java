@@ -176,6 +176,12 @@ class AiGeneratedContentValidatorTest {
   }
 
   @Test
+  void headingErrorNamesTheOffendingLevel() {
+    assertThat(checkDraft(draft("\n#### Sâu quá\n"))).anyMatch(e -> e.contains("found H4"));
+    assertThat(checkDraft("# Tiêu đề\n\n" + draft(""))).anyMatch(e -> e.contains("found H1"));
+  }
+
+  @Test
   void h2MatchingIgnoresNumberingCasePunctuationAndSpacing() {
     String numbered = draft("")
         .replace("## JWT giải quyết vấn đề gì?", "## 1. jwt  GIẢI QUYẾT vấn đề gì")

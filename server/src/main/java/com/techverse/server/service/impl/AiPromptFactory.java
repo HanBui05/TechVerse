@@ -50,7 +50,9 @@ public class AiPromptFactory {
 
             Quy tắc đầu ra:
             - Chỉ Markdown thân bài; không lặp H1/tiêu đề bài.
-            - Mục chính dùng ##, mục con dùng ###, đúng thứ tự dàn ý; không dùng heading sâu hơn H3.
+            - Mục chính dùng ##, mục con dùng ###, đúng thứ tự dàn ý.
+            - Chỉ được dùng heading ## và ###. Tuyệt đối không dùng # và không dùng ####, #####, ######
+              (bài sẽ bị loại); ý nhỏ hơn H3 thì viết thành danh sách gạch đầu dòng hoặc chữ in đậm.
             - Không raw HTML. Không chèn image Markdown, data URI hoặc URL ảnh.
             - Link văn bản chỉ dùng http/https an toàn khi thật sự cần; không bịa nguồn.
             - Mọi fenced code block bắt buộc có tên ngôn ngữ, ví dụ ```java hoặc ```text.

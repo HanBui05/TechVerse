@@ -149,6 +149,12 @@ class AiPromptFactoryTest {
     assertThat(d.has("instruction")).isFalse();
   }
 
+  // The validator rejects any heading but ## and ###, so the prompt must forbid the others by name.
+  @Test
+  void draftPromptForbidsHeadingsOtherThanH2AndH3() {
+    assertThat(AiPromptFactory.DRAFT_SYSTEM).contains("####", "in đậm");
+  }
+
   // The rules that keep the two interview prompts grounded; wording may change, the rule may not.
   @Test
   void interviewPromptsCarryTheGroundingRules() {
