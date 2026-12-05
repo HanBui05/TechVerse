@@ -98,7 +98,7 @@ Trạng thái: xem [`PLAN.md`](PLAN.md). Spec do Claude viết và tự rà mộ
   - Bỏ tham số `icons`, bỏ `useBrandIcons`.
 - Ô chọn icon trong `TaxonomyPage`:
   - Khi chưa gõ: gợi ý tìm theo tên chủ đề, cộng danh sách phổ biến dạng id Iconify.
-  - Khi gõ (debounce bằng `useDebouncedValue`): gọi `GET https://api.iconify.design/search?query=<q>&prefixes=logos,devicon,lucide,simple-icons&limit=96`.
+  - Khi gõ (debounce bằng `useDebouncedValue`): gọi `GET https://api.iconify.design/search?query=<q>&prefixes=logos,devicon,lucide&limit=96` (không tìm `simple-icons`, quyết định 2026-12-06).
   - Mỗi ô kết quả có nhãn là id. Chọn, bỏ icon, lưu giữ như hiện tại.
 - Thẻ và trang chi tiết bài viết, khóa học, cùng chip lọc chủ đề ở `BlogsPage` và `CoursesPage`: thay `topicIcon(name)` (icon lucide chọn theo băm tên) bằng `TopicIcon` với `topic.icon`. Chip "Tất cả" giữ `LayoutGrid`. Xóa `topicIcon`, sau khi grep hết chỗ gọi.
 - Types: `ArticleOption` (dùng cho `topic` và chip lọc của cả bài viết lẫn khóa học) thêm `icon?: string | null`; không cần kiểu mới.
@@ -129,7 +129,7 @@ Trạng thái: xem [`PLAN.md`](PLAN.md). Spec do Claude viết và tự rà mộ
 
 | Khóa / trạng thái | vi | en |
 |---|---|---|
-| `iconHint` (chưa gõ) | Gợi ý theo tên chủ đề · gõ để tìm trong hàng nghìn icon (logos, devicon, lucide, simple-icons) | Suggested from the topic name · type to search thousands of icons (logos, devicon, lucide, simple-icons) |
+| `iconHint` (chưa gõ) | Gợi ý theo tên chủ đề · gõ để tìm trong hàng nghìn icon (logos, devicon, lucide) | Suggested from the topic name · type to search thousands of icons (logos, devicon, lucide) |
 | `iconSearching` | Đang tìm icon… | Searching icons… |
 | `iconSearchEmpty` | Không tìm thấy icon phù hợp. Thử từ khóa tiếng Anh, ví dụ "database". | No matching icons. Try an English keyword, e.g. "database". |
 | `iconSearchError` | Không tải được danh sách icon. Bạn vẫn có thể lưu chủ đề. | Could not load icons. You can still save the topic. |
@@ -177,6 +177,7 @@ Sai / Thiếu / Thừa — điểm — bằng chứng — đã sửa gì (thân 
 ## Quyết định của người dùng
 
 - 2026-12-06: duyệt `topic-icons.wireframe.md`; ô nhỏ không icon hiện 1 chữ cái trong ô tròn 16 px; ảnh bìa trống/hero chi tiết bài viết dùng ô trung tính.
+- 2026-12-06: icon cũ `simple-icons:*` hiện đen (Iconify không có màu thương hiệu) → `V25__topic_icon_coloured_logos.sql` đổi 22 id sang `logos:*` có màu (`diagramsdotnet`, `leetcode`… giữ nguyên); ô tìm icon chỉ tìm `logos,devicon,lucide`; backend vẫn nhận `simple-icons:`.
 - Lệch khác spec (đã giao): `@Size(max=100)` cùng message cho `icon`; `TopicIconMigrationTest` ở gói `admin`; test mock `@iconify/react` thành `<span data-icon>`; bài liên quan không ảnh bìa dùng ô trung tính + `BookOpen` (có thể chỉ chung thẻ, không dùng logo chủ đề). Chi tiết: [log](topic-icons.log.md).
 
 Chốt theo: người dùng chốt 2026-12-05, đồng ý cả 3 mục “Diễn giải chờ chốt” theo khuyến nghị (Iconify API lúc chạy; icon cũ thành `simple-icons:<slug>`; logo tối chọn bản một màu). Bộ ưu tiên là `logos` (logo chính thức đủ màu). Hai đề xuất ngoài spec không làm.

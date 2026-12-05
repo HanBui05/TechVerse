@@ -12,12 +12,18 @@ Spec: [`topic-icons.md`](topic-icons.md).
 ## Quyết định người dùng chưa có trong spec
 
 - (đã đưa vào spec)
+- 2026-12-06: icon cũ `simple-icons:*` hiện đen (Iconify không có màu thương hiệu; code cũ tô bằng hex của gói) → V25 đổi 21 slug sang `logos:*` có màu (`diagramsdotnet`, `leetcode` giữ nguyên); ô tìm icon bỏ `simple-icons` (chỉ `logos,devicon,lucide`), backend vẫn nhận `simple-icons:`.
 
 ## Câu hỏi mở cho người dùng
 
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+
+### 2026-12-06 — Icon cũ hiện đen: V25 + bỏ simple-icons khỏi ô tìm
+- `V25__topic_icon_coloured_logos.sql` đổi 22 id `simple-icons:*` sang `logos:*` (id kiểm qua `api.iconify.design/logos.json`; thêm `springboot` → `logos:spring-icon` cho production). `searchIconify` chỉ tìm `logos,devicon,lucide`; copy `iconHint` bỏ “simple-icons” (spec đã sửa).
+- TDD: `TopicIconMigrationTest` đỏ (`simple-icons:docker` chưa đổi) rồi xanh; `topicIcons.test` đỏ (URL còn simple-icons) rồi xanh. `TopicIconMigrationTest` + `AdminTopicIntegrationTest` 19/19; `topicIcons` + `TaxonomyPage` 16/16; build đạt.
+- DB dev build lại tới V25: 22 chủ đề `logos:*`, còn `simple-icons:diagramsdotnet`, `simple-icons:leetcode`. Ảnh chip `/blogs` light: logo có màu; `logos:auth0-icon` vốn màu đen (logo thương hiệu đen), `logos:codefactor` nhỏ khó nhìn ở 14 px.
 
 ### 2026-12-06 — Nhận Task 2, commit, mở PR
 - Người dùng bảo commit + push + mở PR (coi là nhận Task 2). Working tree còn thay đổi giao diện chung không thuộc module (theme light, sidebar pill, route scroll, cache nginx): `vitest` StaffPreferences, Sidebar, `components/ui`, App.auth 194/194 đạt + build đạt rồi commit riêng.
