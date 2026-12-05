@@ -1,11 +1,12 @@
 import { Icon } from '@iconify/react'
 
 // Topic icons are Iconify ids '<set>:<name>' (topics.icon). The SVG is fetched on demand from the public Iconify API
-// and cached by the browser; nothing is bundled. Keep the sets in step with the backend pattern.
-export const ICON_SETS = ['logos', 'devicon', 'lucide', 'simple-icons']
+// and cached by the browser; nothing is bundled. The backend also accepts simple-icons (already stored ids), but the
+// picker never offers it: Iconify serves that set without brand colours, so it renders in the text colour.
+export const SEARCH_SETS = ['logos', 'devicon', 'lucide']
 
 export async function searchIconify(query: string, signal?: AbortSignal): Promise<string[]> {
-  const params = new URLSearchParams({ query: query.trim(), prefixes: ICON_SETS.join(','), limit: '96' })
+  const params = new URLSearchParams({ query: query.trim(), prefixes: SEARCH_SETS.join(','), limit: '96' })
   const response = await fetch(`https://api.iconify.design/search?${params.toString().replace(/\+/g, '%20')}`, { signal })
   if (!response.ok) throw new Error(`Iconify search failed: ${response.status}`)
   return ((await response.json()) as { icons?: string[] }).icons ?? []

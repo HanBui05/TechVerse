@@ -4,12 +4,12 @@ import { initials, POPULAR, searchIconify } from './topicIcons'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('searchIconify', () => {
-  it('queries the allowed icon sets and returns the ids', async () => {
+  it('queries the coloured logo sets plus lucide (never simple-icons) and returns the ids', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ icons: ['logos:java', 'devicon:java'], total: 2 })))
     vi.stubGlobal('fetch', fetchMock)
     expect(await searchIconify(' spring boot ')).toEqual(['logos:java', 'devicon:java'])
     expect(String((fetchMock.mock.calls[0] as unknown[])[0]))
-      .toBe('https://api.iconify.design/search?query=spring%20boot&prefixes=logos%2Cdevicon%2Clucide%2Csimple-icons&limit=96')
+      .toBe('https://api.iconify.design/search?query=spring%20boot&prefixes=logos%2Cdevicon%2Clucide&limit=96')
   })
   it('returns an empty list when the answer has no icons', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ total: 0 }))))

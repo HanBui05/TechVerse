@@ -532,7 +532,7 @@ export function TaxonomyPage({ kind, language = 'vi' }: { kind: 'topics' | 'tags
                           <p aria-live="polite" className="text-xs text-muted-foreground">
                             {typed
                               ? (vi ? `${ids.length} kết quả` : `${ids.length} results`)
-                              : (vi ? 'Gợi ý theo tên chủ đề · gõ để tìm trong hàng nghìn icon (logos, devicon, lucide, simple-icons)' : 'Suggested from the topic name · type to search thousands of icons (logos, devicon, lucide, simple-icons)')}
+                              : (vi ? 'Gợi ý theo tên chủ đề · gõ để tìm trong hàng nghìn icon (logos, devicon, lucide)' : 'Suggested from the topic name · type to search thousands of icons (logos, devicon, lucide)')}
                           </p>
                           <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto p-0.5 sm:grid-cols-6">
                             {ids.map(id => (
