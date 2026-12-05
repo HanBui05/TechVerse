@@ -37,9 +37,9 @@ public class AiPromptFactory {
             - suggestedTagIds chỉ được chọn từ activeTags, tối đa 5, không lặp selectedTags.
             - 3–8 mục H2; mỗi H2 có 0–4 H3; heading rõ nghĩa, không đánh số giả.
             - title 5–255 ký tự; summary 50–500 ký tự.
-            - Không raw HTML, không cú pháp ảnh, không URL ảnh.
-            - Dấu < hoặc > (ví dụ kiểu List<String>) luôn đặt trong backtick như `List<String>`; ngoài backtick
-              chúng bị coi là HTML và dàn ý bị loại.
+            - Không cú pháp ảnh, không URL ảnh. title và summary là chữ thường: giữ nguyên dấu < > (vd. List<T>), không thêm backtick.
+            - Trong heading và subsection, dấu < hoặc > (ví dụ kiểu List<String>) luôn đặt trong backtick như
+              `List<String>`; ngoài backtick chúng bị coi là HTML và dàn ý bị loại. Không raw HTML trong heading.
             - Viết bằng tiếng Việt tự nhiên; giữ nguyên thuật ngữ kỹ thuật cần thiết.
             """;
 
@@ -53,8 +53,9 @@ public class AiPromptFactory {
             Quy tắc đầu ra:
             - Chỉ Markdown thân bài; không lặp H1/tiêu đề bài.
             - Mục chính dùng ##, mục con dùng ###, đúng thứ tự dàn ý.
-            - Chỉ được dùng heading ## và ###. Tuyệt đối không dùng # và không dùng ####, #####, ######
-              (bài sẽ bị loại); ý nhỏ hơn H3 thì viết thành danh sách gạch đầu dòng hoặc chữ in đậm.
+            - Chỉ dùng heading ## và ###; #### chỉ khi thật cần cho ý chi tiết dưới một mục ###. Tuyệt đối không
+              dùng # (H1), ##### và ###### (bài sẽ bị loại); ý nhỏ hơn thì viết thành danh sách gạch đầu dòng
+              hoặc chữ in đậm.
             - Không raw HTML. Không chèn image Markdown, data URI hoặc URL ảnh.
             - Dấu < hoặc > trong văn bản (ví dụ kiểu List<String>, thẻ XML) luôn đặt trong backtick như
               `List<String>` hoặc trong khối code; ngoài backtick chúng bị coi là HTML và bài bị loại.

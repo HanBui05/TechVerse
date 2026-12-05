@@ -174,8 +174,9 @@ public class AuthorInterviewService {
     /** The cleaned draft when it passes the same checks as {@code create}, else null. */
     public AiDraft aiUsable(AiDraft d) {
         if (d == null || d.question() == null || d.sampleAnswer() == null) return null;
-        String question = d.question().strip(), answer = d.sampleAnswer().strip();
-        String hint = d.hint() == null || d.hint().isBlank() ? null : d.hint().strip();
+        String question = ArticleContentService.codeSpanTags(d.question().strip());
+        String answer = ArticleContentService.codeSpanTags(d.sampleAnswer().strip());
+        String hint = d.hint() == null || d.hint().isBlank() ? null : ArticleContentService.codeSpanTags(d.hint().strip());
         if (question.length() < 10 || question.length() > 1000 || answer.length() < 20 || answer.length() > 5000
                 || (hint != null && hint.length() > 500)) return null;
         try {

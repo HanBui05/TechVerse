@@ -6,6 +6,7 @@ Spec: [`topic-icons.md`](topic-icons.md).
 
 - **Task tiếp:** (không có) — module xong, PR Task 1 + 2 đã mở, chờ CI và người dùng merge · Giao diện: Không
 - Task 1 đã nhận (2026-12-06); Task 2 đã nhận (2026-12-06); spec đã đồng bộ.
+- Nhánh `fix/ai-draft-allow-h4`: sửa AI (H4, `<>` trần, fence không ngôn ngữ) đã commit + mở PR, chờ CI và người dùng merge. Rate limit Groq 8000 TPM: phương án đã trình bày, người dùng tạm bỏ qua (2026-12-06).
 - Nhánh `feature/topic-icons` (từ `main`) chưa có thay đổi của PR #20 — rebase nếu PR #20 merge trước.
 - PR có thêm commit giao diện chung (theme mặc định light, sidebar/route chuyển động, cache nginx) có sẵn trong working tree, không thuộc spec này; người dùng bảo commit cùng (2026-12-06).
 
@@ -19,6 +20,19 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-06 — Chạy thử AI với Groq thật (ngoài module)
+- File test tạm `server/src/test/java/.../ai/LiveModel.java`, `ai/LiveArticleAiTest.java`, `exercise/LiveExerciseAiTest.java`, `interview/LiveInterviewAiTest.java` (bỏ qua khi thiếu `AI_API_KEY`): đã xóa, không commit. Kết quả ghi ở `server/build/live/`.
+- Lượt 1: dàn ý luôn `AI_OUTPUT_INVALID` khi tiêu đề người dùng có `List<T>` (model chép nguyên title, `plain()` coi `<T>` là HTML, sửa lại vẫn thế; lưu bài không chặn, FE hiện title/summary dạng chữ). Groq key là gói free 8000 TPM → 18/24 ca 429. Lượt 2 có giãn cách đang chạy.
+- Đã sửa (chưa commit): `validateOutline` không kiểm raw HTML cho `title`/`summary` (vẫn cấm ảnh; heading vẫn kiểm đủ); `OUTLINE_SYSTEM` bảo giữ nguyên `<>` ở title/summary, backtick chỉ trong heading. Lệch khác spec (`ai-assist.md` dòng title/summary “không raw HTML”). TDD `titleAndSummaryArePlainTextSoAngleBracketsPass` đỏ → xanh; `ai.*` xanh.
+- Lượt 2 (giãn cách): model **luôn** viết `<div>`/`List<T>` trần (prompt không đủ, sửa lại còn ra `<code>`): bài tập giữ 0–2/5 câu, phỏng vấn generics 2/5, dàn ý có heading `List<T>` hỏng; bản nháp Docker hỏng vì fence ```` ``` ```` không ngôn ngữ (file `.env`). Feedback phỏng vấn 6/6 đạt (cả trả lời dài, injection).
+- Đã sửa (chưa commit): `ArticleContentService.codeSpanTags` bọc cụm giống thẻ ngoài code vào backtick (và `<code>x</code>` → `` `x` ``), gọi trong `aiUsable` bài tập (content/explanation/front/back; options không đổi), `aiUsable` phỏng vấn (question/answer/hint), heading/subsection dàn ý trước khi kiểm; kết quả vẫn qua `validateContent`. `validateDraft` cho fence không ngôn ngữ (nhãn sai vẫn loại; FE hiện nhãn rỗng). Lệch khác spec: `ai-assist.md` “code fence có info string” và bài thảo `<script>` nay giữ dưới dạng code thay vì loại. 220 test (`ai.*`, `ArticleContentServiceTest`, `*ExerciseAi*`, `*InterviewAi*`, `ExerciseLifecycleTest`) xanh.
+- Rate limit 8000 TPM: đề xuất retry 429 theo `retry-after` / nâng gói Groq; người dùng bảo bỏ qua, commit + PR. Chưa chạy lại model thật sau khi sửa.
+
+
+### 2026-12-06 — Bản nháp AI vẫn lỗi vì H4: cho phép H4 (ngoài module)
+- Log production sau #23: `invalid output: [only ## and ### headings are allowed (found H4), …]` — model vẫn chèn `####` dù prompt cấm, nên prompt một mình không đủ.
+- Lệch khác spec (`ai-assist.md`: “không dùng heading sâu hơn H3”): `validateDraft` nay cho phép `####` sau một `##` (vẫn cấm `#`, `#####`+). Lý do: `MarkdownContent` đã render `h4`. Prompt đổi thành “chỉ dùng #### khi thật cần”. Spec chưa sửa, đồng bộ cuối module.
+- TDD: `onlyH2ToH4AreAllowedAndH3H4NeedAPrecedingH2` đỏ (`found H4`) rồi xanh; cả package `ai` xanh. Nhánh `fix/ai-draft-allow-h4` từ `main` (PR #22, #23 đã merge).
 
 ### 2026-12-06 — Rà lỗi AI bài tập, phỏng vấn, dàn ý, chatbot khóa học (ngoài module)
 - Ghi `log.warn` lý do `AI_OUTPUT_INVALID` (chuỗi tĩnh, không ghi nội dung) ở `ExerciseAiService`, `InterviewAiService`, `AiOutlineService`; 4 prompt (`OUTLINE`, `DRAFT`, `EXERCISE`, `INTERVIEW_DRAFT`) dặn đặt `<`/`>` (vd. `List<String>`) trong backtick vì ngoài backtick commonmark coi là HTML nên cả mục bị loại âm thầm.

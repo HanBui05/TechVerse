@@ -24,8 +24,8 @@ public class AiGeneratedContentValidator {
     public List<String> validateOutline(
             AiOutlineModelOutput o, UUID topicId, List<UUID> tagIds, Set<UUID> activeTags) {
         var errors = new ArrayList<String>();
-        text(errors, "title", o.title(), 5, 255);
-        text(errors, "summary", o.summary(), 50, 500);
+        text(errors, "title", o.title(), 5, 255, false);
+        text(errors, "summary", o.summary(), 50, 500, false);
         if (!topicId.equals(o.topicId())) errors.add("topicId must equal the selected topic");
 
         List<UUID> suggested = o.suggestedTagIds();
@@ -85,20 +85,20 @@ public class AiGeneratedContentValidator {
                             @Override
                             public void visit(Heading heading) {
                                 if (heading.getLevel() == 2) h2.add(normalize(plainText(heading)));
-                                else if (heading.getLevel() != 3)
+                                else if (heading.getLevel() != 3 && heading.getLevel() != 4)
                                     errors.add(
-                                            "only ## and ### headings are allowed (found H"
+                                            "only ##, ### and #### headings are allowed (found H"
                                                     + heading.getLevel()
                                                     + ")");
                                 else if (h2.isEmpty())
-                                    errors.add("### must come after a ## heading");
+                                    errors.add("### and #### must come after a ## heading");
                             }
 
                             @Override
                             public void visit(FencedCodeBlock code) {
                                 String info = code.getInfo() == null ? "" : code.getInfo().strip();
-                                if (!CODE_LANGUAGE.matcher(info).matches())
-                                    errors.add("every code fence needs a language");
+                                if (!info.isEmpty() && !CODE_LANGUAGE.matcher(info).matches())
+                                    errors.add("a code fence language must match " + CODE_LANGUAGE.pattern());
                             }
                         });
         if (!h2.equals(expectedH2.stream().map(AiGeneratedContentValidator::normalize).toList()))
@@ -136,13 +136,16 @@ public class AiGeneratedContentValidator {
     }
 
     private void heading(List<String> errors, Set<String> seen, String field, String value) {
-        if (!text(errors, field, value, 5, 120)) return;
+        if (!text(errors, field, value, 5, 120, true)) return;
         if (!seen.add(value.strip().toLowerCase(Locale.ROOT)))
             errors.add(field + " duplicates another heading");
     }
 
-    /** Length is checked on the stripped value; returns whether the value was usable. */
-    private boolean text(List<String> errors, String field, String value, int min, int max) {
+    /**
+     * Length is checked on the stripped value; returns whether the value was usable. Title and summary
+     * are shown as text, so only headings (which become Markdown) are checked for raw HTML.
+     */
+    private boolean text(List<String> errors, String field, String value, int min, int max, boolean markdown) {
         if (value == null) {
             errors.add(field + " is required");
             return false;
@@ -152,7 +155,7 @@ public class AiGeneratedContentValidator {
             errors.add(field + " must be " + min + " to " + max + " characters");
             return false;
         }
-        if (!plain(value)) {
+        if (markdown ? !plain(value) : !content.imageUrls(value).isEmpty()) {
             errors.add(field + " must not contain raw HTML or images");
             return false;
         }

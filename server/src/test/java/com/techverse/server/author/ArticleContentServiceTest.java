@@ -162,6 +162,27 @@ class ArticleContentServiceTest {
         assertThat(result.imageIssues()).hasSize(2);
     }
 
+    @org.junit.jupiter.api.Test
+    void codeSpanTagsWrapsTagLikeTextOutsideCodeSoItIsNotRawHtml() {
+        assertThat(ArticleContentService.codeSpanTags("Thẻ <div> là khối, <span> là nội tuyến"))
+                .isEqualTo("Thẻ `<div>` là khối, `<span>` là nội tuyến");
+        assertThat(ArticleContentService.codeSpanTags("Kiểu List<T> và Comparable<T>> nhé"))
+                .isEqualTo("Kiểu `List<T>` và `Comparable<T>>` nhé");
+        assertThat(ArticleContentService.codeSpanTags("Dùng <code>T extends Comparable<T></code> ở đây"))
+                .isEqualTo("Dùng `T extends Comparable<T>` ở đây");
+        assertThat(ArticleContentService.codeSpanTags("Giữ `Map<K,V>` và a < b, b > c"))
+                .isEqualTo("Giữ `Map<K,V>` và a < b, b > c");
+        String fenced = "Ví dụ:\n\n```html\n<div class=\"x\">hi</div>\n```\n\nThẻ <p> xong.";
+        assertThat(ArticleContentService.codeSpanTags(fenced))
+                .isEqualTo("Ví dụ:\n\n```html\n<div class=\"x\">hi</div>\n```\n\nThẻ `<p>` xong.");
+        assertThat(ArticleContentService.codeSpanTags("Lỗi <script>alert(1)</script> nè"))
+                .isEqualTo("Lỗi `<script>alert(1)</script>` nè");
+        assertThat(ArticleContentService.codeSpanTags(null)).isNull();
+        for (String s : new String[] {"Thẻ <input type=\"number\"> nhận số", "Map<String, List<Integer>> map", fenced})
+            assertThatCode(() -> content.validateContent(ArticleContentService.codeSpanTags(s)))
+                    .doesNotThrowAnyException();
+    }
+
     private MockMultipartFile file(String name, String value) {
         return new MockMultipartFile(
                 "file", name, "text/plain", value.getBytes(StandardCharsets.UTF_8));

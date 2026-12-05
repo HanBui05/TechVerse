@@ -194,6 +194,16 @@ public class InterviewAiServiceTest {
     }
 
     @Test
+    void tagLikeTextInDraftsIsWrappedInBackticksInsteadOfDroppingTheDraft() {
+        reply(items("{\"question\":\"Optional<T> khác null thế nào?\",\"sampleAnswer\":\"Optional<T> buộc xử lý trường hợp rỗng, thay cho null.\",\"hint\":\"Nghĩ về <T>\"}"));
+        service(model).draft(actor, drafts);
+        var d = saved().get(0);
+        assertThat(d.question()).isEqualTo("`Optional<T>` khác null thế nào?");
+        assertThat(d.sampleAnswer()).startsWith("`Optional<T>` buộc");
+        assertThat(d.hint()).isEqualTo("Nghĩ về `<T>`");
+    }
+
+    @Test
     void duplicateDraftsAreDroppedAgainstTheBatchAndTheAuthorsExistingQuestions() {
         String sameAsQ1 = "{\"question\":\"  jvm là gì   và vì sao cần nó?\",\"sampleAnswer\":\"Đáp án đủ dài để qua kiểm tra độ dài.\",\"hint\":\"\"}";
         String existing = "{\"question\":\"Câu cũ về  SPRING\",\"sampleAnswer\":\"Đáp án đủ dài để qua kiểm tra độ dài.\",\"hint\":\"\"}";
@@ -211,8 +221,9 @@ public class InterviewAiServiceTest {
         reply(items(shortQ, image, html, longHint, Q1, Q2));
         var request = new InterviewQuestionRequest.AiDrafts(topicId.toString(), "MEDIUM", null, null, BigDecimal.valueOf(5));
         service(model).draft(actor, request);
-        // The first five are taken, then checked: only Q1 survives.
-        assertThat(saved()).extracting(AiDraft::question).containsExactly("JVM là gì và vì sao cần nó?");
+        // The first five are taken, then checked: the tag is shown as code, so only it and Q1 survive.
+        assertThat(saved()).extracting(AiDraft::question)
+                .containsExactly("HTML `<script>alert(1)</script>` là gì?", "JVM là gì và vì sao cần nó?");
     }
 
     @Test

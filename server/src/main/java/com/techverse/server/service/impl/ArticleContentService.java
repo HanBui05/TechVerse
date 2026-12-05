@@ -19,6 +19,45 @@ import java.util.function.Predicate;
 @Service
 public class ArticleContentService {
     public static final int MAX_CONTENT_BYTES = 1024 * 1024;
+    private static final java.util.regex.Pattern CODE_TAG =
+            java.util.regex.Pattern.compile("<code>(.+?)</code>");
+    private static final java.util.regex.Pattern CODE_SPAN = java.util.regex.Pattern.compile("(`+).+?\\1");
+    // A word holding something tag-like, e.g. <div>, List<T>, Comparable<T>>, <input type="x">.
+    private static final java.util.regex.Pattern TAG_WORD = java.util.regex.Pattern.compile(
+            "[^\\s`<>]*(?:<[/!?]?[A-Za-z][^<>`\\n]*>+[^\\s`<>]*)+");
+
+    /**
+     * Wraps tag-like text outside code in backticks so Markdown shows it instead of parsing raw
+     * HTML; models write {@code List<T>} or {@code <div>} bare whatever the prompt says. The result
+     * still goes through {@link #validateContent}.
+     */
+    public static String codeSpanTags(String text) {
+        if (text == null) return null;
+        var out = new StringBuilder();
+        boolean fenced = false;
+        for (String line : text.split("\n", -1)) {
+            if (!out.isEmpty()) out.append('\n');
+            String marker = line.stripLeading();
+            if (marker.startsWith("```") || marker.startsWith("~~~")) fenced = !fenced;
+            if (fenced || marker.startsWith("```") || marker.startsWith("~~~")) {
+                out.append(line);
+                continue;
+            }
+            line = CODE_TAG.matcher(line).replaceAll(m -> java.util.regex.Matcher.quoteReplacement("`" + m.group(1) + "`"));
+            var spans = CODE_SPAN.matcher(line);
+            int from = 0;
+            while (spans.find()) {
+                out.append(wrapTags(line.substring(from, spans.start()))).append(spans.group());
+                from = spans.end();
+            }
+            out.append(wrapTags(line.substring(from)));
+        }
+        return out.toString();
+    }
+
+    private static String wrapTags(String plain) {
+        return TAG_WORD.matcher(plain).replaceAll(m -> java.util.regex.Matcher.quoteReplacement("`" + m.group() + "`"));
+    }
     private final Parser parser =
             Parser.builder().includeSourceSpans(IncludeSourceSpans.BLOCKS_AND_INLINES).build();
 
