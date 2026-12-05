@@ -23,7 +23,8 @@ Spec: [`topic-icons.md`](topic-icons.md).
 ### 2026-12-06 — Lỗi ngoài module: production báo `AI_OUTPUT_INVALID` khi AI viết bản nháp (đang làm)
 - Log production: `AI draft generation=… outcome=AI_OUTPUT_INVALID ms=6177`; server không ghi quy tắc nào bị vi phạm (`validateDraft` và `quickGuard` bỏ lý do) nên chưa biết nguyên nhân.
 - Xong: `AiDraftStreamService` ghi `log.warn` quy tắc vi phạm (chuỗi tĩnh, không ghi nội dung bài) ở cả `quickGuard` lẫn `validateDraft`. TDD: `quickGuardLogsWhyItStoppedTheStream` đỏ (danh sách cảnh báo rỗng) rồi xanh; `AiDraftStreamServiceTest` + `AuthorAiControllerTest` xanh. Chưa commit.
-- Việc dở: deploy production rồi tạo bản nháp lại, đọc dòng `WARN … AI draft generation=… (stopped early|invalid output): …` để biết nguyên nhân thật rồi mới sửa.
+- Nguyên nhân (log production): `invalid output: [only ## and ### headings are allowed, …]` hai lần → model chèn heading `#`/`####`+ dù prompt cấm mơ hồ. Sửa: `DRAFT_SYSTEM` cấm nêu tên `#`, `####`–`######` và chỉ cách thay (danh sách/chữ in đậm); thông điệp validator thêm `(found H<n>)` để lần sau biết cấp nào. Test mới ở `AiGeneratedContentValidatorTest`, `AiPromptFactoryTest` (đỏ rồi xanh); 4 lớp AI liên quan xanh.
+- Việc dở: sau deploy tạo bản nháp lại; còn lỗi thì đọc dòng `WARN … AI draft generation=…`. Nếu model vẫn chèn H4 thì cân nhắc cho phép H4 ở validator (đổi hành vi, cần người dùng chốt). Luồng dàn ý chưa ghi lý do lỗi.
 - Giả thuyết chưa kiểm: model production đổi tiêu đề `##` so với dàn ý, hoặc viết `List<String>` ngoài backtick (bị coi là HTML thô), hoặc khối code thiếu ngôn ngữ. Luồng dàn ý (`AiOutlineService`) cũng chưa ghi lý do, chưa sửa.
 
 ### 2026-12-06 — Icon cũ hiện đen: V25 + bỏ simple-icons khỏi ô tìm
