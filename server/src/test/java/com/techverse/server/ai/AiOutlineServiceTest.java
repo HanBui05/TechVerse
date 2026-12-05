@@ -273,6 +273,19 @@ class AiOutlineServiceTest {
   }
 
   @Test
+  void failedRepairLogsTheViolatedRulesButNoContent() {
+    var warnings = com.techverse.server.interview.InterviewAiServiceTest.warningsOf(AiOutlineService.class, () -> {
+      reply("not json");
+      reply(validJson(List.of(UUID.randomUUID())));
+      assertThatThrownBy(() -> service(model).outline(actor, parsed(request())))
+          .extracting(e -> ((CustomException) e).getErrorCode())
+          .isEqualTo(ErrorCode.AI_OUTPUT_INVALID);
+    });
+    assertThat(warnings).anyMatch(l -> l.contains("suggestedTagIds must come from activeTags"));
+    assertThat(String.join("\n", warnings)).doesNotContain("not json");
+  }
+
+  @Test
   void schemaViolationsAndUnknownFieldsTriggerRepair() {
     reply(validJson(List.of(UUID.randomUUID())));
     // The repair output must itself validate; an unknown field is a violation.

@@ -113,6 +113,23 @@ public class InterviewAiServiceTest {
         replies.add(new String[] {json, "STOP"});
     }
 
+    /** WARN messages {@code type} logs while {@code action} runs; shared by the other AI service tests. */
+    public static List<String> warningsOf(Class<?> type, Runnable action) {
+        var logs = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        logs.start();
+        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(type);
+        logger.addAppender(logs);
+        try {
+            action.run();
+        } finally {
+            logger.detachAppender(logs);
+        }
+        return logs.list.stream()
+                .filter(e -> e.getLevel() == ch.qos.logback.classic.Level.WARN)
+                .map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage)
+                .toList();
+    }
+
     String items(String... items) {
         return "{\"questions\":[" + String.join(",", items) + "]}";
     }
@@ -332,6 +349,31 @@ public class InterviewAiServiceTest {
         reply(FEEDBACK_OK);
         assertThat(service(model).feedback(actor, questionId, answer).body().verdict()).isEqualTo(Verdict.PARTIAL);
         assertThat(prompts.get(1).getInstructions().get(1).getText()).contains("repair", "EXCELLENT");
+    }
+
+    @Test
+    void invalidOutputLogsTheBrokenRuleButNoContent() {
+        var warnings = warningsOf(InterviewAiService.class, () -> {
+            reply(items("{\"question\":\"x\",\"sampleAnswer\":\"y\",\"hint\":\"\"}"));
+            reply("{\"questions\":[]}");
+            draftFailure(service(model));
+            String longAdvice = "{\"verdict\":\"GOOD\",\"strengths\":[],\"missing\":[],\"advice\":\"" + "a".repeat(801) + "\"}";
+            reply(longAdvice);
+            reply(longAdvice);
+            feedbackFailure(service(model));
+            String longPoint = "{\"verdict\":\"GOOD\",\"strengths\":[\"" + "s".repeat(301) + "\"],\"missing\":[],\"advice\":\"x\"}";
+            reply(longPoint);
+            reply(longPoint);
+            feedbackFailure(service(model));
+            reply("không phải json");
+            reply("vẫn không phải json");
+            feedbackFailure(service(model));
+        });
+        assertThat(warnings).anyMatch(l -> l.contains("none of 1 drafts passed the save checks or were new"));
+        assertThat(warnings).anyMatch(l -> l.contains("advice is empty or over 800 characters"));
+        assertThat(warnings).anyMatch(l -> l.contains("a feedback point is over 300 characters"));
+        assertThat(warnings).anyMatch(l -> l.contains("after the repair"));
+        assertThat(String.join("\n", warnings)).doesNotContain("không phải json", "aaaa", "ssss");
     }
 
     @Test

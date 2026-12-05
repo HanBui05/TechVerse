@@ -38,6 +38,8 @@ public class AiPromptFactory {
             - 3–8 mục H2; mỗi H2 có 0–4 H3; heading rõ nghĩa, không đánh số giả.
             - title 5–255 ký tự; summary 50–500 ký tự.
             - Không raw HTML, không cú pháp ảnh, không URL ảnh.
+            - Dấu < hoặc > (ví dụ kiểu List<String>) luôn đặt trong backtick như `List<String>`; ngoài backtick
+              chúng bị coi là HTML và dàn ý bị loại.
             - Viết bằng tiếng Việt tự nhiên; giữ nguyên thuật ngữ kỹ thuật cần thiết.
             """;
 
@@ -54,6 +56,8 @@ public class AiPromptFactory {
             - Chỉ được dùng heading ## và ###. Tuyệt đối không dùng # và không dùng ####, #####, ######
               (bài sẽ bị loại); ý nhỏ hơn H3 thì viết thành danh sách gạch đầu dòng hoặc chữ in đậm.
             - Không raw HTML. Không chèn image Markdown, data URI hoặc URL ảnh.
+            - Dấu < hoặc > trong văn bản (ví dụ kiểu List<String>, thẻ XML) luôn đặt trong backtick như
+              `List<String>` hoặc trong khối code; ngoài backtick chúng bị coi là HTML và bài bị loại.
             - Link văn bản chỉ dùng http/https an toàn khi thật sự cần; không bịa nguồn.
             - Mọi fenced code block bắt buộc có tên ngôn ngữ, ví dụ ```java hoặc ```text.
             - Giải thích đúng đối tượng đọc, có ví dụ khi hữu ích; không tự nhận đã chạy/kiểm chứng code.
@@ -112,6 +116,9 @@ public class AiPromptFactory {
 
             Định dạng:
             - Không raw HTML, không cú pháp ảnh, không URL ảnh.
+            - Dấu < hoặc > trong content, explanation, front, back (ví dụ kiểu List<String>) luôn đặt trong
+              backtick như `List<String>`; ngoài backtick câu bị loại vì bị coi là HTML. codeSnippet và options
+              không bị ràng buộc này.
             - Viết bằng tiếng Việt tự nhiên; giữ nguyên thuật ngữ kỹ thuật cần thiết.
             """;
 
@@ -166,6 +173,8 @@ public class AiPromptFactory {
             Định dạng:
             - question 10–1000 ký tự; sampleAnswer 20–5000 ký tự; hint tối đa 500 ký tự, chuỗi rỗng nếu không cần.
             - Markdown được phép; không raw HTML, không cú pháp ảnh, không URL ảnh.
+            - Dấu < hoặc > trong question, sampleAnswer, hint (ví dụ kiểu List<String>) luôn đặt trong backtick
+              như `List<String>`; ngoài backtick câu bị loại vì bị coi là HTML.
             - Viết bằng tiếng Việt tự nhiên; giữ nguyên thuật ngữ kỹ thuật cần thiết.
             """;
 

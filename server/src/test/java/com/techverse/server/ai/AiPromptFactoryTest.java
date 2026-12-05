@@ -149,6 +149,16 @@ class AiPromptFactoryTest {
     assertThat(d.has("instruction")).isFalse();
   }
 
+  // Text with <T> outside backticks parses as raw HTML and the whole item is dropped, so every prompt
+  // whose output is Markdown-checked must say to backtick it.
+  @Test
+  void markdownCheckedPromptsTellTheModelToBacktickAngleBrackets() {
+    assertThat(AiPromptFactory.DRAFT_SYSTEM).contains("backtick", "List<String>");
+    assertThat(AiPromptFactory.EXERCISE_SYSTEM).contains("backtick", "List<String>");
+    assertThat(AiPromptFactory.INTERVIEW_DRAFT_SYSTEM).contains("backtick", "List<String>");
+    assertThat(AiPromptFactory.OUTLINE_SYSTEM).contains("backtick", "List<String>");
+  }
+
   // The validator rejects any heading but ## and ###, so the prompt must forbid the others by name.
   @Test
   void draftPromptForbidsHeadingsOtherThanH2AndH3() {

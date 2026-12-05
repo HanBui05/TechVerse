@@ -155,8 +155,13 @@ public class AiOutlineService implements AuthorAiService {
                         model,
                         prompts.outlineRepair(
                                 in, schema, text, errors, options(model, format, deadline)));
-        output = parse(repaired, in, new ArrayList<>());
-        if (output == null) throw new CustomException(ErrorCode.AI_OUTPUT_INVALID);
+        var repairErrors = new ArrayList<String>();
+        output = parse(repaired, in, repairErrors);
+        if (output == null) {
+            // Rule names only (static text); never the generated content.
+            log.warn("AI outline invalid output after the repair: {}", repairErrors);
+            throw new CustomException(ErrorCode.AI_OUTPUT_INVALID);
+        }
         return output;
     }
 
