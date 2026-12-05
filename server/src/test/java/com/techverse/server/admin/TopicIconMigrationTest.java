@@ -30,14 +30,22 @@ class TopicIconMigrationTest {
         String url = postgres.getJdbcUrl();
         var jdbc = new JdbcTemplate(new DriverManagerDataSource(
                 url + (url.contains("?") ? "&" : "?") + "currentSchema=techverse,public", postgres.getUsername(), postgres.getPassword()));
-        jdbc.update("INSERT INTO topics(name, icon) VALUES ('Docker', 'docker'), ('Plain', NULL)");
+        jdbc.update("INSERT INTO topics(name, icon) VALUES ('Docker', 'docker'), ('Java', 'openjdk'), ('LeetCode', 'leetcode'), ('Plain', NULL)");
+        String icon = "SELECT icon FROM topics WHERE name=?";
 
+        flyway("24").migrate();
+        assertThat(jdbc.queryForObject(icon, String.class, "Docker")).isEqualTo("simple-icons:docker");
+        jdbc.update("INSERT INTO topics(name, icon) VALUES ('Picked', 'devicon:docker')");
+
+        // V25: known monochrome simple-icons become the coloured logos set; unknown ones and admin picks stay.
         flyway(null).migrate();
-
-        assertThat(jdbc.queryForObject("SELECT icon FROM topics WHERE name='Docker'", String.class)).isEqualTo("simple-icons:docker");
-        assertThat(jdbc.queryForObject("SELECT icon FROM topics WHERE name='Plain'", String.class)).isNull();
+        assertThat(jdbc.queryForObject(icon, String.class, "Docker")).isEqualTo("logos:docker-icon");
+        assertThat(jdbc.queryForObject(icon, String.class, "Java")).isEqualTo("logos:java");
+        assertThat(jdbc.queryForObject(icon, String.class, "LeetCode")).isEqualTo("simple-icons:leetcode");
+        assertThat(jdbc.queryForObject(icon, String.class, "Picked")).isEqualTo("devicon:docker");
+        assertThat(jdbc.queryForObject(icon, String.class, "Plain")).isNull();
         String insert = "INSERT INTO topics(name, icon) VALUES (?, ?)";
-        assertThat(jdbc.update(insert, "Java", "logos:java")).isEqualTo(1);
+        assertThat(jdbc.update(insert, "Kotlin", "logos:kotlin-icon")).isEqualTo(1);
         assertThat(jdbc.update(insert, "Layers", "lucide:layers-" + "a".repeat(80))).isEqualTo(1);
         for (String bad : new String[] {"docker", "mdi:x", "logos:Java", "logos:java-", "logos:", "devicon:spring--boot"}) {
             assertThatThrownBy(() -> jdbc.update(insert, "Bad " + bad, bad)).as(bad).hasMessageContaining("topics_icon_check");
