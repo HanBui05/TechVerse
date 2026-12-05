@@ -16,7 +16,7 @@ it.each(['ADMIN', 'MODERATOR'])('%s can change theme and language from its own s
     const path = new URL(String(input)).pathname
     const data = path.endsWith('/auth/refresh') ? { accessToken: 'staff-refreshed', expiresIn: 900 }
       : path.endsWith('/users/me') ? { id: 'staff', fullName: 'Nhân viên', email: 'staff@example.com', roles: [role], avatarUrl: null, phoneNumber: null, dateOfBirth: null, createdAt: '', updatedAt: '' }
-      : { content: [], hasNext: false, totalElements: 0 }
+      : { content: [], hasNext: false, totalElements: 0, topics: { content: [] }, tags: { content: [] } }
     return new Response(JSON.stringify({ status: 200, message: 'OK', data }))
   })
   const user = userEvent.setup()
@@ -25,22 +25,22 @@ it.each(['ADMIN', 'MODERATOR'])('%s can change theme and language from its own s
   expect(screen.queryByRole('link', { name: 'Giao diện' })).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
   await user.click(screen.getByRole('link', { name: 'Giao diện' }))
-  await user.click(screen.getByRole('button', { name: /^Sáng/ }))
-  await waitFor(() => expect(document.documentElement.dataset.theme).toBe('light'))
-  expect(localStorage.getItem('techverse-theme')).toBe('light')
+  await user.click(await screen.findByRole('button', { name: /^Tối/ }))
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'))
+  expect(localStorage.getItem('techverse-theme')).toBe('dark')
   await user.click(screen.getByRole('link', { name: 'Ngôn ngữ' }))
-  await user.click(screen.getByRole('button', { name: /English EN/ }))
+  await user.click(await screen.findByRole('button', { name: /English EN/ }))
   await waitFor(() => expect(document.documentElement.lang).toBe('en'))
   expect(screen.queryByRole('link', { name: 'Appearance' })).not.toBeNull()
   expect(localStorage.getItem('techverse-language')).toBe('en')
 })
 
-// Dark stays the default; only a valid saved choice changes it, and the choice is restored as saved.
+// Light is the default; only a valid saved choice changes it, and the choice is restored as saved.
 it.each([
-  [null, 'dark'],
+  [null, 'light'],
   ['light', 'light'],
   ['dark', 'dark'],
-  ['blue', 'dark'],
+  ['blue', 'light'],
 ])('stored theme %s renders as %s', (stored, expected) => {
   localStorage.removeItem('techverse-authenticated')
   if (stored) localStorage.setItem('techverse-theme', stored)

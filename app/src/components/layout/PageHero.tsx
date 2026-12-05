@@ -65,7 +65,7 @@ export function PageHero({
       ))}
 
       <div className={cn(
-        'relative mx-auto flex w-full max-w-4xl flex-col items-center px-4 text-center sm:px-6 lg:px-8',
+        'tv-cascade relative mx-auto flex w-full max-w-4xl flex-col items-center px-4 text-center sm:px-6 lg:px-8',
         compact ? 'gap-4 py-12 sm:py-14' : 'gap-5 py-14 sm:py-18',
       )}>
         {kicker && (

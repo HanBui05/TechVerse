@@ -363,7 +363,7 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
       {isMobile && <Button variant="outline" className="h-11 justify-start rounded-xl bg-card" onClick={() => setStructureOpen(true)}><ListTree />{t('structureSheet', { name: currentName })}</Button>}
       <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         {!isMobile && <div className="flex flex-col gap-3.5 lg:sticky lg:top-28">{tree}{readinessCard}</div>}
-        <div className="min-w-0">{panel}</div>
+        <div key={panelKey} className="tv-panel-enter min-w-0">{panel}</div>
       </div>
     </div>
 

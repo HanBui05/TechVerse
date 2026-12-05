@@ -133,10 +133,10 @@ export function AuthorHeader({
                   to={item.to}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11',
+                    'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:-translate-y-px active:translate-y-0 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11',
                     active
-                      ? 'border-primary-soft-border bg-primary-soft font-semibold text-accent-text'
-                      : 'border-border bg-card/80 text-muted-foreground hover:border-primary/40 hover:bg-card hover:text-foreground',
+                      ? 'border-primary-soft-border bg-primary-soft font-semibold text-accent-text shadow-[0_2px_12px_-3px_color-mix(in_srgb,var(--primary)_40%,transparent)]'
+                      : 'border-border bg-card/80 text-muted-foreground hover:border-primary-soft-border hover:bg-card hover:text-foreground',
                   )}
                 >
                   <ItemIcon className="size-3.5 shrink-0" aria-hidden />

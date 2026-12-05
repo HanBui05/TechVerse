@@ -10,12 +10,24 @@
 @import './styles/tokens.css';
 
 @layer base {
+  :root {
+    --tv-ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+    --tv-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --tv-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  }
   *, ::before, ::after { border-color: var(--border); }
-  html { font-family: var(--font-sans); font-synthesis: none; color: var(--foreground); background: var(--background); -webkit-tap-highlight-color: transparent; }
+  html {
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    color: var(--foreground);
+    background: var(--background);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
     min-width: 320px;
     background-color: var(--background);
-    transition: background-color .2s ease, color .2s ease;
+    transition: background-color 240ms ease, color 240ms ease;
   }
   * {
     scrollbar-width: thin;
@@ -26,24 +38,170 @@
   ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
 }
 
-@keyframes tv-page-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Unified TechVerse Motion System — pure GPU compositor (opacity + translate3d), zero blur, zero layout thrash */
+@keyframes tv-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tv-submenu-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tv-suspense-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes tv-float {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-9px) rotate(2deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); }
+  50% { transform: translate3d(0, -9px, 0) rotate(2deg); }
 }
 
 @keyframes tv-float-alt {
-  0%, 100% { transform: translateY(0) rotate(3deg); }
-  50% { transform: translateY(9px) rotate(-2deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(3deg); }
+  50% { transform: translate3d(0, 9px, 0) rotate(-2deg); }
 }
 
+/* Fill-mode: backwards keeps elements ready during delay and releases transform on finish (preserves position: sticky) */
 .tv-page-enter,
-.tw-page {
-  animation: tv-page-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+.tv-panel-enter {
+  animation: tv-rise 380ms var(--tv-ease-smooth) backwards;
+}
+
+.tv-rise-late {
+  animation: tv-rise 460ms var(--tv-ease-smooth) 140ms backwards;
+}
+
+.tv-submenu-enter {
+  animation: tv-submenu-enter 240ms var(--tv-ease-smooth) backwards;
+}
+
+.tv-suspense-fallback {
+  animation: tv-suspense-in 200ms ease 100ms both;
+}
+
+/* Sequential hero & header element cascade (badge -> title -> subtitle -> stats -> actions) */
+.tv-cascade > *,
+main.tw-page > header.tv-hero-wash > div > div:first-child > * {
+  animation: tv-rise 420ms var(--tv-ease-smooth) backwards;
+}
+.tv-cascade > *:nth-child(2),
+main.tw-page > header.tv-hero-wash > div > div:first-child > *:nth-child(2) { animation-delay: 55ms; }
+.tv-cascade > *:nth-child(3),
+main.tw-page > header.tv-hero-wash > div > div:first-child > *:nth-child(3) { animation-delay: 110ms; }
+.tv-cascade > *:nth-child(4),
+main.tw-page > header.tv-hero-wash > div > div:first-child > *:nth-child(4) { animation-delay: 165ms; }
+.tv-cascade > *:nth-child(5) { animation-delay: 220ms; }
+.tv-cascade > *:nth-child(6) { animation-delay: 275ms; }
+.tv-cascade > *:nth-child(n+7) { animation-delay: 310ms; }
+
+main.tw-page > header.tv-hero-wash > div > :nth-child(2) {
+  animation: tv-rise 420ms var(--tv-ease-smooth) 110ms backwards;
+}
+
+/* Automatic gentle section-by-section entrance across every page without double-animating wrappers or sticky bars */
+main.tw-page > section:not(.tv-hero-wash):not(.tv-band):not([class*='sticky']),
+.tv-band > div > :first-child,
+main.tw-page > div:not([class*='sticky']):not([role='dialog']) > :not([class*='sticky']):not([role='dialog']):not([role='status']):not(ul):not(.tv-stagger) {
+  animation: tv-rise 420ms var(--tv-ease-smooth) backwards;
+}
+main.tw-page > section:not(.tv-hero-wash):not(.tv-band):not([class*='sticky']):nth-of-type(2),
+main.tw-page > div:not([class*='sticky']):not([role='dialog']) > :not([class*='sticky']):not([role='dialog']):not([role='status']):not(ul):not(.tv-stagger):nth-child(1) { animation-delay: 45ms; }
+main.tw-page > section:not(.tv-hero-wash):not(.tv-band):not([class*='sticky']):nth-of-type(3),
+main.tw-page > div:not([class*='sticky']):not([role='dialog']) > :not([class*='sticky']):not([role='dialog']):not([role='status']):not(ul):not(.tv-stagger):nth-child(2) { animation-delay: 105ms; }
+main.tw-page > section:not(.tv-hero-wash):not(.tv-band):not([class*='sticky']):nth-of-type(4),
+main.tw-page > div:not([class*='sticky']):not([role='dialog']) > :not([class*='sticky']):not([role='dialog']):not([role='status']):not(ul):not(.tv-stagger):nth-child(3) { animation-delay: 165ms; }
+main.tw-page > div:not([class*='sticky']):not([role='dialog']) > :not([class*='sticky']):not([role='dialog']):not([role='status']):not(ul):not(.tv-stagger):nth-child(4) { animation-delay: 225ms; }
+main.tw-page > div:not([class*='sticky']):not([role='dialog']) > :not([class*='sticky']):not([role='dialog']):not([role='status']):not(ul):not(.tv-stagger):nth-child(5) { animation-delay: 280ms; }
+main.tw-page > div:not([class*='sticky']):not([role='dialog']) > :not([class*='sticky']):not([role='dialog']):not([role='status']):not(ul):not(.tv-stagger):nth-child(n+6) { animation-delay: 320ms; }
+
+/* Smooth staggered reveal for card grids and lists arriving (including right after API fetch) */
+main.tw-page > div > ul:not([role='status']) > li,
+.tv-stagger > * {
+  animation: tv-rise 400ms var(--tv-ease-smooth) backwards;
+}
+main.tw-page > div > ul:not([role='status']) > li:nth-child(2),
+.tv-stagger > *:nth-child(2) { animation-delay: 45ms; }
+main.tw-page > div > ul:not([role='status']) > li:nth-child(3),
+.tv-stagger > *:nth-child(3) { animation-delay: 90ms; }
+main.tw-page > div > ul:not([role='status']) > li:nth-child(4),
+.tv-stagger > *:nth-child(4) { animation-delay: 135ms; }
+main.tw-page > div > ul:not([role='status']) > li:nth-child(5),
+.tv-stagger > *:nth-child(5) { animation-delay: 180ms; }
+main.tw-page > div > ul:not([role='status']) > li:nth-child(6),
+.tv-stagger > *:nth-child(6) { animation-delay: 225ms; }
+main.tw-page > div > ul:not([role='status']) > li:nth-child(n+7),
+.tv-stagger > *:nth-child(n+7) { animation-delay: 250ms; }
+
+/* Crisp hover lift, warm border highlight, and tactile press on clickable cards */
+a > [data-slot='card'],
+button > [data-slot='card'],
+[data-slot='card'].cursor-pointer,
+a[data-slot='card'],
+button[data-slot='card'],
+.tv-interactive-card {
+  transition:
+    transform 240ms var(--tv-ease-smooth),
+    border-color 200ms ease,
+    box-shadow 240ms var(--tv-ease-smooth);
+}
+
+@media (hover: hover) {
+  a:hover > [data-slot='card'],
+  button:hover > [data-slot='card'],
+  [data-slot='card'].cursor-pointer:hover,
+  a[data-slot='card']:hover,
+  button[data-slot='card']:hover,
+  .tv-interactive-card:hover {
+    transform: translate3d(0, -3px, 0);
+    border-color: color-mix(in srgb, var(--primary) 48%, var(--border));
+    box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+}
+
+a:active > [data-slot='card'],
+button:active > [data-slot='card'],
+[data-slot='card'].cursor-pointer:active,
+a[data-slot='card']:active,
+button[data-slot='card']:active,
+.tv-interactive-card:active {
+  transform: translate3d(0, 0, 0) scale(0.988);
+}
+
+/* Lightweight instant highlight on clickable list & table rows */
+li.cursor-pointer,
+tr.cursor-pointer {
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+@media (hover: hover) {
+  li.cursor-pointer:hover {
+    background-color: color-mix(in srgb, var(--primary-soft) 50%, var(--card));
+  }
+  tr.cursor-pointer:hover {
+    background-color: color-mix(in srgb, var(--primary-soft) 45%, var(--card));
+  }
+}
+
+/* Crisp warm highlight on active segmented tabs, filter toggles, and radio pills */
+[role='group'] button[aria-pressed='true'],
+[role='radiogroup'] button[aria-checked='true'],
+[role='tablist'] [aria-selected='true'] {
+  box-shadow: 0 2px 10px -3px color-mix(in srgb, var(--primary) 40%, transparent);
 }
 
 .tv-float {
@@ -60,7 +218,33 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tv-page-enter, .tw-page, .tv-float, .tv-float-alt { animation: none; }
+  html { scroll-behavior: auto; }
+  .tv-page-enter,
+  .tv-panel-enter,
+  .tv-rise-late,
+  .tv-submenu-enter,
+  .tv-suspense-fallback,
+  .tv-cascade > *,
+  main.tw-page > header.tv-hero-wash > div > div:first-child > *,
+  main.tw-page > header.tv-hero-wash > div > :nth-child(2),
+  main.tw-page > section:not(.tv-hero-wash):not(.tv-band):not([class*='sticky']),
+  .tv-band > div > :first-child,
+  main.tw-page > div:not([class*='sticky']):not([role='dialog']) > :not([class*='sticky']):not([role='dialog']):not([role='status']):not(ul):not(.tv-stagger),
+  main.tw-page > div > ul:not([role='status']) > li,
+  .tv-stagger > *,
+  .tv-float,
+  .tv-float-alt {
+    animation: none !important;
+  }
+  a > [data-slot='card'],
+  button > [data-slot='card'],
+  [data-slot='card'].cursor-pointer,
+  a[data-slot='card'],
+  button[data-slot='card'],
+  .tv-interactive-card {
+    transition: border-color 150ms ease !important;
+    transform: none !important;
+  }
 }
 
 /* Dark is the default (no attribute); light is data-theme='light'. No dark class on <html>. */
