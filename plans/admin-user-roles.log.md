@@ -4,7 +4,7 @@ Spec: [`admin-user-roles.md`](admin-user-roles.md).
 
 ## Bắt đầu từ đây (cập nhật 2026-12-05)
 
-- **Task tiếp:** Không còn task — module xong, spec đã đồng bộ (2026-12-05); chờ người dùng quyết PR · Giao diện: Không
+- **Task tiếp:** Không còn task — chờ CI và người dùng merge PR #20 (https://github.com/HanBui05/TechVerse/pull/20, mở 2026-12-05, giữ 5 commit) · Giao diện: Không
 - Task 1, Task 2 đã nhận (2026-12-05).
 - Chưa kiểm (Task 2): bấm xác nhận cấp/gỡ trên app thật; ẩn nút với ADMIN chỉ có unit test.
 - Nhánh `feature/admin-user-roles`, commit cục bộ, chưa push.
