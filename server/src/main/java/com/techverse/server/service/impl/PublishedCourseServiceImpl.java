@@ -97,7 +97,7 @@ public class PublishedCourseServiceImpl implements PublishedCourseService {
                 .level(v.getLevel())
                 .priceAmount(course.getPriceAmount())
                 .currency("VND")
-                .topic(new ArticleTaxonomyResponse(v.getTopic().getId(), v.getTopic().getName()))
+                .topic(new ArticleTaxonomyResponse(v.getTopic().getId(), v.getTopic().getName(), v.getTopic().getIcon()))
                 .tags(tags(List.of(v.getId())).getOrDefault(v.getId(), List.of()))
                 .author(PublishedArticleAuthorResponse.builder()
                         .id(author.getId())
@@ -317,7 +317,7 @@ public class PublishedCourseServiceImpl implements PublishedCourseService {
         if (versionIds.isEmpty()) return result;
         for (Object[] row : versions.findTagRows(versionIds))
             result.computeIfAbsent((UUID) row[0], k -> new ArrayList<>())
-                    .add(new ArticleTaxonomyResponse((UUID) row[1], (String) row[2]));
+                    .add(new ArticleTaxonomyResponse((UUID) row[1], (String) row[2], null));
         return result;
     }
 }

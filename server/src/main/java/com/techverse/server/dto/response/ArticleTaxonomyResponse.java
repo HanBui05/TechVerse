@@ -5,4 +5,4 @@ import lombok.Builder;
 import java.util.UUID;
 
 @Builder
-public record ArticleTaxonomyResponse(UUID id, String name) {}
+public record ArticleTaxonomyResponse(UUID id, String name, String icon) {}

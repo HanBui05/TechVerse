@@ -11,8 +11,10 @@ public record CreateTopicRequest(
 		@Schema(example = "Backend") String name,
 		@Size(max = 500, message = "Topic description must not exceed 500 characters")
 		@Schema(example = "Server-side development and architecture") String description,
-		@Pattern(regexp = "^[a-z0-9]{1,64}$", message = "Topic icon must be a lowercase simple-icons slug")
-		@Schema(description = "Optional simple-icons slug", example = "docker") String icon
+		@Size(max = 100, message = "Topic icon must be an Iconify id from logos, devicon, lucide or simple-icons")
+		@Pattern(regexp = "^(logos|devicon|lucide|simple-icons):[a-z0-9]+(-[a-z0-9]+)*$",
+				message = "Topic icon must be an Iconify id from logos, devicon, lucide or simple-icons")
+		@Schema(description = "Optional Iconify id <set>:<name>", example = "logos:java") String icon
 ) {
 	public CreateTopicRequest {
 		name = name == null ? null : name.strip();

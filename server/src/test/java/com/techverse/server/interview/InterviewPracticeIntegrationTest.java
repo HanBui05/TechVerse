@@ -263,7 +263,7 @@ class InterviewPracticeIntegrationTest extends ArticleIntegrationTestBase {
 
     @Test
     void topicOverviewCountsOnlyPublicQuestionsPerLevelAndTheCallersReviews() throws Exception {
-        jdbc.update("UPDATE techverse.topics SET description='Server side', icon='spring' WHERE id=?", topic);
+        jdbc.update("UPDATE techverse.topics SET description='Server side', icon='devicon:spring' WHERE id=?", topic);
         String first = published();
         published();
         pending();
@@ -283,7 +283,7 @@ class InterviewPracticeIntegrationTest extends ArticleIntegrationTestBase {
         assertThat(backend.path("id").asText()).isEqualTo(topic.toString());
         assertThat(backend.path("name").asText()).isEqualTo("Backend");
         assertThat(backend.path("description").asText()).isEqualTo("Server side");
-        assertThat(backend.path("icon").asText()).isEqualTo("spring");
+        assertThat(backend.path("icon").asText()).isEqualTo("devicon:spring");
         assertThat(backend.path("total").asInt()).isEqualTo(2);
         assertThat(backend.path("levels").path("MEDIUM").asInt()).isEqualTo(2);
         assertThat(backend.path("levels").path("EASY").asInt()).isZero();
