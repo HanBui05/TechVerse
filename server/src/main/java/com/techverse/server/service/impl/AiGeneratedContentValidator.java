@@ -86,7 +86,10 @@ public class AiGeneratedContentValidator {
                             public void visit(Heading heading) {
                                 if (heading.getLevel() == 2) h2.add(normalize(plainText(heading)));
                                 else if (heading.getLevel() != 3)
-                                    errors.add("only ## and ### headings are allowed");
+                                    errors.add(
+                                            "only ## and ### headings are allowed (found H"
+                                                    + heading.getLevel()
+                                                    + ")");
                                 else if (h2.isEmpty())
                                     errors.add("### must come after a ## heading");
                             }

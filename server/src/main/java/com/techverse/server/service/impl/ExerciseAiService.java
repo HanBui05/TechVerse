@@ -101,13 +101,15 @@ public class ExerciseAiService {
                 var seen = new HashSet<String>();
                 ctx.existing().forEach(q -> seen.add(sameText(q)));
                 Instant deadline = started.plus(properties.exerciseTimeout());
-                var candidates = generate(model, ctx.type(), input, deadline).stream()
+                var generated = generate(model, ctx.type(), input, deadline);
+                var candidates = generated.stream()
                         .map(q -> exercises.aiUsable(ctx.type(), q)).filter(Objects::nonNull)
                         .filter(q -> seen.add(sameText(ctx.type() == ExerciseType.FLASHCARD ? q.front() : q.content())))
                         .limit(r.count()).toList();
-                if (candidates.isEmpty()) throw new CustomException(ErrorCode.AI_OUTPUT_INVALID);
+                if (candidates.isEmpty())
+                    throw invalid("none of " + generated.size() + " suggestions passed the save checks or were new");
                 var usable = verified(model, input, candidates, deadline).stream().map(ExerciseAiService::shuffled).toList();
-                if (usable.isEmpty()) throw new CustomException(ErrorCode.AI_OUTPUT_INVALID);
+                if (usable.isEmpty()) throw invalid("the check confirmed none of " + candidates.size() + " questions");
                 int version = tx.execute(s -> exercises.markAiAssisted(actor, setId, usable.size(), r.version()));
                 log.info("AI exercise actor={} outcome=OK n={} ms={}", actor, usable.size(), elapsedMs(started));
                 return new Result(new Suggestions(usable, r.count(), version), reservation.quota());
@@ -150,9 +152,9 @@ public class ExerciseAiService {
         try {
             out = STRICT.readValue(text, CheckOutput.class);
         } catch (JacksonException e) {
-            throw new CustomException(ErrorCode.AI_OUTPUT_INVALID);
+            throw invalid("the check output was unreadable");
         }
-        if (out == null || out.results() == null) throw new CustomException(ErrorCode.AI_OUTPUT_INVALID);
+        if (out == null || out.results() == null) throw invalid("the check output was unreadable");
         var confirmed = new HashSet<Integer>();
         for (var c : out.results()) if (c != null && Boolean.TRUE.equals(c.ok()) && c.index() != null) confirmed.add(c.index());
         var kept = new ArrayList<Question>();
@@ -201,8 +203,14 @@ public class ExerciseAiService {
             text = call(model, prompts.exerciseRepair(in, schema, text, options(model, format, deadline, GENERATE_TEMPERATURE)));
             parsed = parse(text, out, items);
         }
-        if (parsed == null) throw new CustomException(ErrorCode.AI_OUTPUT_INVALID);
+        if (parsed == null) throw invalid("the model output was unreadable or empty after the repair");
         return parsed.stream().filter(Objects::nonNull).map(map).toList();
+    }
+
+    /** Logs why (a static reason, never the generated text) before the caller refunds and reports it. */
+    private static CustomException invalid(String reason) {
+        log.warn("AI exercise invalid output: {}", reason);
+        return new CustomException(ErrorCode.AI_OUTPUT_INVALID);
     }
 
     private <O, I> List<I> parse(String text, Class<O> out, Function<O, List<I>> items) {

@@ -299,6 +299,29 @@ class ExerciseAiServiceTest {
     }
 
     @Test
+    void invalidOutputLogsWhichStageRejectedItButNoContent() {
+        givenSet(ExerciseType.MULTIPLE_CHOICE);
+        var warnings = com.techverse.server.interview.InterviewAiServiceTest.warningsOf(ExerciseAiService.class, () -> {
+            reply("không phải json");
+            reply("vẫn không phải json");
+            failure(service(model));
+            reply("{\"questions\":[{\"content\":\"x\",\"codeSnippet\":\"\",\"codeLanguage\":\"\",\"options\":[\"a\"],\"correctIndex\":0,\"explanation\":\"y\"}]}");
+            failure(service(model));
+            reply(twoQuiz());
+            verifyReplies.add("{\"results\":[{\"index\":0,\"ok\":false,\"reason\":\"sai\"},{\"index\":1,\"ok\":false,\"reason\":\"sai\"}]}");
+            failure(service(model));
+            reply(twoQuiz());
+            verifyReplies.add("không phải json");
+            failure(service(model));
+        });
+        assertThat(warnings).anyMatch(l -> l.contains("unreadable or empty after the repair"));
+        assertThat(warnings).anyMatch(l -> l.contains("none of 1 suggestions passed the save checks or were new"));
+        assertThat(warnings).anyMatch(l -> l.contains("the check confirmed none of 2 questions"));
+        assertThat(warnings).anyMatch(l -> l.contains("the check output was unreadable"));
+        assertThat(String.join("\n", warnings)).doesNotContain("Câu đúng về JWT", "không phải json");
+    }
+
+    @Test
     void oneRepairIsAllowedThenTheOutputIsRejected() {
         givenSet(ExerciseType.MULTIPLE_CHOICE);
         reply("không phải json");

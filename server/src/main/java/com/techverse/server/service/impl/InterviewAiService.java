@@ -143,7 +143,11 @@ public class InterviewAiService {
         existing.forEach(q -> seen.add(sameText(q)));
         var usable = o.questions().stream().limit(count).map(authors::aiUsable).filter(Objects::nonNull)
                 .filter(d -> seen.add(sameText(d.question()))).toList();
-        return usable.isEmpty() ? null : usable;
+        if (usable.isEmpty()) {
+            log.warn("AI interview invalid output: none of {} drafts passed the save checks or were new", o.questions().size());
+            return null;
+        }
+        return usable;
     }
 
     private static String sameText(String s) {
@@ -151,18 +155,29 @@ public class InterviewAiService {
     }
 
     private static Feedback cleanFeedback(FeedbackOutput o) {
-        if (o.verdict() == null || o.strengths() == null || o.missing() == null || o.advice() == null) return null;
+        if (o.verdict() == null || o.strengths() == null || o.missing() == null || o.advice() == null) {
+            log.warn("AI interview invalid output: the feedback is missing a field");
+            return null;
+        }
         var strengths = points(o.strengths(), 3);
         var missing = points(o.missing(), 5);
+        if (strengths == null || missing == null) return null; // points() logged why
         String advice = o.advice().strip();
-        if (strengths == null || missing == null || advice.isEmpty() || advice.length() > 800) return null;
+        if (advice.isEmpty() || advice.length() > 800) {
+            log.warn("AI interview invalid output: advice is empty or over 800 characters");
+            return null;
+        }
         return new Feedback(o.verdict(), strengths, missing, advice);
     }
 
     /** Blank points dropped, extras cut; a kept point over 300 characters makes the output invalid. */
     private static List<String> points(List<String> in, int max) {
         var out = in.stream().filter(Objects::nonNull).map(String::strip).filter(s -> !s.isEmpty()).limit(max).toList();
-        return out.stream().anyMatch(s -> s.length() > 300) ? null : out;
+        if (out.stream().anyMatch(s -> s.length() > 300)) {
+            log.warn("AI interview invalid output: a feedback point is over 300 characters");
+            return null;
+        }
+        return out;
     }
 
     /** The call and its one repair share a single deadline and a single reserved use. */
@@ -177,7 +192,10 @@ public class InterviewAiService {
             text = call(model, ask.of(schema, text, options(model, tokens, temperature, format, deadline)));
             result = parse(text, out, usable);
         }
-        if (result == null) throw new CustomException(ErrorCode.AI_OUTPUT_INVALID);
+        if (result == null) {
+            log.warn("AI interview invalid output: unreadable or unusable output after the repair");
+            throw new CustomException(ErrorCode.AI_OUTPUT_INVALID);
+        }
         return result;
     }
 

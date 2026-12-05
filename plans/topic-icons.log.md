@@ -20,10 +20,17 @@ Spec: [`topic-icons.md`](topic-icons.md).
 
 ## Nhật ký phiên
 
+### 2026-12-06 — Rà lỗi AI bài tập, phỏng vấn, dàn ý, chatbot khóa học (ngoài module)
+- Ghi `log.warn` lý do `AI_OUTPUT_INVALID` (chuỗi tĩnh, không ghi nội dung) ở `ExerciseAiService`, `InterviewAiService`, `AiOutlineService`; 4 prompt (`OUTLINE`, `DRAFT`, `EXERCISE`, `INTERVIEW_DRAFT`) dặn đặt `<`/`>` (vd. `List<String>`) trong backtick vì ngoài backtick commonmark coi là HTML nên cả mục bị loại âm thầm.
+- TDD: 4 test mới đỏ (không có cảnh báo / prompt thiếu chữ) rồi xanh; `ai.*`, `ExerciseAiServiceTest`, `InterviewAiServiceTest`, 3 controller test exercise/interview xanh. Chưa commit-push lúc ghi.
+- Chatbot khóa học (`LessonTutorService`): quyền đọc bài đúng (bài không preview cần ghi danh), FE render `skipHtml`, giới hạn request có; không thấy lỗi nghiêm trọng. Nhỏ, chưa sửa: `prompts.tutor/options` dựng ngoài `try` trong `begin()` (cả `AiDraftStreamService`), ném lỗi thì rò slot + lượt dùng. Chưa kiểm: cách model thật phản ứng với dặn backtick.
+- Chưa sửa (đổi hành vi, chờ người dùng): bước thẩm định bài tập loại hết → báo `AI_OUTPUT_INVALID` và không có lần sửa; nhận xét phỏng vấn dài quá 300/800 ký tự bị loại thay vì cắt.
+
 ### 2026-12-06 — Lỗi ngoài module: production báo `AI_OUTPUT_INVALID` khi AI viết bản nháp (đang làm)
 - Log production: `AI draft generation=… outcome=AI_OUTPUT_INVALID ms=6177`; server không ghi quy tắc nào bị vi phạm (`validateDraft` và `quickGuard` bỏ lý do) nên chưa biết nguyên nhân.
 - Xong: `AiDraftStreamService` ghi `log.warn` quy tắc vi phạm (chuỗi tĩnh, không ghi nội dung bài) ở cả `quickGuard` lẫn `validateDraft`. TDD: `quickGuardLogsWhyItStoppedTheStream` đỏ (danh sách cảnh báo rỗng) rồi xanh; `AiDraftStreamServiceTest` + `AuthorAiControllerTest` xanh. Chưa commit.
-- Việc dở: deploy production rồi tạo bản nháp lại, đọc dòng `WARN … AI draft generation=… (stopped early|invalid output): …` để biết nguyên nhân thật rồi mới sửa.
+- Nguyên nhân (log production): `invalid output: [only ## and ### headings are allowed, …]` hai lần → model chèn heading `#`/`####`+ dù prompt cấm mơ hồ. Sửa: `DRAFT_SYSTEM` cấm nêu tên `#`, `####`–`######` và chỉ cách thay (danh sách/chữ in đậm); thông điệp validator thêm `(found H<n>)` để lần sau biết cấp nào. Test mới ở `AiGeneratedContentValidatorTest`, `AiPromptFactoryTest` (đỏ rồi xanh); 4 lớp AI liên quan xanh.
+- Việc dở: sau deploy tạo bản nháp lại; còn lỗi thì đọc dòng `WARN … AI draft generation=…`. Nếu model vẫn chèn H4 thì cân nhắc cho phép H4 ở validator (đổi hành vi, cần người dùng chốt). Luồng dàn ý chưa ghi lý do lỗi.
 - Giả thuyết chưa kiểm: model production đổi tiêu đề `##` so với dàn ý, hoặc viết `List<String>` ngoài backtick (bị coi là HTML thô), hoặc khối code thiếu ngôn ngữ. Luồng dàn ý (`AiOutlineService`) cũng chưa ghi lý do, chưa sửa.
 
 ### 2026-12-06 — Icon cũ hiện đen: V25 + bỏ simple-icons khỏi ô tìm
