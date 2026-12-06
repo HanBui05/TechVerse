@@ -6,9 +6,9 @@ Spec: [`topic-icons.md`](topic-icons.md).
 
 - **Task tiếp:** (không có) — module xong, PR Task 1 + 2 đã mở, chờ CI và người dùng merge · Giao diện: Không
 - Task 1 đã nhận (2026-12-06); Task 2 đã nhận (2026-12-06); spec đã đồng bộ.
-- Nhánh `fix/ai-draft-allow-h4`: sửa AI (H4, `<>` trần, fence không ngôn ngữ) đã commit + mở PR, chờ CI và người dùng merge. Luật heading AI: PR #25 mở; các commit bỏ luật heading (bản nháp + dàn ý + FE h5/h6) nằm trên nhánh, chưa push. Rate limit Groq 8000 TPM: phương án đã trình bày, người dùng tạm bỏ qua (2026-12-06).
+- Nhánh `fix/ai-draft-allow-h4`: đã merge vào `main` (PR #26). Luật heading AI: PR #25 mở; các commit bỏ luật heading (bản nháp + dàn ý + FE h5/h6) nằm trên nhánh, chưa push. Rate limit Groq 8000 TPM: phương án đã trình bày, người dùng tạm bỏ qua (2026-12-06).
 - Nhánh `feature/topic-icons` (từ `main`) chưa có thay đổi của PR #20 — rebase nếu PR #20 merge trước.
-- Sửa lỗi UI + AI 429 do người dùng giao thẳng (2026-12-06): đã sửa trong working tree, **chưa commit**, chưa kiểm bằng mắt các trang tác giả/nhắn tin (không đăng nhập được trong phiên).
+- Sửa lỗi UI + AI 429 do người dùng giao thẳng (2026-12-06): commit trên nhánh `fix/ui-layout-and-ai-retry` (từ `origin/main`, chưa push), chưa kiểm bằng mắt các trang tác giả/nhắn tin (không đăng nhập được trong phiên).
 - PR có thêm commit giao diện chung (theme mặc định light, sidebar/route chuyển động, cache nginx) có sẵn trong working tree, không thuộc spec này; người dùng bảo commit cùng (2026-12-06).
 
 ## Quyết định người dùng chưa có trong spec
