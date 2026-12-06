@@ -2,6 +2,7 @@ import { useSearchParams, Link } from 'react-router-dom'
 import type { ComponentType } from 'react'
 import { ArrowUpRight, CheckCircle2, ChevronRight, Clock, Layers, Percent, Receipt, TrendingUp, Wallet } from 'lucide-react'
 import { cn } from 'cn'
+import { kpiNumber } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -59,17 +60,16 @@ export function AdminRevenuePage({ language = 'vi' }: { language?: Language }) {
       <div
         key={key}
         className={cn(
-          'flex items-start justify-between gap-3 rounded-2xl border bg-card p-5 shadow-2xs dark:shadow-none',
+          '@container relative flex flex-col gap-2 rounded-2xl border bg-card p-5 shadow-2xs dark:shadow-none',
           accent ? 'border-primary-soft-border bg-primary-soft/20' : 'border-border',
         )}
       >
-        <div className="flex min-w-0 flex-col gap-2">
-          <dt className={fieldLabel}>{t(key)}</dt>
-          <dd className={cn('m-0 text-2xl font-extrabold tracking-tight tabular-nums [overflow-wrap:anywhere]', accent ? 'text-accent-text' : 'text-foreground')}>
-            {value}
-          </dd>
-        </div>
-        <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', tileClass)}>
+        {/* Icon in the corner beside the label: the number gets the full tile width and stays on one line. */}
+        <dt className={cn(fieldLabel, 'min-h-9 pr-11')}>{t(key)}</dt>
+        <dd className={cn('m-0', kpiNumber, accent ? 'text-accent-text' : 'text-foreground')}>
+          {value}
+        </dd>
+        <span aria-hidden className={cn('absolute top-5 right-5 flex size-9 items-center justify-center rounded-xl', tileClass)}>
           <Icon className="size-4" />
         </span>
       </div>
@@ -153,20 +153,20 @@ export function AdminRevenuePage({ language = 'vi' }: { language?: Language }) {
                       key={key}
                       to="/admin/payouts"
                       className={cn(
-                        'group flex items-start justify-between gap-3 rounded-2xl border bg-card p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-ring dark:shadow-none',
+                        'group @container flex flex-col gap-2 rounded-2xl border bg-card p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-ring dark:shadow-none',
                         owedHighlight ? 'border-primary-soft-border bg-primary-soft/25' : 'border-border',
                         touch,
                       )}
                     >
-                      <span className="flex min-w-0 flex-col gap-2">
+                      <span className="flex items-start justify-between gap-3">
                         <span className={fieldLabel}>{t(key)}</span>
-                        <span className={cn('text-2xl font-extrabold tracking-tight tabular-nums [overflow-wrap:anywhere]', owedHighlight ? 'text-accent-text' : 'text-foreground')}>
-                          {money(value)}
-                        </span>
-                      </span>
-                      <span className="flex flex-col items-end justify-between gap-3 self-stretch">
                         <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', tileClass)}>
                           <Icon className="size-4" />
+                        </span>
+                      </span>
+                      <span className="flex items-end justify-between gap-2">
+                        <span className={cn(kpiNumber, owedHighlight ? 'text-accent-text' : 'text-foreground')}>
+                          {money(value)}
                         </span>
                         <ArrowUpRight aria-hidden className="size-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-text" />
                       </span>

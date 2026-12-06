@@ -30,3 +30,9 @@ const STATUS_TONES: Record<string, BadgeTone> = {
 export function statusTone(status: string): BadgeTone {
   return STATUS_TONES[status] ?? 'slate'
 }
+
+/**
+ * Big KPI number that never wraps: it shrinks with its tile from 1.5rem down to 14px (`1.234.567.890 ₫` still
+ * fits a 130px-wide tile). The tile needs the `@container` class.
+ */
+export const kpiNumber = 'whitespace-nowrap text-[length:clamp(0.875rem,12cqi,1.5rem)] leading-tight font-extrabold tracking-tight tabular-nums'

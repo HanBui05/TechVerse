@@ -616,7 +616,7 @@ export function AdminDashboardPage({ language = 'vi' }: { language?: Language } 
                                   <td
                                     key={col.key}
                                     className={cn(
-                                      'px-3 py-3.5 text-right font-bold tabular-nums last:pr-0',
+                                      'px-3 py-3.5 text-right font-bold whitespace-nowrap tabular-nums last:pr-0',
                                       col.key === 'grossAmount' ? 'text-accent-text' : 'text-foreground',
                                     )}
                                   >

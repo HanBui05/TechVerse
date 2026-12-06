@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from 'react-router-dom'
 import { CalendarDays, CheckCircle2, ChevronRight, Clock, Landmark, Percent, Receipt, RefreshCw, TrendingUp, TriangleAlert, Wallet, X } from 'lucide-react'
 import { enUS, vi as viLocale } from 'date-fns/locale'
 import { cn } from 'cn'
+import { kpiNumber } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Card } from '@/components/ui/card'
@@ -153,12 +154,11 @@ export function AuthorRevenuePage({ language = 'vi' }: { language?: Language }) 
   const allTime = rev.data && [['paidOutTile', vnd(rev.data.totals.paidOutAmount, language)], ['pendingTile', vnd(rev.data.totals.balanceAmount, language)]] as const
   const tile = ([key, value]: readonly [AuthorKpiKey, string]) => {
     const [Icon, tileClass] = AUTHOR_KPI_ICON[key]
-    return <div key={key} className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xs">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <dt className={fieldLabel}>{t(key)}</dt>
-        <dd className="m-0 text-2xl font-extrabold tracking-tight text-foreground tabular-nums [overflow-wrap:anywhere]">{value}</dd>
-      </div>
-      <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl border', tileClass)}>
+    // The icon sits in the corner beside the label, so the number gets the full tile width and stays on one line.
+    return <div key={key} className="@container relative flex flex-col gap-2 rounded-2xl border border-border bg-card p-5 shadow-2xs">
+      <dt className={cn(fieldLabel, 'min-h-9 pr-11')}>{t(key)}</dt>
+      <dd className={cn('m-0 text-foreground', kpiNumber)}>{value}</dd>
+      <span aria-hidden className={cn('absolute top-5 right-5 flex size-9 items-center justify-center rounded-xl border', tileClass)}>
         <Icon className="size-4" />
       </span>
     </div>

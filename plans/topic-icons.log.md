@@ -24,6 +24,12 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-06 — Số tiền không xuống dòng + trang nhắn tin (ngoài module)
+- Ô KPI doanh thu tác giả/admin (và 3 ô sổ chi trả admin): icon đặt góc, số chiếm cả chiều rộng ô, `kpiNumber` (`lib/utils.ts`: `whitespace-nowrap` + cỡ chữ theo `@container`, `clamp(0.875rem,12cqi,1.5rem)`). Bảng doanh thu dashboard admin và số trong `PageHero` thêm `whitespace-nowrap`.
+- Nhắn tin (người dùng báo bản deploy vẫn lỗi): chạy code nhánh (Vite 3005, chuyển tiếp CORS trong Playwright), hội thoại thật 3 tin: desktop 1400×420 và điện thoại 390×700 trang cao đúng màn hình, lăn chuột không trượt → bản deploy chưa build lại sau merge PR #27. Thêm `overscroll-contain` cho 2 vùng cuộn (không lan ra trang). Messages 15/15, build đạt.
+- Bài tập: không đổi loại (trắc nghiệm/flashcard) sau khi tạo là luật spec `exercise-practice.md` (PATCH cấm `type`); người dùng đã hiểu và giữ nguyên khóa loại (2026-12-06).
+- Nhắn tin cuộn cả trang: cổng 3000 (bản build docker) còn `md:h-dvh`; code nhánh `fix/ui-layout-and-ai-retry` đã sửa (đo: trang cao đúng 600/600 khi bỏ lớp đó). Cần build lại frontend.
+- Kiểm: vitest 6 nhóm (Revenue tác giả/admin, AdminDashboard, layout, lib, Messages) 81/81; `npm run build` đạt; đo bằng Playwright trên trang tĩnh dùng CSS build: 4 ô 98–258px đều một dòng. Chưa xem trang doanh thu thật (tài khoản thử chỉ là learner `layout.check@techverse.test`, tạo trong phiên).
 ### 2026-12-06 — Báo thời gian chờ khi AI bị rate limit (ngoài module)
 - Backend: `AiProviderExceptionMapper` đọc `retry-after` (làm tròn lên giây, bỏ ≤0/≥1 ngày/không phải số) cho `AI_PROVIDER_RATE_LIMITED` → `CustomException.retryAfterSeconds` → `ErrorResponse.retryAfterSeconds` và SSE `Error.retryAfterSeconds` (bản nháp, gia sư, dàn ý, bài tập, phỏng vấn). Lệch khác spec `ai-assist.md`: thêm trường.
 - FE: `ApiError.retryAfterSeconds`; `providerWaitText` (≤60 giây = giới hạn mỗi phút, lâu hơn = hạn mức trong ngày) dùng trong `aiErrorText`, `tutorError`, `interviewErrorText`, `learnerInterviewErrorText`; 3 trang stream truyền cả event lỗi thay vì `code`.
