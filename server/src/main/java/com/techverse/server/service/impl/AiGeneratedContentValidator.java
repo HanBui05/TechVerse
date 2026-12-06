@@ -101,9 +101,31 @@ public class AiGeneratedContentValidator {
                                     errors.add("a code fence language must match " + CODE_LANGUAGE.pattern());
                             }
                         });
-        if (!h2.equals(expectedH2.stream().map(AiGeneratedContentValidator::normalize).toList()))
-            errors.add("## headings must match the outline in count and order");
+        var expected = expectedH2.stream().map(AiGeneratedContentValidator::normalize).toList();
+        if (!coversOutline(h2, expected))
+            errors.add("## headings must match the outline in order (expected "
+                    + expected.size() + ", found " + h2.size() + ")");
         return errors;
+    }
+
+    /**
+     * Models add intro/conclusion sections and reword headings, so: every outline H2 appears in order
+     * (extra H2s allowed), or the count is the same and no H2 sits at another outline heading's place.
+     */
+    private static boolean coversOutline(List<String> found, List<String> expected) {
+        int next = 0;
+        for (String h : found) if (next < expected.size() && sameHeading(h, expected.get(next))) next++;
+        if (next == expected.size()) return true;
+        if (found.size() != expected.size()) return false;
+        for (int i = 0; i < found.size(); i++) {
+            String h = found.get(i);
+            if (!sameHeading(h, expected.get(i)) && expected.stream().anyMatch(e -> sameHeading(h, e))) return false;
+        }
+        return true;
+    }
+
+    private static boolean sameHeading(String a, String b) {
+        return !a.isEmpty() && !b.isEmpty() && (a.contains(b) || b.contains(a));
     }
 
     private static final java.util.regex.Pattern CODE_LANGUAGE =

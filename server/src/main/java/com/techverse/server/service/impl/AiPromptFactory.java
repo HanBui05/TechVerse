@@ -52,7 +52,8 @@ public class AiPromptFactory {
 
             Quy tắc đầu ra:
             - Chỉ Markdown thân bài; không lặp H1/tiêu đề bài.
-            - Mục chính dùng ##, mục con dùng ###, đúng thứ tự dàn ý.
+            - Mỗi heading trong outline là một mục ##, chép nguyên văn chữ của heading, đúng thứ tự dàn ý;
+              mục con dùng ###. Mở bài viết thành đoạn văn trước mục ## đầu tiên, không cần heading riêng.
             - Chỉ dùng heading ## và ###; #### chỉ khi thật cần cho ý chi tiết dưới một mục ###. Tuyệt đối không
               dùng # (H1), ##### và ###### (bài sẽ bị loại); ý nhỏ hơn thì viết thành danh sách gạch đầu dòng
               hoặc chữ in đậm.
