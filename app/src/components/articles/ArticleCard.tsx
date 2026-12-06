@@ -32,7 +32,9 @@ export function ArticleCard({ article, from, language = 'vi', canSave = true, sa
   return <article className="group flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md dark:shadow-none">
     <Link to={to} state={state} tabIndex={-1} aria-hidden className="block aspect-[16/10] overflow-hidden border-b border-border bg-muted">
       {article.coverImageUrl
-        ? <img src={article.coverImageUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+        // Fades in once decoded instead of popping in mid card animation.
+        ? <img src={article.coverImageUrl} alt="" loading="lazy" decoding="async" onLoad={e => { e.currentTarget.dataset.loaded = 'true' }}
+            className="size-full object-cover opacity-0 transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] data-[loaded=true]:opacity-100 motion-reduce:opacity-100 motion-reduce:transition-none" />
         : <span className="flex size-full flex-col items-center justify-center gap-2.5 bg-muted px-4 text-center">
             <TopicIcon icon={article.topic.icon} name={article.topic.name} />
             <span className="max-w-[80%] truncate text-xs font-medium text-muted-foreground">{article.topic.name}</span>

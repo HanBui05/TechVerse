@@ -22,7 +22,11 @@ public interface AuthorAiService {
         private final Quota quota;
 
         public QuotaAwareException(ErrorCode errorCode, Quota quota) {
-            super(errorCode);
+            this(errorCode, quota, null);
+        }
+
+        public QuotaAwareException(ErrorCode errorCode, Quota quota, Long retryAfterSeconds) {
+            super(errorCode, null, retryAfterSeconds);
             this.quota = quota;
         }
     }

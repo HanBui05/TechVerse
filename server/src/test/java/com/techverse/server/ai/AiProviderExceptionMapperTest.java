@@ -61,6 +61,21 @@ class AiProviderExceptionMapperTest {
     assertThat(mapper.map(rateLimited).getErrorCode()).isEqualTo(ErrorCode.AI_PROVIDER_RATE_LIMITED);
   }
 
+  @ParameterizedTest
+  @CsvSource(value = {"514, 514", "8.2, 9", "0, NULL", "soon, NULL", "NULL, NULL"}, nullValues = "NULL")
+  void rateLimitKeepsOnlyTheProviderWaitInWholeSeconds(String header, Long expected) {
+    var headers = header == null ? Headers.builder().build() : Headers.builder().put("retry-after", header).build();
+    var limited = RateLimitException.builder().headers(headers).error(java.util.Optional.empty()).build();
+    assertThat(mapper.map(limited).getRetryAfterSeconds()).isEqualTo(expected);
+  }
+
+  @Test
+  void onlyARateLimitCarriesAWait() {
+    var busy = UnexpectedStatusCodeException.builder().statusCode(503)
+        .headers(Headers.builder().put("retry-after", "30").build()).error(java.util.Optional.empty()).build();
+    assertThat(mapper.map(busy).getRetryAfterSeconds()).isNull();
+  }
+
   @Test
   void networkFailuresAreUnavailable() {
     assertThat(mapper.map(new OpenAIIoException("io", new UnknownHostException("api.groq.com"))).getErrorCode())

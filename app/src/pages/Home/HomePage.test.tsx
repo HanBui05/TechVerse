@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { HomePage } from './HomePage'
@@ -30,6 +30,20 @@ it('keeps one hero with the title, a fuller description and both actions', () =>
 
 it.each(['vi', 'en'] as const)('has a longer %s hero description', language => {
   expect(copy[language].heroDescription.length).toBeGreaterThanOrEqual(150)
+})
+
+it('holds a placeholder while the course list loads, so the quick links never flash before the featured course', async () => {
+  let fail: () => void = () => {}
+  vi.stubGlobal('fetch', vi.fn((url: string) => url.includes('/courses') ? new Promise((_, reject) => { fail = () => reject(new TypeError('offline')) }) : Promise.reject(new TypeError('offline'))))
+  try {
+    renderHome()
+    expect(screen.getByLabelText('Đang tải khóa học').getAttribute('aria-busy')).toBe('true')
+    expect(screen.queryByRole('link', { name: /Khóa học có lộ trình/ })).toBeNull()
+    fail()
+    // No course to feature: the quick links take the slot only after the list has answered.
+    expect(await screen.findByRole('link', { name: /Khóa học có lộ trình/ })).toBeTruthy()
+    expect(screen.queryByLabelText('Đang tải khóa học')).toBeNull()
+  } finally { vi.unstubAllGlobals() }
 })
 
 it('colors technology tags with the shared tone helper', () => {

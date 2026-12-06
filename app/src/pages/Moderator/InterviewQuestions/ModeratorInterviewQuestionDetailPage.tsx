@@ -204,7 +204,7 @@ export function ModeratorInterviewQuestionDetailPage({ language = 'vi' }: { lang
   return (
     <main className={cn('tw-page flex min-w-0 flex-1 flex-col pb-12', actions.length > 0 && 'max-md:pb-28')}>
       {/* Sticky Full-bleed Review Command Header */}
-      <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
+      <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <Breadcrumb aria-label={t('backToQueue')}>
             <BreadcrumbList className="m-0 list-none p-0 text-xs">
@@ -362,7 +362,7 @@ export function ModeratorInterviewQuestionDetailPage({ language = 'vi' }: { lang
             </Card>
           </div>
 
-          <aside className="hidden flex-col gap-4 lg:sticky lg:top-28 lg:flex">
+          <aside className="hidden flex-col gap-4 lg:sticky lg:top-44 lg:flex">
             <Card className="gap-4 rounded-2xl border border-border bg-card p-5 shadow-2xs dark:shadow-none">
               <div className="flex items-center gap-3 border-b border-border/80 pb-4">
                 <UserAvatar name={author.fullName} url={author.avatarUrl} className="size-10" />

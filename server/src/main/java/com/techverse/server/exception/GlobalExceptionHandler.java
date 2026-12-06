@@ -25,13 +25,13 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(CustomException.class)
 	ResponseEntity<ErrorResponse> handleCustomException(CustomException exception, HttpServletRequest request) {
-		return error(exception.getErrorCode(), request, exception.getFieldErrors());
+		return error(exception.getErrorCode(), request, exception.getFieldErrors(), exception.getRetryAfterSeconds());
 	}
 
 	/** Same envelope, plus the AI allowance left after the refund (author AI endpoints). */
 	@ExceptionHandler(AuthorAiService.QuotaAwareException.class)
 	ResponseEntity<ErrorResponse> handleQuotaAware(AuthorAiService.QuotaAwareException exception, HttpServletRequest request) {
-		var response = error(exception.getErrorCode(), request, exception.getFieldErrors());
+		var response = error(exception.getErrorCode(), request, exception.getFieldErrors(), exception.getRetryAfterSeconds());
 		return ResponseEntity.status(response.getStatusCode())
 				.header(AuthorAiController.QUOTA_LIMIT, String.valueOf(exception.getQuota().limit()))
 				.header(AuthorAiController.QUOTA_REMAINING, String.valueOf(exception.getQuota().remaining()))
@@ -128,6 +128,15 @@ public class GlobalExceptionHandler {
 			HttpServletRequest request,
 			Map<String, String> fieldErrors
 	) {
+		return error(errorCode, request, fieldErrors, null);
+	}
+
+	private ResponseEntity<ErrorResponse> error(
+			ErrorCode errorCode,
+			HttpServletRequest request,
+			Map<String, String> fieldErrors,
+			Long retryAfterSeconds
+	) {
 		ErrorResponse body = ErrorResponse.builder()
 				.status(errorCode.getStatus().value())
 				.code(errorCode.getCode())
@@ -136,6 +145,7 @@ public class GlobalExceptionHandler {
 				.timestamp(Instant.now())
 				.path(request.getRequestURI())
 				.fieldErrors(fieldErrors)
+				.retryAfterSeconds(retryAfterSeconds)
 				.build();
 		return ResponseEntity.status(errorCode.getStatus()).body(body);
 	}

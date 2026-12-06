@@ -182,9 +182,12 @@ class ExerciseAiServiceTest {
         verify(exercises, times(1)).markAiAssisted(any(), any(), anyInt(), anyInt());
     }
 
+    CustomException lastFailure;
+
     ErrorCode failure(ExerciseAiService service) {
         var e = assertThatThrownBy(() -> service.suggest(actor, setId, request)).isInstanceOf(CustomException.class);
-        return ((CustomException) e.actual()).getErrorCode();
+        lastFailure = (CustomException) e.actual();
+        return lastFailure.getErrorCode();
     }
 
     /** Groq rejects strict schemas where `format` sits on a non-string (Spring AI emits int32 for Integer): 400 AI_PROVIDER_REQUEST_REJECTED. */
@@ -360,8 +363,9 @@ class ExerciseAiServiceTest {
         callSeconds.add(61L);
         reply("không phải json");
         assertThat(failure(service(model))).isEqualTo(ErrorCode.AI_TIMEOUT);
-        replies.add(new CustomException(ErrorCode.AI_PROVIDER_RATE_LIMITED));
+        replies.add(new CustomException(ErrorCode.AI_PROVIDER_RATE_LIMITED, null, 90L));
         assertThat(failure(service(model))).isEqualTo(ErrorCode.AI_PROVIDER_RATE_LIMITED);
+        assertThat(lastFailure.getRetryAfterSeconds()).isEqualTo(90L);
         verify(limits, times(4)).refund(reservation);
         verify(exercises, never()).markAiAssisted(any(), any(), anyInt(), anyInt());
     }

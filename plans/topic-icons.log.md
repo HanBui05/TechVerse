@@ -6,14 +6,17 @@ Spec: [`topic-icons.md`](topic-icons.md).
 
 - **Task tiếp:** (không có) — module xong, PR Task 1 + 2 đã mở, chờ CI và người dùng merge · Giao diện: Không
 - Task 1 đã nhận (2026-12-06); Task 2 đã nhận (2026-12-06); spec đã đồng bộ.
-- Nhánh `fix/ai-draft-allow-h4`: sửa AI (H4, `<>` trần, fence không ngôn ngữ) đã commit + mở PR, chờ CI và người dùng merge. Luật heading AI: PR #25 mở; các commit bỏ luật heading (bản nháp + dàn ý + FE h5/h6) nằm trên nhánh, chưa push. Rate limit Groq 8000 TPM: phương án đã trình bày, người dùng tạm bỏ qua (2026-12-06).
+- Nhánh `fix/ai-draft-allow-h4`: đã merge vào `main` (PR #26). Luật heading AI: PR #25 mở; các commit bỏ luật heading (bản nháp + dàn ý + FE h5/h6) nằm trên nhánh, chưa push. Rate limit Groq 8000 TPM: phương án đã trình bày, người dùng tạm bỏ qua (2026-12-06).
 - Nhánh `feature/topic-icons` (từ `main`) chưa có thay đổi của PR #20 — rebase nếu PR #20 merge trước.
+- Sửa lỗi UI + AI 429 do người dùng giao thẳng (2026-12-06): commit trên nhánh `fix/ui-layout-and-ai-retry` (từ `origin/main`, chưa push), chưa kiểm bằng mắt các trang tác giả/nhắn tin (không đăng nhập được trong phiên).
 - PR có thêm commit giao diện chung (theme mặc định light, sidebar/route chuyển động, cache nginx) có sẵn trong working tree, không thuộc spec này; người dùng bảo commit cùng (2026-12-06).
 
 ## Quyết định người dùng chưa có trong spec
 
 - (đã đưa vào spec)
 - 2026-12-06: bản nháp AI hay bị loại chỉ vì `##` lệch dàn ý trong khi nội dung đúng → nới luật khớp H2; vẫn lỗi (`expected 5, found 7`) → bỏ hẳn luật khớp H2, chỉ ghi log số lượng (tác giả tự sửa bản nháp). Người dùng: "sửa hết lỗi heading, không muốn sửa lần nữa" → không luật heading nào được loại bài/dàn ý; tự chỉnh thay vì loại.
+- 2026-12-06: giữ Groq (không chuyển Gemini: key còn Free tier, gói Google AI Pro không phải API).
+- 2026-12-06: AI bị nhà cung cấp rate limit (TPM/TPD) → báo thời gian chờ thay vì "đang bận" (ngoài module).
 - 2026-12-06: icon cũ `simple-icons:*` hiện đen (Iconify không có màu thương hiệu; code cũ tô bằng hex của gói) → V25 đổi 21 slug sang `logos:*` có màu (`diagramsdotnet`, `leetcode` giữ nguyên); ô tìm icon bỏ `simple-icons` (chỉ `logos,devicon,lucide`), backend vẫn nhận `simple-icons:`.
 
 ## Câu hỏi mở cho người dùng
@@ -21,6 +24,17 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-06 — Báo thời gian chờ khi AI bị rate limit (ngoài module)
+- Backend: `AiProviderExceptionMapper` đọc `retry-after` (làm tròn lên giây, bỏ ≤0/≥1 ngày/không phải số) cho `AI_PROVIDER_RATE_LIMITED` → `CustomException.retryAfterSeconds` → `ErrorResponse.retryAfterSeconds` và SSE `Error.retryAfterSeconds` (bản nháp, gia sư, dàn ý, bài tập, phỏng vấn). Lệch khác spec `ai-assist.md`: thêm trường.
+- FE: `ApiError.retryAfterSeconds`; `providerWaitText` (≤60 giây = giới hạn mỗi phút, lâu hơn = hạn mức trong ngày) dùng trong `aiErrorText`, `tutorError`, `interviewErrorText`, `learnerInterviewErrorText`; 3 trang stream truyền cả event lỗi thay vì `code`.
+- Kiểm: backend AI + `ExerciseAiServiceTest` + `InterviewAiServiceTest` 194, sau khi xóa ca maxTokens: 193/193 xanh; vitest 8 file 193/194 (đỏ `CourseLessonPage` có sẵn); ca mới đỏ rồi xanh; `npm run build` đạt. Chưa kiểm bằng mắt.
+### 2026-12-06 — Sửa lỗi UI chung + AI 429 (ngoài module)
+- Topbar dùng chung đã sticky trên desktop → header sticky của 6 trang soạn/duyệt (`md:top-0`) trượt dưới topbar: bỏ `md:top-0`, cột sticky bên cạnh +64px (`top-28→44`, `top-24→40`). Nhắn tin: bỏ `md:h-dvh` (tràn 64px), bong bóng `[overflow-wrap:anywhere]`.
+- Form AI bài học: mọi bài mới của một chương dùng chung khóa `new:<chương>` → xóa khóa sau khi tạo bài. Bấm Tạo dàn ý/Viết: dialog bài học, trang AI bài viết (thu gọn khung ý tưởng làm trang ngắn lại) và gợi ý bài tập tự cuộn tới phần vừa hiện.
+- `BackToTopButton` thêm nút xuống cuối (`downLabel`, `scrollLabels`), gắn vào 4 trang soạn + 4 trang đọc/duyệt. Trang chủ: khung chờ thay vì nháy thẻ lối tắt trước khóa học. Ảnh `ArticleCard` mờ dần 500ms; stagger danh sách 400→560ms.
+- AI 429 (Groq 8000 TPM): `spring.ai.openai.max-retries` mặc định 0→1 (SDK chờ `retry-after`); lệch khác spec `ai-assist.md` (trước: không retry).
+- Cảnh báo log `Both maxTokens and maxCompletionTokens` do `.maxTokens(null)` trong `AiPromptFactory.options` (Spring AI 2.0.2 cảnh báo khi default đã có `max-completion-tokens`); request vẫn đúng cap. Người dùng bảo hoàn tác bản sửa bỏ `.maxTokens(null)` → giữ nguyên; người dùng bảo xóa ca test `optionsFromDefaultsWithACompletionCapDoNotWarnAboutMaxTokens` (2026-12-06); cảnh báo log còn, vô hại.
+- Kiểm: vitest 16 file liên quan 170/171 (đỏ `CourseLessonPage` “keeps the AI tutor conversation…” có sẵn, vẫn đỏ khi bỏ thay đổi); ca mới `CourseEditorPage` + `HomePage` đỏ rồi xanh (ca nút xuống cuối viết sau code); `npm run build` đạt; `AiOutlineServiceTest` xanh (ca retry đỏ rồi xanh). Trình duyệt (Vite tạm 3005 + backend docker): trang chủ đạt; còn lại chưa kiểm vì không đăng nhập được.
 ### 2026-12-06 — Bỏ mọi lỗi heading của AI (ngoài module)
 - Lệch khác spec (`ai-assist.md`): `validateDraft` không còn loại H1/H5/H6 hay `###`/`####` trước `##` (FE: `#`→h2 sẵn có, thêm `#####`/`######`→h4 trong `MarkdownContent`). Dàn ý: `AiOutlineService.tidySections` bỏ tiền tố `#`, bọc thẻ, cắt 120 ký tự, bỏ heading < 5 ký tự và trùng, giữ tối đa 8 mục × 4 mục con thay vì gửi repair; dưới 3 mục vẫn lỗi.
 - TDD: `anyHeadingLevelOrPlacementIsAccepted`, `messyHeadingsAreTidiedInsteadOfRepaired` đỏ rồi xanh; ca stream đổi sang fence sai. `ai.*` 152 xanh; `MarkdownContent.test.tsx` 7 xanh (ca h5/h6 không chạy đỏ trước); `npm run build` đạt.

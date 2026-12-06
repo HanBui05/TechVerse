@@ -24,6 +24,7 @@ import { LessonPanel } from './LessonPanel'
 import type { ArticleOption } from '../../../types/articles'
 import type { AuthorCourse, CourseFields } from '../../../types/courses'
 import type { Language } from '../../../types/preferences'
+import { BackToTopButton, scrollLabels } from '../../../components/BackToTopButton'
 
 const touch = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11'
 type Load = 'loading' | 'ready' | 'notFound' | 'error'
@@ -335,7 +336,7 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
   ))
 
   return <main className={`tw-page flex w-full flex-col ${isMobile && !readOnly ? 'pb-24' : ''}`}>
-    <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
+    <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-2.5 px-4 py-3.5 sm:px-6 lg:px-8">
         {back}
         <div className="flex flex-wrap items-center gap-3">
@@ -362,7 +363,7 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
 
       {isMobile && <Button variant="outline" className="h-11 justify-start rounded-xl bg-card" onClick={() => setStructureOpen(true)}><ListTree />{t('structureSheet', { name: currentName })}</Button>}
       <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-        {!isMobile && <div className="flex flex-col gap-3.5 lg:sticky lg:top-28">{tree}{readinessCard}</div>}
+        {!isMobile && <div className="flex flex-col gap-3.5 lg:sticky lg:top-44">{tree}{readinessCard}</div>}
         <div key={panelKey} className="tv-panel-enter min-w-0">{panel}</div>
       </div>
     </div>
@@ -400,5 +401,6 @@ export function CourseEditorPage({ language = 'vi' }: { language?: Language } = 
     </AlertDialog>
     {actions.elements}
     {guardElement}
+    <BackToTopButton {...scrollLabels(language)} className="bottom-6 max-md:bottom-24" />
   </main>
 }

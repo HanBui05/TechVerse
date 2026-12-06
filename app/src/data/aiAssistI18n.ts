@@ -34,11 +34,33 @@ const errors: Record<string, Copy> = {
 const network: Copy = { vi: 'Mất kết nối. Ý tưởng và dàn ý của bạn vẫn được giữ.', en: 'Connection lost. Your idea and outline are still saved.' }
 const unknown: Copy = { vi: 'Đã có lỗi xảy ra. Hãy thử lại.', en: 'Something went wrong. Try again.' }
 
-/** Copy for a backend/SSE error code, an ApiError, or a failed fetch (TypeError = network). */
-export function aiErrorText(error: unknown, language: Language) {
+type Coded = { code?: string; retryAfterSeconds?: number | null }
+
+/**
+ * “Try again in …” for AI_PROVIDER_RATE_LIMITED carrying the provider's wait (ApiError or SSE error event), else null.
+ * A wait up to a minute is the per-minute token window; longer means the daily allowance is spent.
+ */
+export function providerWaitText(error: unknown, language: Language) {
+  const { code, retryAfterSeconds: wait } = (error && typeof error === 'object' ? error : {}) as Coded
+  if (code !== 'AI_PROVIDER_RATE_LIMITED' || !wait || wait <= 0) return null
+  const s = Math.ceil(wait), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = h ? 0 : s % 60
+  const units = language === 'vi' ? ['giờ', 'phút', 'giây'] : ['h', 'min', 's']
+  const time = [h, m, sec].map((n, i) => n ? `${n} ${units[i]}` : '').filter(Boolean).join(' ')
+  const daily = s > 60
+  return language === 'vi'
+    ? `Dịch vụ AI đã ${daily ? 'hết hạn mức trong ngày' : 'chạm giới hạn mỗi phút'}. Hãy thử lại sau ${time}.`
+    : `The AI service has reached its ${daily ? 'daily' : 'per-minute'} limit. Try again in ${time}.`
+}
+
+/** Copy for a backend/SSE error code (or SSE error event), an ApiError, or a failed fetch (TypeError = network). */
+export function aiErrorText(error: unknown, language: Language): string {
+  const wait = providerWaitText(error, language)
+  if (wait) return wait
   if (typeof error === 'string') return (errors[error] ?? unknown)[language]
   if (error instanceof ApiError) return ((error.code && errors[error.code]) || (error.status === 403 ? errors.ACCESS_DENIED : error.status >= 500 ? unavailable : unknown))[language]
-  return (error instanceof TypeError ? network : unknown)[language]
+  if (error instanceof TypeError) return network[language]
+  const code = (error as Coded | null)?.code
+  return ((code && errors[code]) || unknown)[language]
 }
 
 const vi = {

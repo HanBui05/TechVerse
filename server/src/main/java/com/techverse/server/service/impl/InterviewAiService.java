@@ -124,9 +124,12 @@ public class InterviewAiService {
                 return new Result<>(body, reservation.quota());
             } catch (RuntimeException e) {
                 Quota refunded = limits.refund(reservation);
-                ErrorCode code = providerErrors.map(e).getErrorCode();
+                CustomException mapped = providerErrors.map(e);
+                ErrorCode code = mapped.getErrorCode();
                 log.info("AI {} actor={} outcome={} ms={}", kind, actor, code.getCode(), elapsedMs(started));
-                throw refunded == null ? new CustomException(code) : new QuotaAwareException(code, refunded);
+                throw refunded == null
+                        ? new CustomException(code, null, mapped.getRetryAfterSeconds())
+                        : new QuotaAwareException(code, refunded, mapped.getRetryAfterSeconds());
             }
         } finally {
             registry.finish(slot);

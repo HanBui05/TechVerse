@@ -231,6 +231,14 @@ class AuthorAiControllerTest {
         .andExpect(jsonPath("$.code").value("AI_OUTPUT_INVALID"))
         .andExpect(header().string("X-AI-Quota-Limit", "10"))
         .andExpect(header().string("X-AI-Quota-Remaining", "10"));
+
+    // The provider's wait reaches the client so it can say how long to wait.
+    org.mockito.Mockito.doThrow(new AuthorAiService.QuotaAwareException(ErrorCode.AI_PROVIDER_RATE_LIMITED, new Quota(10, 10), 514L))
+        .when(service).outline(any(), any());
+    send(body())
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("AI_PROVIDER_RATE_LIMITED"))
+        .andExpect(jsonPath("$.retryAfterSeconds").value(514));
   }
 
   // ---- Draft stream ----
@@ -333,7 +341,7 @@ class AuthorAiControllerTest {
       event(e, new AiStreamEvent.Metadata(generationId, 120));
       e.onTimeout(() -> {
         try {
-          event(e, new AiStreamEvent.Error(generationId, "AI_TIMEOUT", "AI took too long to respond", true, 5));
+          event(e, new AiStreamEvent.Error(generationId, "AI_TIMEOUT", "AI took too long to respond", true, 5, null));
         } catch (IllegalStateException ex) {
           sendFailed.set(true);
         }

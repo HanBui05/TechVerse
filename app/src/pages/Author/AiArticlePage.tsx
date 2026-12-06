@@ -72,9 +72,16 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
   const stopped = useRef(false)
   const cleared = useRef(false)
   const completedHeading = useRef<HTMLHeadingElement>(null)
+  // Collapsing the idea card shortens the page; follow the step that just appeared instead of landing at the top.
+  const [outlineRun, setOutlineRun] = useState(0)
+  const outlineBox = useRef<HTMLDivElement>(null)
+  const resultBox = useRef<HTMLDivElement>(null)
   const focusCompleted = useRef(false)
   const root = useRef<HTMLElement>(null)
   const streaming = run.kind === 'streaming'
+  const follow = (box: { current: HTMLElement | null }) => requestAnimationFrame(() => box.current?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }))
+  useEffect(() => { if (outlineRun) follow(outlineBox) }, [outlineRun])
+  useEffect(() => { if (streaming) follow(resultBox) }, [streaming])
 
   const loadOptions = useCallback(() => {
     setOptionsError('')
@@ -151,7 +158,7 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
       const { title: outlineTitle, summary, tagIds, suggestedTagIds, sections } = result.outline
       setOutline({ title: outlineTitle, summary, tagIds, suggestedTagIds, sections })
       setQuota(q => ({ ...q, outline: result.quota }))
-      setCompleted(null); setVerified(false); setRun({ kind: 'idle' }); setShowErrors(false); setFormOpen(false)
+      setCompleted(null); setVerified(false); setRun({ kind: 'idle' }); setShowErrors(false); setFormOpen(false); setOutlineRun(n => n + 1)
     } catch (e) {
       const q = showError(e)
       if (q) setQuota(old => ({ ...old, outline: q }))
@@ -202,7 +209,7 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
     if (stopped.current) return
     const end = terminal as AiStreamEvent | null
     if (end?.type === 'cancelled') { setRun({ kind: 'stopped', text: buffer }); return }
-    if (end?.type === 'error') { setRun({ kind: 'failed', text: buffer, error: end.code }); return }
+    if (end?.type === 'error') { setRun({ kind: 'failed', text: buffer, error: end }); return }
     if (end?.type !== 'completed') { setRun({ kind: 'failed', text: buffer, error: new TypeError('stream ended without a terminal event') }); return }
     const sha = await sha256Hex(buffer)
     if (!end.validated || sha !== end.contentSha256) { setRun({ kind: 'failed', text: buffer, error: 'AI_STREAM_INTEGRITY_FAILED' }); return }
@@ -443,8 +450,8 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
       </div>}
 
       {ideaCard}
-      {outlineCard}
-      {resultCard}
+      <div ref={outlineBox} className="scroll-mt-20 empty:hidden">{outlineCard}</div>
+      <div ref={resultBox} className="scroll-mt-20 empty:hidden">{resultCard}</div>
       {actionBar}
     </div>
 

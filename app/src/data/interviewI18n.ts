@@ -1,6 +1,7 @@
 import { ApiError } from '../services/api/client'
 import type { InterviewLevel, InterviewMarkFilter, InterviewStatus, InterviewVerdict } from '../types/interview'
 import type { Language } from '../types/preferences'
+import { providerWaitText } from './aiAssistI18n'
 
 type Copy = { vi: string; en: string }
 
@@ -71,6 +72,8 @@ export const INTERVIEW_ERRORS: Record<string, Copy> = {
 
 export function interviewErrorText(error: unknown, language: Language, fallback: string) {
   if (!(error instanceof ApiError)) return fallback
+  const wait = providerWaitText(error, language)
+  if (wait) return wait
   if (error.code && INTERVIEW_ERRORS[error.code]) return INTERVIEW_ERRORS[error.code][language]
   if (error.status === 401) return sessionExpired[language]
   if (error.status === 403) return forbidden[language]
@@ -441,6 +444,8 @@ const TEMPORARY_AI_CODES = new Set([
 
 export function learnerInterviewErrorText(error: unknown, language: Language, fallback: string) {
   if (!(error instanceof ApiError)) return fallback
+  const wait = providerWaitText(error, language)
+  if (wait) return wait
   if (error.code && LEARNER_INTERVIEW_ERRORS[error.code]) return LEARNER_INTERVIEW_ERRORS[error.code][language]
   if (error.status === 401) return learnerLogin[language]
   if (error.status === 404) return learnerGone[language]

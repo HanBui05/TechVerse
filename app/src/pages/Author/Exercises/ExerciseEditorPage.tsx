@@ -24,6 +24,7 @@ import type { AiQuota } from '../../../types/aiAssist'
 import type { ArticleOption } from '../../../types/articles'
 import type { ExerciseDifficulty, ExerciseInfo, ExerciseQuestion, ExerciseSet, ExerciseType } from '../../../types/exercises'
 import type { Language } from '../../../types/preferences'
+import { BackToTopButton, scrollLabels } from '../../../components/BackToTopButton'
 
 const touch = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11'
 const DIFFICULTIES: ExerciseDifficulty[] = ['EASY', 'MEDIUM', 'HARD']
@@ -53,6 +54,7 @@ function LeaveGuard({ dirty, language }: { dirty: () => boolean; language: Langu
   </AlertDialog>
 }
 
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 const Problem = ({ id, text }: { id: string; text?: string }) => text ? <p id={id} role="alert" className="text-xs text-danger">{text}</p> : null
 
 /** One question (quiz) or card (flashcard) in a dialog; “Xong” only updates the list being edited, it never calls the API. */
@@ -278,11 +280,19 @@ function AiResults({ language, type, total, saving, count, suggestions, onChange
   const [problem, setProblem] = useState('')
   const [note, setNote] = useState('')
   const selected = suggestions.filter(s => s.on)
+  // Follow the AI work: bring the progress card, then each new batch of suggestions, into view.
+  const box = useRef<HTMLDivElement>(null)
+  const seen = useRef(0)
+  const shown = count !== null ? -1 : suggestions.length
+  useEffect(() => {
+    if (shown === -1 || shown > seen.current) box.current?.scrollIntoView?.({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
+    seen.current = Math.max(shown, 0)
+  }, [shown])
   const add = () => {
     if (total + selected.length > MAX_QUESTIONS) { setProblem(t('tooMany')); return }
     onAdd(selected.map(s => s.q)); onChange(suggestions.filter(s => !s.on)); setProblem(''); setNote(t('added', { n: selected.length }))
   }
-  if (count !== null) return <Card role="status" aria-live="polite" className="gap-5 rounded-2xl border-primary/40 bg-card p-6 shadow-2xs">
+  if (count !== null) return <div ref={box} className="scroll-mt-40"><Card role="status" aria-live="polite" className="gap-5 rounded-2xl border-primary/40 bg-card p-6 shadow-2xs">
     <div className="flex items-center gap-3">
       <span className="relative flex size-11 shrink-0 items-center justify-center rounded-full border border-primary-soft-border bg-primary-soft text-accent-text">
         <span aria-hidden className="absolute inset-0 rounded-full bg-primary-soft motion-safe:animate-ping" /><Sparkles aria-hidden className="relative size-5 motion-safe:animate-pulse" />
@@ -291,9 +301,9 @@ function AiResults({ language, type, total, saving, count, suggestions, onChange
     </div>
     <div aria-hidden className="flex flex-col gap-3">{Array.from({ length: Math.min(count, 3) }, (_, i) => <div key={i} className="flex flex-col gap-2 rounded-xl border border-border p-4" style={{ animationDelay: `${i * 150}ms` }}>
       <Skeleton className="h-4 w-1/4" style={{ animationDelay: `${i * 150}ms` }} /><Skeleton className="h-4 w-4/5" style={{ animationDelay: `${i * 150}ms` }} /><Skeleton className="h-4 w-3/5" style={{ animationDelay: `${i * 150}ms` }} /></div>)}</div>
-  </Card>
+  </Card></div>
   if (!suggestions.length && !note) return null
-  return <Card className="gap-5 rounded-2xl border-border bg-card p-6 shadow-2xs motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
+  return <div ref={box} className="scroll-mt-40"><Card className="gap-5 rounded-2xl border-border bg-card p-6 shadow-2xs motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
     <div className="flex flex-col gap-1">
       <h2 className="flex items-center gap-2 text-base font-bold text-foreground"><Sparkles aria-hidden className="size-4 text-accent-text" />{t('aiSuggestions', { n: suggestions.length })}</h2>
       <p className="text-sm text-muted-foreground">{t('aiHint')}</p>
@@ -332,7 +342,7 @@ function AiResults({ language, type, total, saving, count, suggestions, onChange
     </div>}
     {editing !== null && <QuestionDialog language={language} type={type} number={editing + 1} initial={suggestions[editing].q} onClose={() => setEditing(null)}
       onDone={q => { onChange(suggestions.map((s, j) => j === editing ? { ...s, q } : s)); setEditing(null) }} />}
-  </Card>
+  </Card></div>
 }
 
 /** `/author/exercises/new` creates the metadata only; `/:id/edit` edits metadata + questions with one Save (PATCH then PUT, each with the fresh `version`). */
@@ -451,7 +461,7 @@ export function ExerciseEditorPage({ language = 'vi' }: { language?: Language } 
 
   return <main className="tw-page flex w-full flex-col">
     {dataRouter && <LeaveGuard dirty={dirtyNow} language={language} />}
-    <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
+    <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
@@ -661,7 +671,7 @@ export function ExerciseEditorPage({ language = 'vi' }: { language?: Language } 
           </Card>}
           {aiResults}
         </fieldset>
-        {ai && !isMobile && <aside aria-label={t('ai')} className="lg:sticky lg:top-24 lg:self-start"><Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
+        {ai && !isMobile && <aside aria-label={t('ai')} className="lg:sticky lg:top-40 lg:self-start"><Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
           <div className="tv-hero-wash flex items-center gap-2.5 border-b border-border px-5 py-4">
             <span className="flex size-8 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text"><Sparkles aria-hidden className="size-4" /></span>
             <h2 className="text-base font-bold text-foreground">{t('ai')}</h2>
@@ -695,5 +705,6 @@ export function ExerciseEditorPage({ language = 'vi' }: { language?: Language } 
         <AlertDialogFooter><AlertDialogAction className={touch} onClick={() => { setConflict(false); if (id) void fetchSet(id) }}>{t('reload')}</AlertDialogAction></AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+    <BackToTopButton {...scrollLabels(language)} className="bottom-6 max-md:bottom-24" />
   </main>
 }

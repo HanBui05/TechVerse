@@ -115,9 +115,12 @@ public class ExerciseAiService {
                 return new Result(new Suggestions(usable, r.count(), version), reservation.quota());
             } catch (RuntimeException e) {
                 Quota refunded = limits.refund(reservation);
-                ErrorCode code = providerErrors.map(e).getErrorCode();
+                CustomException mapped = providerErrors.map(e);
+                ErrorCode code = mapped.getErrorCode();
                 log.info("AI exercise actor={} outcome={} ms={}", actor, code.getCode(), elapsedMs(started));
-                throw refunded == null ? new CustomException(code) : new QuotaAwareException(code, refunded);
+                throw refunded == null
+                        ? new CustomException(code, null, mapped.getRetryAfterSeconds())
+                        : new QuotaAwareException(code, refunded, mapped.getRetryAfterSeconds());
             }
         } finally {
             registry.finish(slot);

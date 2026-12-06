@@ -7,7 +7,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { BackToTopButton } from '../../components/BackToTopButton'
+import { BackToTopButton, scrollLabels } from '../../components/BackToTopButton'
 import { EmptyState } from '../../components/EmptyState'
 import { CopyButton, MarkdownContent } from '../../components/MarkdownContent'
 import { UserAvatar } from '../../components/UserAvatar'
@@ -218,6 +218,6 @@ export function BlogDetailPage({ language = 'vi', canSave = true }: { language?:
         </Card>
       </aside>
     </div>
-    <BackToTopButton label={t('backToTop')} />
+    <BackToTopButton downLabel={scrollLabels(language).downLabel} label={t('backToTop')} />
   </>)
 }

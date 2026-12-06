@@ -12,6 +12,7 @@ public record ErrorResponse(
 		String error,
 		Instant timestamp,
 		String path,
-		Map<String, String> fieldErrors
+		Map<String, String> fieldErrors,
+		Long retryAfterSeconds
 ) {
 }

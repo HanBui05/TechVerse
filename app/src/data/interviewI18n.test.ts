@@ -107,3 +107,9 @@ it('formats placeholders and maps level, status and verdict labels in vi and en'
   expect(interviewVerdictLabel.PARTIAL.vi).toBe('Đúng một phần')
   expect(interviewVerdictLabel.OFF_TRACK.vi).toBe('Chưa đúng trọng tâm')
 })
+
+it('tells how long to wait when the AI provider is rate limited', () => {
+  const limited = new ApiError('x', 503, 'AI_PROVIDER_RATE_LIMITED', 20)
+  expect(interviewErrorText(limited, 'vi', 'fallback')).toBe('Dịch vụ AI đã chạm giới hạn mỗi phút. Hãy thử lại sau 20 giây.')
+  expect(learnerInterviewErrorText(limited, 'en', 'fallback')).toBe('The AI service has reached its per-minute limit. Try again in 20 s.')
+})

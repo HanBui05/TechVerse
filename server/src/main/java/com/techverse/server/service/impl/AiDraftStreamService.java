@@ -264,16 +264,22 @@ public class AiDraftStreamService {
         }
 
         synchronized void failed(Throwable t) {
-            fail(providerErrors.map(t).getErrorCode());
+            CustomException mapped = providerErrors.map(t);
+            fail(mapped.getErrorCode(), mapped.getRetryAfterSeconds());
         }
 
         /** Refunds the use: the provider, the output or our storage failed, not the Author. */
         synchronized void fail(ErrorCode code) {
+            fail(code, null);
+        }
+
+        synchronized void fail(ErrorCode code, Long retryAfterSeconds) {
             if (!end(code.getCode())) return;
             Quota after = limits.refund(g.reservation());
             send(
                     new AiStreamEvent.Error(
-                            g.id(), code.getCode(), code.getMessage(), true, after == null ? null : after.remaining()));
+                            g.id(), code.getCode(), code.getMessage(), true, after == null ? null : after.remaining(),
+                            retryAfterSeconds));
             emitter.complete();
         }
 

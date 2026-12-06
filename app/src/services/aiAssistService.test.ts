@@ -104,3 +104,9 @@ it('reads today’s quota for all kinds including interviewDraft without reservi
   expect(init?.method ?? 'GET').toBe('GET')
   expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer tok')
 })
+
+it('keeps the provider wait from the error body', async () => {
+  fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: 503, code: 'AI_PROVIDER_RATE_LIMITED', message: 'x', retryAfterSeconds: 514 }), { status: 503 }))
+  const error = await aiAssist.outline({} as never).catch(e => e)
+  expect(error).toMatchObject({ code: 'AI_PROVIDER_RATE_LIMITED', retryAfterSeconds: 514 })
+})

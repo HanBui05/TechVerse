@@ -18,6 +18,7 @@ import { authorInterviews, interviewActions, interviewFormErrors } from '../../.
 import type { ArticleOption } from '../../../types/articles'
 import type { InterviewForm, InterviewLevel, InterviewQuestion } from '../../../types/interview'
 import type { Language } from '../../../types/preferences'
+import { BackToTopButton, scrollLabels } from '../../../components/BackToTopButton'
 
 const touch = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11'
 const LEVELS: InterviewLevel[] = ['EASY', 'MEDIUM', 'HARD']
@@ -231,7 +232,7 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
     <main className="tw-page flex w-full flex-col">
       {dataRouter && <LeaveGuard dirty={dirtyNow} language={language} />}
 
-      <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
+      <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             <Link
@@ -474,7 +475,7 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
             </Card>
           </fieldset>}
 
-          {studioLayout !== 'write' && <section aria-label={t('previewPane')} className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24">
+          {studioLayout !== 'write' && <section aria-label={t('previewPane')} className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-40">
             <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 shadow-2xs">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/25 px-5 py-4 sm:px-6">
                 <div className="flex items-center gap-2">
@@ -555,6 +556,7 @@ export function InterviewQuestionEditorPage({ language = 'vi' }: { language?: La
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <BackToTopButton {...scrollLabels(language)} className="bottom-6 max-md:bottom-24" />
     </main>
   )
 }

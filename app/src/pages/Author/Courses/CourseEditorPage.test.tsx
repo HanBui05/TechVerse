@@ -155,6 +155,7 @@ it('edits a lesson: nocookie preview, requires video or content, sends only the 
 
 it('creates a new lesson with an Idempotency-Key, maps LESSON_VIDEO_INVALID under the field and imports Markdown', async () => {
   const user = userEvent.setup()
+  sessionStorage.setItem('techverse-ai-lesson:v1:c1:new:ch1', JSON.stringify({ form: { title: 'Bài 1', idea: 'Ý tưởng của bài học trước đó.', length: 'MEDIUM', targetAudience: 'Sinh viên' }, outline: null }))
   renderEditor('/author/courses/c1/edit?newLesson=ch1')
   const title = await screen.findByLabelText(/Tên bài học/)
   expect(screen.getByRole('button', { name: 'Chèn ảnh' }).hasAttribute('disabled')).toBe(true)
@@ -176,6 +177,8 @@ it('creates a new lesson with an Idempotency-Key, maps LESSON_VIDEO_INVALID unde
   expect(creates[1].body).toEqual({ title: 'Bài mới', preview: false, content: '# Nhập vào' })
   expect(creates[0].headers.get('Idempotency-Key')).toMatch(/[0-9a-f-]{36}/)
   expect(creates[1].headers.get('Idempotency-Key')).not.toBe(creates[0].headers.get('Idempotency-Key'))
+  // Every new lesson of a chapter shares the "new:" AI key: the next new lesson must not reopen this one's AI form.
+  expect(sessionStorage.getItem('techverse-ai-lesson:v1:c1:new:ch1')).toBeNull()
 })
 
 it('uploads a lesson image into the Markdown through the lesson endpoint with an Upload-Key', async () => {
