@@ -51,7 +51,11 @@ export function CourseAiSheet({ language, open, courseId, lessonKey, title, summ
   const outlineBox = useRef<HTMLElement>(null)
   const streamBox = useRef<HTMLElement>(null)
   const resultBox = useRef<HTMLElement>(null)
-  const follow = (box: { current: HTMLElement | null }) => requestAnimationFrame(() => box.current?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }))
+  const scroller = useRef<HTMLDivElement>(null)
+  // Scroll only the dialog body: scrollIntoView also scrolls the overflow-hidden dialog, pushing the header out and leaving a blank gap under the footer.
+  const follow = (box: { current: HTMLElement | null }) => requestAnimationFrame(() => {
+    if (box.current && scroller.current) scroller.current.scrollTo?.({ top: box.current.offsetTop - 16, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  })
   useEffect(() => { if (error) follow(errorBox) }, [error])
   useEffect(() => { if (outlineRun) follow(outlineBox) }, [outlineRun])
   useEffect(() => { if (streaming) follow(streamBox) }, [streaming])
@@ -138,7 +142,7 @@ export function CourseAiSheet({ language, open, courseId, lessonKey, title, summ
         </DialogTitle>
         <DialogDescription className="text-xs text-muted-foreground">{c('aiNote')}</DialogDescription>
       </DialogHeader>
-      <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-6 py-5 [scrollbar-width:thin]">
+      <div ref={scroller} className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-6 py-5 [scrollbar-width:thin]">
         {error && <div ref={errorBox} role="alert" className="scroll-mt-4 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">{error}</div>}
         <section className="flex flex-col gap-3.5 rounded-xl border border-border bg-background/50 p-4 sm:p-5" aria-label={t('step1')}>
           <h3 className="text-sm font-bold text-foreground">{t('step1')}</h3>

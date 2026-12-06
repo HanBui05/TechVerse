@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { statusTone, toneFor } from './utils'
+import { cloudImage, statusTone, toneFor } from './utils'
+
+describe('cloudImage', () => {
+  const raw = 'https://res.cloudinary.com/demo/image/upload/v1796549838/techverse/a/b.png'
+
+  it('asks Cloudinary for a compressed copy at the given width', () => {
+    expect(cloudImage(raw, 640)).toBe('https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_640/v1796549838/techverse/a/b.png')
+  })
+
+  it('leaves already transformed, non-Cloudinary and empty URLs alone', () => {
+    const shaped = 'https://res.cloudinary.com/demo/image/upload/c_scale,w_128/f_auto,q_auto/v1/logo.png'
+    expect(cloudImage(shaped, 640)).toBe(shaped)
+    expect(cloudImage('https://example.com/image/upload/v1/a.png', 640)).toBe('https://example.com/image/upload/v1/a.png')
+    expect(cloudImage('https://res.cloudinary.com/demo/a.png', 640)).toBe('https://res.cloudinary.com/demo/a.png')
+    expect(cloudImage('', 640)).toBe('')
+  })
+})
 
 describe('toneFor', () => {
   it('gives the same tone for the same name regardless of case and spacing', () => {

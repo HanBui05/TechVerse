@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { cloudImage } from '@/lib/utils'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Clock3, Hash } from 'lucide-react'
 import { cn } from 'cn'
@@ -33,7 +34,7 @@ export function ArticleCard({ article, from, language = 'vi', canSave = true, sa
     <Link to={to} state={state} tabIndex={-1} aria-hidden className="block aspect-[16/10] overflow-hidden border-b border-border bg-muted">
       {article.coverImageUrl
         // Fades in once decoded instead of popping in mid card animation.
-        ? <img src={article.coverImageUrl} alt="" loading="lazy" decoding="async" onLoad={e => { e.currentTarget.dataset.loaded = 'true' }}
+        ? <img src={cloudImage(article.coverImageUrl, 640)} alt="" loading="lazy" decoding="async" onLoad={e => { e.currentTarget.dataset.loaded = 'true' }}
             className="size-full object-cover opacity-0 transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] data-[loaded=true]:opacity-100 motion-reduce:opacity-100 motion-reduce:transition-none" />
         : <span className="flex size-full flex-col items-center justify-center gap-2.5 bg-muted px-4 text-center">
             <TopicIcon icon={article.topic.icon} name={article.topic.name} />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { cloudImage } from '@/lib/utils'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AlertTriangle, Ban, CheckCircle2, CircleCheck, Eye, EyeOff, History, MoreHorizontal, PencilLine, RefreshCw, RotateCcw, UserRound } from 'lucide-react'
@@ -79,7 +80,7 @@ function Version({ label, fields, changed, mark, t, imageAllowed }: { label: str
       {field(
         'cover',
         fields.coverImageUrl && imageAllowed(fields.coverImageUrl) ? (
-          <img src={fields.coverImageUrl} alt="" className="aspect-video w-full rounded-xl border border-border object-cover" />
+          <img src={cloudImage(fields.coverImageUrl, 1280)} alt="" className="aspect-video w-full rounded-xl border border-border object-cover" />
         ) : (
           <p className="text-sm text-muted-foreground">{fields.coverImageUrl ? t('imagePlaceholder') : t('noCover')}</p>
         ),

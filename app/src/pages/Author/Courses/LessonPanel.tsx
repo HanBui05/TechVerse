@@ -221,7 +221,7 @@ export function LessonPanel({ language, course, lessonId, chapterId, chapterNumb
           {fieldError('content')}
           {(lesson?.imageIssues.length ?? 0) > 0 && <p className="rounded-lg border border-tone-amber-border bg-tone-amber-bg/50 px-3 py-2 text-xs text-tone-amber-fg">{t('imagesIssues', { n: lesson!.imageIssues.length })} — {t('imagesHelp')}</p>}
         </div>}
-        {studioLayout !== 'write' && <section role="region" aria-label={showing ? t('published', { n: course.publishedVersion!.versionNumber }) : t('preview')} tabIndex={0} className={`flex min-w-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xs [scrollbar-width:thin] ${studioLayout === 'split' ? 'lg:max-h-[calc(46vh+9.5rem)]' : 'min-h-[46vh]'}`}>
+        {studioLayout !== 'write' && <section role="region" aria-label={showing ? t('published', { n: course.publishedVersion!.versionNumber }) : t('preview')} tabIndex={0} className={`flex min-w-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xs [scrollbar-width:thin] ${studioLayout === 'split' ? 'lg:h-0 lg:min-h-full' : 'min-h-[46vh]'}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[.05em] text-muted-foreground">
               <Eye aria-hidden className="size-3.5 text-accent-text" />

@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge'
-import { toneFor } from '@/lib/utils'
+import { toneFor, cloudImage } from '@/lib/utils'
 import { MarkdownContent } from '../MarkdownContent'
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
 /** Reader-detail composition for the editor. No reading time: only the backend computes it, at APPROVE. */
 export function ArticlePreview({ title, summary, topic, tags, coverUrl, content, imageAllowed, imagePlaceholder, untitled }: Props) {
   return <article className="flex flex-col gap-4">
-    {coverUrl && imageAllowed(coverUrl) && <img src={coverUrl} alt="" className="aspect-video w-full rounded-lg border border-border object-cover" />}
+    {coverUrl && imageAllowed(coverUrl) && <img src={cloudImage(coverUrl, 1280)} alt="" className="aspect-video w-full rounded-lg border border-border object-cover" />}
     {topic && <Badge tone={toneFor(topic)} className="max-w-full whitespace-normal">{topic}</Badge>}
     <h1 className="text-3xl leading-tight font-bold [overflow-wrap:anywhere]">{title.trim() || untitled}</h1>
     {summary.trim() && <p className="border-l-4 border-primary pl-4 text-base text-muted-foreground [overflow-wrap:anywhere]">{summary}</p>}

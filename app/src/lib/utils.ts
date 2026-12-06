@@ -36,3 +36,7 @@ export function statusTone(status: string): BadgeTone {
  * fits a 130px-wide tile). The tile needs the `@container` class.
  */
 export const kpiNumber = 'whitespace-nowrap text-[length:clamp(0.875rem,12cqi,1.5rem)] leading-tight font-extrabold tracking-tight tabular-nums'
+
+/** Display-only: serve an untransformed Cloudinary upload as WebP/AVIF at `width` px (stored URLs stay the originals). */
+export const cloudImage = (url: string, width: number) =>
+  url.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(v\d+\/)/, `$1f_auto,q_auto,w_${width}/$2`)

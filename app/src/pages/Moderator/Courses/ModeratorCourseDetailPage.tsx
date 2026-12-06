@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { cloudImage } from '@/lib/utils'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AlertTriangle, Ban, CheckCircle2, CircleCheck, Eye, EyeOff, History, Info, MoreHorizontal, PencilLine, PlayCircle, RefreshCw, RotateCcw, UserRound } from 'lucide-react'
@@ -321,7 +322,7 @@ export function ModeratorCourseDetailPage({ language = 'vi' }: { language?: Lang
         </div>
         <Field label={t('fieldCover')} marked={false} t={t}>
           {course.coverImageUrl && imageAllowed(course.coverImageUrl) ? (
-            <img src={course.coverImageUrl} alt="" className="aspect-video w-full max-w-md rounded-xl border border-border object-cover" />
+            <img src={cloudImage(course.coverImageUrl, 1280)} alt="" className="aspect-video w-full max-w-md rounded-xl border border-border object-cover" />
           ) : (
             <p className="text-sm text-muted-foreground">{course.coverImageUrl ? t('imagePlaceholder') : t('noCover')}</p>
           )}
