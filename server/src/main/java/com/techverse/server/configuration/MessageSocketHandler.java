@@ -11,6 +11,7 @@ import com.techverse.server.service.impl.ConversationService;
 import jakarta.annotation.PreDestroy;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -34,12 +35,15 @@ import java.util.concurrent.*;
  * Event-only messaging socket. The handshake spends a one-use ticket (no JWT in the URL); the server keeps each user's
  * connections in memory and picks the recipients itself, so a browser cannot subscribe to anything. Before every push the
  * ticket's session, token expiry and account are checked again; a failed check or send closes that connection.
- * Tickets, query strings and events are never logged.
+ * Tickets, query strings and events are never logged; user ids and the server instance are, to trace lost events.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MessageSocketHandler extends TextWebSocketHandler implements HandshakeInterceptor {
     static final String PATH = "/ws/messaging";
+    /** Host and pid: a push and the socket it should reach logged by different instances means more than one server runs. */
+    private static final String INSTANCE = instance();
     static final int MAX_CONNECTIONS = 5;
     private static final String TICKET_KEY = "messaging:ticket:";
     private static final Duration TICKET_TTL = Duration.ofSeconds(30);
@@ -93,7 +97,10 @@ public class MessageSocketHandler extends TextWebSocketHandler implements Handsh
     @Override
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler, Map<String, Object> attributes) {
         HttpStatus refusal = admit(request, attributes);
-        if (refusal != null) response.setStatusCode(refusal);
+        if (refusal != null) {
+            response.setStatusCode(refusal);
+            log.warn("Messaging socket refused with {} on {}", refusal.value(), INSTANCE);
+        }
         return refusal == null;
     }
 
@@ -142,6 +149,7 @@ public class MessageSocketHandler extends TextWebSocketHandler implements Handsh
             if (mine.size() > MAX_CONNECTIONS) oldest = mine.pollFirst();
         }
         if (oldest != null) close(oldest, CloseStatus.NORMAL);
+        log.info("Messaging socket opened for user {} on {}", t.user(), INSTANCE);
         long delay = Math.max(0, Duration.between(Instant.now(), t.exp()).toMillis());
         timer.schedule(() -> senders.execute(() -> drop(t.user(), session, CloseStatus.NORMAL)), delay, TimeUnit.MILLISECONDS);
     }
@@ -155,7 +163,10 @@ public class MessageSocketHandler extends TextWebSocketHandler implements Handsh
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-        if (session.getAttributes().get(ATTR) instanceof Ticket t) forget(t.user(), session);
+        if (session.getAttributes().get(ATTR) instanceof Ticket t) {
+            forget(t.user(), session);
+            log.info("Messaging socket closed for user {} with {} on {}", t.user(), status.getCode(), INSTANCE);
+        }
     }
 
     @Override
@@ -182,20 +193,27 @@ public class MessageSocketHandler extends TextWebSocketHandler implements Handsh
         synchronized (open) {
             targets = List.copyOf(open.getOrDefault(user, new ArrayDeque<>()));
         }
-        if (targets.isEmpty()) return;
+        if (targets.isEmpty()) {
+            log.info("Messaging event for user {} not sent: no open socket on {}", user, INSTANCE);
+            return;
+        }
         boolean allowed = check(() -> canMessage(user));
         for (var s : targets) {
             var t = (Ticket) s.getAttributes().get(ATTR);
             if (!allowed || !check(() -> live(t))) {
+                log.warn("Messaging socket of user {} closed on push: {} on {}", user,
+                        allowed ? "login session or token expired" : "account may not message", INSTANCE);
                 drop(user, s, CloseStatus.POLICY_VIOLATION);
                 continue;
             }
             try {
                 s.sendMessage(new TextMessage(event));
             } catch (Exception e) {
+                log.warn("Messaging socket of user {} closed on push: send failed ({}) on {}", user, e.getClass().getSimpleName(), INSTANCE);
                 drop(user, s, CloseStatus.SERVER_ERROR);
             }
         }
+        log.info("Messaging event for user {} sent to {} socket(s) on {}", user, targets.size(), INSTANCE);
     }
 
     /** Any failure while checking (database, Redis) counts as "no". */
@@ -228,6 +246,16 @@ public class MessageSocketHandler extends TextWebSocketHandler implements Handsh
         } catch (Exception ignored) {
             // Already gone; nothing to release.
         }
+    }
+
+    private static String instance() {
+        String host;
+        try {
+            host = java.net.InetAddress.getLocalHost().getHostName();
+        } catch (java.net.UnknownHostException e) {
+            host = "unknown";
+        }
+        return host + "/" + ProcessHandle.current().pid();
     }
 
     @PreDestroy
