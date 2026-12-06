@@ -123,3 +123,13 @@ it('shows the price of each course: its amount when paid, Free otherwise (Task 2
   expect(screen.getAllByText(/^350\.000\s₫$/)).toHaveLength(1)
   expect(screen.getAllByText('Miễn phí').length).toBeGreaterThan(0)
 })
+
+it('refresh reloads the list and the counts from the server', async () => {
+  const user = userEvent.setup()
+  renderPage()
+  await screen.findByText('Java căn bản')
+  rows = [...rows, summary('c6', 'Khóa vừa thêm', 'DRAFT', 'UNPUBLISHED')]
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }))
+  expect(await screen.findByText('Khóa vừa thêm')).toBeTruthy()
+  await waitFor(() => expect(screen.getByRole('button', { name: /Tổng\s*6/ })).toBeTruthy())
+})

@@ -181,3 +181,16 @@ it('opens the account form with the bank field focused when reached through #pay
   const form = await screen.findByRole('dialog')
   await waitFor(() => expect(document.activeElement).toBe(within(form).getByLabelText('Ngân hàng')))
 })
+
+it('refresh reloads revenue and the payout account from the server', async () => {
+  let title = 'Spring Boot từ A đến Z'
+  const mock = serve({ revenue: () => json({ totals, items: page([{ ...item, courseTitle: title }], 3) }) })
+  const user = userEvent.setup()
+  show()
+  await screen.findByText(title)
+  title = 'Khóa vừa bán'
+  const before = calls(mock, '/payout-account').length
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }))
+  expect(await screen.findByText('Khóa vừa bán')).toBeTruthy()
+  expect(calls(mock, '/payout-account').length).toBeGreaterThan(before)
+})

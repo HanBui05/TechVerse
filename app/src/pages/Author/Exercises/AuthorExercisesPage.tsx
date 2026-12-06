@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/components/RefreshButton'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, BookCheck, Eye, Layers, ListChecks, PencilLine, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
@@ -91,7 +92,10 @@ export function AuthorExercisesPage({ language = 'vi' }: { language?: Language }
       activePath="/author/exercises"
       language={language}
       actions={
-        <Button asChild className={`rounded-full ${touch}`}><Link to="/author/exercises/new"><Plus />{t('newSet')}</Link></Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <RefreshButton language={language} loading={loading} onClick={() => void load()} />
+          <Button asChild className={`rounded-full ${touch}`}><Link to="/author/exercises/new"><Plus />{t('newSet')}</Link></Button>
+        </div>
       }
     />
 

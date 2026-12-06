@@ -179,3 +179,9 @@ it('is read-only for requested-changes and removed sets', async () => {
   await screen.findByRole('heading', { level: 1, name: 'SQL cơ bản' })
   expect(screen.queryByRole('group', { name: 'Hành động' })).toBeNull()
 })
+
+it('offers a back link to the queue', async () => {
+  mockApi(() => json(detail()))
+  renderPage()
+  expect((await screen.findByRole('link', { name: 'Về danh sách' })).getAttribute('href')).toBe('/moderator/exercises')
+})

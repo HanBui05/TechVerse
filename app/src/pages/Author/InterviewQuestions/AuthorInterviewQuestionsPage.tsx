@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/components/RefreshButton'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Eye, MessageSquareQuote, PencilLine, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
@@ -332,6 +333,7 @@ export function AuthorInterviewQuestionsPage({ language = 'vi' }: { language?: L
         language={language}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <RefreshButton language={language} loading={loading} onClick={() => void load()} />
             <Button type="button" variant="outline" className={`rounded-full bg-card/85 ${touch}`} onClick={() => setAiOpen(true)}>
               <Sparkles aria-hidden className="text-accent-text" />
               {t('generateAi')}

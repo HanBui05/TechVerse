@@ -157,3 +157,9 @@ it('locks approval when the author is no longer eligible; a never-published cour
   expect(within(await screen.findByRole('region', { name: 'Bản đề xuất' })).getByText('Bài hai')).not.toBeNull()
   expect(screen.queryByRole('region', { name: /Bản công khai/ })).toBeNull()
 })
+
+it('offers a back link to the queue', async () => {
+  mockApi()
+  renderPage()
+  expect((await screen.findByRole('link', { name: 'Về danh sách' })).getAttribute('href')).toBe('/moderator/courses')
+})

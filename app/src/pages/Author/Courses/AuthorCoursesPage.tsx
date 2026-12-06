@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/components/RefreshButton'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cloudImage } from '@/lib/utils'
 import type { ComponentType } from 'react'
@@ -92,7 +93,10 @@ export function AuthorCoursesPage({ language = 'vi' }: { language?: Language } =
       activePath="/author/courses"
       language={language}
       actions={
-        <Button asChild className={`rounded-full ${touch}`}><Link to="/author/courses/new"><Plus />{t('newCourse')}</Link></Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <RefreshButton language={language} loading={loading} onClick={() => { void load(); loadStats() }} />
+          <Button asChild className={`rounded-full ${touch}`}><Link to="/author/courses/new"><Plus />{t('newCourse')}</Link></Button>
+        </div>
       }
     />
 

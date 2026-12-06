@@ -1,3 +1,4 @@
+import { BackLink } from '@/components/BackLink'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cloudImage } from '@/lib/utils'
 import type { ReactNode } from 'react'
@@ -406,6 +407,7 @@ export function ModeratorCourseDetailPage({ language = 'vi' }: { language?: Lang
       {/* Full-bleed Review Command Header */}
       <header className="tv-hero-wash w-full border-b border-border">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+          <BackLink to="/moderator/courses" language={language} />
           <Breadcrumb aria-label={t('breadcrumb')}>
             <BreadcrumbList className="m-0 list-none p-0 text-xs">
               <BreadcrumbItem><BreadcrumbLink asChild><Link to="/moderator" className={crumb}>{t('moderator')}</Link></BreadcrumbLink></BreadcrumbItem>

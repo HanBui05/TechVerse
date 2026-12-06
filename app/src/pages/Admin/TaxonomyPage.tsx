@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/components/RefreshButton'
 import { managementText } from '../../data/managementI18n'
 import type { Language } from '../../types/preferences'
 import { EmptyState } from '../../components/EmptyState'
@@ -244,7 +245,7 @@ export function TaxonomyPage({ kind, language = 'vi' }: { kind: 'topics' | 'tags
         links={adminContentLinks(language)}
         activePath={`/admin/${kind}`}
         language={language}
-        actions={createButton}
+        actions={<div className="flex flex-wrap items-center gap-2"><RefreshButton language={language} loading={loading} onClick={() => { void load(); void loadStats() }} />{createButton}</div>}
       />
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">

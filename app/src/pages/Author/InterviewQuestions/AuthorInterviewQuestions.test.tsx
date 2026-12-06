@@ -329,3 +329,12 @@ it('warns before leaving with unsaved changes and lets the author stay or leave'
   await user.click(await screen.findByRole('button', { name: 'Rời trang' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/author/interview-questions'))
 })
+
+it('refresh reloads the list from the server', async () => {
+  const user = userEvent.setup()
+  renderList()
+  await screen.findByText('Cơ chế MVCC hoạt động như thế nào?')
+  rows = [...rows, makeQuestion('e', 'Câu hỏi vừa được thêm vào?')]
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }))
+  expect(await screen.findByText('Câu hỏi vừa được thêm vào?')).toBeTruthy()
+})
