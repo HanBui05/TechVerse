@@ -46,7 +46,17 @@ it('reads filter and page from the URL, asks for 9 articles and shows header, to
   expect(screen.getByRole('button', { name: 'Trang 3' }).getAttribute('aria-current')).toBe('page')
 })
 
-it('commits the keyword only on Enter, resets the page and pushes history that Back/Forward replay', async () => {
+it('searches while typing, without Enter, and resets the page', async () => {
+  const fetch = mockApi()
+  const user = userEvent.setup()
+  renderPage('/blogs?page=1')
+  await screen.findByRole('heading', { name: 'Spring Boot từ đầu' })
+  await user.type(screen.getByRole('searchbox', { name: 'Tìm bài viết' }), 'sp')
+  await waitFor(() => expect(url()).toBe('/blogs?keyword=sp'))
+  await waitFor(() => expect(listParams(fetch).at(-1)).toEqual({ keyword: 'sp', page: '0', size: '9', sort: 'NEWEST' }))
+})
+
+it('commits the keyword at once on Enter, resets the page and pushes history that Back/Forward replay', async () => {
   const fetch = mockApi()
   const user = userEvent.setup()
   renderPage('/blogs?page=1')

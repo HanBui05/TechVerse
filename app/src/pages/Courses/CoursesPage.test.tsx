@@ -65,6 +65,16 @@ it('shows the empty state, then “no match” with a clear-filters action', asy
   await vi.waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/courses'))
 })
 
+it('searches while typing, without Enter', async () => {
+  const fetch = mockApi()
+  const user = userEvent.setup()
+  renderPage('/courses?page=1')
+  await screen.findByRole('link', { name: 'Java cơ bản' })
+  await user.type(screen.getByRole('searchbox'), 'ja')
+  await vi.waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/courses?keyword=ja'))
+  await vi.waitFor(() => expect(listCalls(fetch).at(-1)?.searchParams.get('keyword')).toBe('ja'))
+})
+
 it('shows the API error and retries on demand', async () => {
   let fail = true
   const fetch = mockApi(() => fail ? json(null, 503, 'SERVICE_UNAVAILABLE') : json(page([summary])))

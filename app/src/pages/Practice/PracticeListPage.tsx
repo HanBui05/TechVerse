@@ -118,6 +118,12 @@ export function PracticeListPage({ language = 'vi', authenticated = false }: { l
 
   const commit = (patch: Partial<PracticeFilter>) => setParams(practiceSearch({ ...filter, page: 0, ...patch }))
   const submit = (event: FormEvent) => { event.preventDefault(); commit({ keyword }) }
+  // Live search like the interview list: 250 ms after the last key; replace so typing leaves one history entry.
+  useEffect(() => {
+    if (keyword.trim() === filter.keyword) return
+    const timer = window.setTimeout(() => setParams(practiceSearch({ ...filter, page: 0, keyword }), { replace: true }), 250)
+    return () => window.clearTimeout(timer)
+  }, [keyword]) // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = search !== ''
   const select = 'h-9 w-full rounded-lg bg-background'
   const fieldLabel = 'text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'

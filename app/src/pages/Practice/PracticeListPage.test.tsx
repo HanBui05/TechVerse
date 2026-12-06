@@ -55,6 +55,15 @@ it('keeps filters in the URL and refetches with them (page back to 0)', async ()
   await vi.waitFor(() => expect(fetch.mock.calls.some(([url]) => /difficulty=HARD/.test(String(url)) && /type=FLASHCARD/.test(String(url)) && /keyword=sql/.test(String(url)))).toBe(true))
 })
 
+it('searches while typing, without Enter', async () => {
+  const fetch = mockApi(listApi())
+  const user = userEvent.setup()
+  renderList()
+  await screen.findByRole('link', { name: /SQL cơ bản/ })
+  await user.type(screen.getByRole('searchbox'), 'j')
+  await vi.waitFor(() => expect(fetch.mock.calls.some(([url]) => /keyword=j(&|$)/.test(String(url)))).toBe(true))
+})
+
 it('tells an empty catalogue from an empty filter result, and clears the filter', async () => {
   mockApi(listApi([]))
   const user = userEvent.setup()

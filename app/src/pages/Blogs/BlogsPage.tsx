@@ -70,6 +70,12 @@ export function BlogsPage({ language = 'vi', canSave = true }: { language?: Lang
 
   const commit = (patch: Partial<ReaderFilter>) => setParams(readerSearch({ ...filter, page: 0, ...patch }))
   const submit = (event: FormEvent) => { event.preventDefault(); commit({ keyword }) }
+  // Live search like the interview list: 250 ms after the last key; replace so typing leaves one history entry.
+  useEffect(() => {
+    if (keyword.trim() === filter.keyword) return
+    const timer = window.setTimeout(() => setParams(readerSearch({ ...filter, page: 0, keyword }), { replace: true }), 250)
+    return () => window.clearTimeout(timer)
+  }, [keyword]) // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = search !== ''
   const from = location.pathname + location.search
 
