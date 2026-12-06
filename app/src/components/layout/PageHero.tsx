@@ -95,7 +95,7 @@ export function PageHero({
                 <div className="flex flex-col text-left">
                   {value === null
                     ? <Skeleton className="h-5 w-10" />
-                    : <span className="text-lg font-bold leading-tight text-foreground tabular-nums">{value}</span>}
+                    : <span className="text-lg font-bold leading-tight whitespace-nowrap text-foreground tabular-nums">{value}</span>}
                   <span className="whitespace-nowrap text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{label}</span>
                 </div>
               </div>

@@ -243,7 +243,7 @@ export function ConversationMessageThread({
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-4 sm:px-6"
+        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6"
       >
         {hasMoreOlder && (
           <div className="mb-2 flex justify-center">
@@ -834,7 +834,7 @@ export function MessagesPage({ language = 'vi' }: { language?: Language }) {
           )}
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
           {listLoading ? (
             <div role="status" aria-label={t('loading')} className="flex flex-col gap-2 p-3">
               {Array.from({ length: 4 }, (_, i) => (
