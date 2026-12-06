@@ -25,6 +25,9 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-06 — Tìm khi gõ ở Bài tập, Khóa học, Bài viết (ngoài module, người dùng giao thẳng)
+- `/practice`, `/courses`, `/blogs` chỉ tìm khi Enter → thêm tìm sau 250 ms như `/interview` (replace URL; Enter vẫn commit ngay, push history). Người dùng: "đổi luôn cả hai" (Khóa học, Bài viết).
+- Test `PracticeListPage`, `CoursesPage`, `BlogsPage` 26/26, `npm run build` đạt. Chưa kiểm bằng mắt.
 ### 2026-12-06 — Mã đơn payOS, Khóa học của tôi, tài khoản nhận tiền (ngoài module, người dùng giao thẳng)
 - Mã đơn trùng trên payOS: `order_code` là sequence 1,2,… nên DB khác/reset (vd. VPS và máy local dùng chung khóa payOS) lặp số payOS đã có → "lookup returned another order or amount", không có QR, đơn PENDING vẫn đếm ngược. Sửa `insertOrder`: số = epoch giây × 100 + seq mod 100 (vẫn `TV` + 12 số, không cần migration). Đơn PENDING lỗi trên VPS tự hết hạn sau 15 phút.
 - `/me/courses` lọc cứng `source = FREE` (từ spec course-free) → bỏ lọc, gồm cả PURCHASE/ADMIN_GRANT.
