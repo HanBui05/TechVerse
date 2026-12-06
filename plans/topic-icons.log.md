@@ -24,6 +24,13 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-06 — Mã đơn payOS, Khóa học của tôi, tài khoản nhận tiền (ngoài module, người dùng giao thẳng)
+- Mã đơn trùng trên payOS: `order_code` là sequence 1,2,… nên DB khác/reset (vd. VPS và máy local dùng chung khóa payOS) lặp số payOS đã có → "lookup returned another order or amount", không có QR, đơn PENDING vẫn đếm ngược. Sửa `insertOrder`: số = epoch giây × 100 + seq mod 100 (vẫn `TV` + 12 số, không cần migration). Đơn PENDING lỗi trên VPS tự hết hạn sau 15 phút.
+- `/me/courses` lọc cứng `source = FREE` (từ spec course-free) → bỏ lọc, gồm cả PURCHASE/ADMIN_GRANT.
+- Hoa hồng: đã đúng — mỗi `order_item` chụp `commission_policy_id`/`rate`/tiền lúc tạo đơn, trigger cấm sửa; đổi % chỉ áp đơn mới (test `adminChangesTheRateAtOnceKeepingHistoryAndOldSnapshots`). Không sửa.
+- Trang doanh thu tác giả: thẻ tài khoản nhận tiền hiện trên mọi tab (trước chỉ tab Chi trả), số TK che `•••• 1234` + nút mắt. Không viết wireframe (đổi nhỏ, diễn giải của Claude).
+- Sửa tài khoản nhận tiền: đã có sẵn (nút "Sửa" mở form điền sẵn, `PUT /author/payout-account` thay tài khoản) → chỉ thêm test FE cho luồng sửa.
+- Test: FE `AuthorRevenue.test.tsx` 13/13, `npm run build` đạt; BE 6 lớp (Order, PaymentConfirmation, Payos, CoursePaymentMigration, CourseLearning, CourseStudents) 64/64 đạt. Chưa kiểm bằng mắt, chưa thử payOS thật.
 ### 2026-12-06 — Nút Làm mới / Về danh sách (ngoài module, người dùng giao thẳng)
 - Rà: nút Làm mới moderator/admin sẵn có đều gọi lại API (không giả). Thiếu ở 5 trang tác giả (bài viết, khóa học, bài tập, phỏng vấn, doanh thu) + admin chủ đề/thẻ, chi trả, doanh thu → thêm `components/RefreshButton.tsx` (tải lại danh sách + số đếm).
 - 4 trang chi tiết moderator (bài viết, khóa học, bài tập, câu hỏi) thêm `components/BackLink.tsx` "Về danh sách". Admin không có trang con nên không cần nút quay lại; Hoa hồng (một giá trị, tự tải lại sau khi lưu) không thêm Làm mới.
