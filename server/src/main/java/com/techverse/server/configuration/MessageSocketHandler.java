@@ -57,7 +57,15 @@ public class MessageSocketHandler extends TextWebSocketHandler implements Handsh
 
     private final Map<UUID, Deque<WebSocketSession>> open = new HashMap<>();
     // shortcut: connections live in this server's memory only; move to a broker when running more than one server.
-    private final ExecutorService senders = Executors.newVirtualThreadPerTaskExecutor();
+    /**
+     * Platform threads, not virtual: on Java 21 a blocking WebSocket write (Tomcat locks with synchronized) pins its
+     * carrier, and on a container with one or two CPUs a few writes to dead sockets stalled every later event.
+     */
+    private final ExecutorService senders = Executors.newCachedThreadPool(r -> {
+        var t = new Thread(r, "messaging-send");
+        t.setDaemon(true);
+        return t;
+    });
     /** Tail of each user's event queue: one user's events stay in order, users never wait on each other. */
     private final Map<UUID, CompletableFuture<Void>> queues = new ConcurrentHashMap<>();
     /** Only fires expiry timers; the close itself runs on a sender thread, so a stuck socket cannot hold it up. */
@@ -171,7 +179,11 @@ public class MessageSocketHandler extends TextWebSocketHandler implements Handsh
 
     @Override
     public void handleTransportError(WebSocketSession session, Throwable exception) {
-        if (session.getAttributes().get(ATTR) instanceof Ticket t) drop(t.user(), session, CloseStatus.SERVER_ERROR);
+        if (session.getAttributes().get(ATTR) instanceof Ticket t) {
+            log.warn("Messaging socket of user {} transport error ({}: {}) on {}", t.user(),
+                    exception.getClass().getSimpleName(), exception.getMessage(), INSTANCE);
+            drop(t.user(), session, CloseStatus.SERVER_ERROR);
+        }
     }
 
     // Text sent by the browser is ignored (TextWebSocketHandler's default); binary closes the connection.
@@ -181,6 +193,7 @@ public class MessageSocketHandler extends TextWebSocketHandler implements Handsh
      * reading holds up only that user's queue until the decorator's limits or the container's send timeout close it.
      */
     public void push(Collection<UUID> to, String event) {
+        log.info("Messaging event queued for {} user(s) on {}", to.size(), INSTANCE);
         for (UUID user : to) {
             var next = queues.compute(user, (k, tail) -> (tail == null ? CompletableFuture.<Void>completedFuture(null) : tail)
                     .thenRunAsync(() -> deliver(user, event), senders).exceptionally(e -> null));
