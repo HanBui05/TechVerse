@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { cloudImage } from '@/lib/utils'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, BookOpen, CalendarDays, ClipboardCheck, RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
 import { cn } from 'cn'
@@ -293,7 +294,7 @@ export function ModeratorCoursesPage({ language = 'vi' }: { language?: Language 
                   )}
                 >
                   {course.coverImageUrl ? (
-                    <img src={course.coverImageUrl} alt="" className="hidden h-12 w-18 shrink-0 rounded-lg border border-border object-cover sm:block" />
+                    <img src={cloudImage(course.coverImageUrl, 160)} alt="" className="hidden h-12 w-18 shrink-0 rounded-lg border border-border object-cover sm:block" />
                   ) : (
                     <span aria-hidden className="hidden h-12 w-18 shrink-0 items-center justify-center rounded-lg border border-primary-soft-border bg-primary-soft text-accent-text sm:flex">
                       <BookOpen className="size-4" />

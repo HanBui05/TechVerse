@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { cloudImage } from '@/lib/utils'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
@@ -124,7 +125,7 @@ function markdownComponents({ imageAllowed, imagePlaceholder = '', anchors, lang
     },
     a: ({ node, href, ...props }) => <a {...props} href={href} target={/^https?:\/\//i.test(href || '') ? '_blank' : undefined} rel="noopener noreferrer" />,
     img: ({ node, src, alt, ...props }) => !imageAllowed || (typeof src === 'string' && imageAllowed(src))
-      ? <img {...props} src={src} alt={alt} loading="lazy" />
+      ? <img {...props} src={typeof src === 'string' ? cloudImage(src, 1280) : src} alt={alt} loading="lazy" />
       : <span role="img" aria-label={alt || imagePlaceholder} className="my-4 flex min-h-32 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-muted p-4 text-center text-sm text-muted-foreground"><span>{imagePlaceholder}</span>{alt && <span className="text-xs">{alt}</span>}</span>,
   }
 }

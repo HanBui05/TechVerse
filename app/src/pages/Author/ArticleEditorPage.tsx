@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { cloudImage } from '@/lib/utils'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Circle, Columns2, Eye, FileText, FileUp, ImagePlus, Images, Info, PanelLeft, RefreshCw, Send, Sparkles, Trash2, Upload, X } from 'lucide-react'
@@ -359,7 +360,7 @@ export function ArticleEditorPage({ language = 'vi' }: { language?: Language } =
           <span className={fieldLabel}>{t('cover')}</span>
           <div className="flex flex-1 flex-col justify-between gap-3 rounded-xl border border-dashed border-border bg-muted/20 p-3.5">
             {form.coverImageUrl && allowed(form.coverImageUrl)
-              ? <img src={form.coverImageUrl} alt="" className="aspect-video w-full rounded-lg border border-border object-cover" />
+              ? <img src={cloudImage(form.coverImageUrl, 1280)} alt="" className="aspect-video w-full rounded-lg border border-border object-cover" />
               : <div className="flex aspect-video w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-background/70 px-3 text-center">
                   <ImagePlus aria-hidden className="size-6 text-muted-foreground/70" />
                   <span className="text-xs font-medium text-muted-foreground">{language === 'vi' ? 'Tỉ lệ gợi ý 16:9 · JPG, PNG, WebP' : 'Recommended 16:9 · JPG, PNG, WebP'}</span>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { cloudImage } from '@/lib/utils'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowRight, BookOpen, Briefcase, CalendarDays, ChevronDown, ChevronLeft, Clock3, Hash, LayoutGrid, Link2, ListTree, Newspaper, RefreshCw, Tag, Zap, type LucideIcon } from 'lucide-react'
 import { cn } from 'cn'
@@ -135,7 +136,7 @@ export function BlogDetailPage({ language = 'vi', canSave = true }: { language?:
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8">
       <article className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xs dark:shadow-none">
         {article.coverImageUrl
-          ? <img src={article.coverImageUrl} alt={t('cover', { title: article.title })} className="max-h-[480px] w-full border-b border-border object-cover" />
+          ? <img src={cloudImage(article.coverImageUrl, 1280)} alt={t('cover', { title: article.title })} className="max-h-[480px] w-full border-b border-border object-cover" />
           : <div aria-hidden className="flex h-44 items-center justify-center border-b border-border bg-muted sm:h-52">
               <TopicIcon icon={topic.icon} name={topic.name} className="size-16 rounded-2xl" />
             </div>}
@@ -200,7 +201,7 @@ export function BlogDetailPage({ language = 'vi', canSave = true }: { language?:
           <ul className="flex flex-col gap-1">{related.map(item => <li key={item.id}>
             <Link to={`/blogs/${item.id}`} state={location.state} className={cn('group flex gap-3 rounded-xl p-1.5 transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring', touch)}>
               {item.coverImageUrl
-                ? <span className="flex size-14 shrink-0 overflow-hidden rounded-lg border border-border"><img src={item.coverImageUrl} alt="" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-110" /></span>
+                ? <span className="flex size-14 shrink-0 overflow-hidden rounded-lg border border-border"><img src={cloudImage(item.coverImageUrl, 160)} alt="" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-110" /></span>
                 // Related articles may share only a tag, so the current topic's logo would mislabel them.
                 : <span className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/70 text-muted-foreground dark:bg-secondary"><BookOpen className="size-6 transition group-hover:scale-110" aria-hidden /></span>}
               <span className="flex min-w-0 flex-col gap-0.5"><span className="line-clamp-2 text-sm font-medium transition-colors group-hover:text-accent-text">{item.title}</span>

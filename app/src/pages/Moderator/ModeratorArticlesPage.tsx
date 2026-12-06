@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { cloudImage } from '@/lib/utils'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarDays, ClipboardCheck, FileText, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
 import { cn } from 'cn'
@@ -335,7 +336,7 @@ export function ModeratorArticlesPage({ language = 'vi' }: { language?: Language
                   )}
                 >
                   {item.coverImageUrl ? (
-                    <img src={item.coverImageUrl} alt="" className="hidden h-12 w-18 shrink-0 rounded-lg border border-border object-cover sm:block" />
+                    <img src={cloudImage(item.coverImageUrl, 160)} alt="" className="hidden h-12 w-18 shrink-0 rounded-lg border border-border object-cover sm:block" />
                   ) : (
                     <span aria-hidden className="hidden h-12 w-18 shrink-0 items-center justify-center rounded-lg border border-primary-soft-border bg-primary-soft text-accent-text sm:flex">
                       <FileText className="size-4" />

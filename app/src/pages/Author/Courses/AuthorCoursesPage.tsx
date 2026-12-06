@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { cloudImage } from '@/lib/utils'
 import type { ComponentType } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CheckCircle2, Clock, Eye, GraduationCap, Layers, PencilLine, Plus, RefreshCw, Search, SlidersHorizontal, SquarePen, Users, X } from 'lucide-react'
@@ -189,7 +190,7 @@ export function AuthorCoursesPage({ language = 'vi' }: { language?: Language } =
                   return <li key={item.id} onClick={e => { if (!(e.target as Element).closest('a,button')) navigate(`/author/courses/${item.id}/edit`) }}
                     className={`flex cursor-pointer flex-wrap items-start gap-4 border-l-[3px] px-6 py-4 transition-colors hover:bg-muted/40 sm:flex-nowrap ${attention ?? 'border-l-transparent'}`}>
                     {item.coverImageUrl
-                      ? <img src={item.coverImageUrl} alt="" className="hidden h-12 w-20 shrink-0 rounded-xl border border-border object-cover sm:block" />
+                      ? <img src={cloudImage(item.coverImageUrl, 160)} alt="" className="hidden h-12 w-20 shrink-0 rounded-xl border border-border object-cover sm:block" />
                       : <span aria-hidden className="hidden h-12 w-20 shrink-0 items-center justify-center rounded-xl border border-primary-soft-border bg-primary-soft text-accent-text sm:flex"><GraduationCap className="size-4" /></span>}
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <span className="line-clamp-2 font-semibold text-foreground [overflow-wrap:anywhere]">{item.title}</span>

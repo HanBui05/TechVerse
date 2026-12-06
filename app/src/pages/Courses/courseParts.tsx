@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { cloudImage } from '@/lib/utils'
 import { ArrowRight, CalendarDays, Hash } from 'lucide-react'
 import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
@@ -31,7 +32,7 @@ export function PriceChip({ amount, language, className }: { amount: number; lan
 /** Cover image, or a clean flat tile with the topic icon (same fallback as article cards). */
 export function CourseCover({ course, className }: { course: Pick<PublicCourseSummary, 'coverImageUrl' | 'topic'>; className?: string }) {
   return course.coverImageUrl
-    ? <img src={course.coverImageUrl} alt="" loading="lazy" className={cn('size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]', className)} />
+    ? <img src={cloudImage(course.coverImageUrl, 640)} alt="" loading="lazy" className={cn('size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]', className)} />
     : <span className={cn('flex size-full flex-col items-center justify-center gap-2.5 bg-muted px-4 text-center', className)}>
         <TopicIcon icon={course.topic.icon} name={course.topic.name} />
         <span className="max-w-[80%] truncate text-xs font-medium text-muted-foreground">{course.topic.name}</span>

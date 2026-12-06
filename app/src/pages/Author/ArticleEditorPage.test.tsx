@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { ArticleEditorPage } from './ArticleEditorPage'
 import { setAccessToken } from '../../services/api/client'
+import { cloudImage } from '@/lib/utils'
 import type { AuthorArticle } from '../../types/articles'
 
 const base = '/api/v1/author/articles'
@@ -147,7 +148,7 @@ it('preview renders managed images only, a placeholder for the rest, and no read
   const preview = await screen.findByRole('region', { name: 'Xem trước' })
   expect(await within(preview).findByRole('heading', { name: 'OOP Java' })).toBeTruthy()
   const sources = [...preview.querySelectorAll('img')].map(img => img.getAttribute('src'))
-  expect(sources).toEqual([managed('k0')])
+  expect(sources).toEqual([cloudImage(managed('k0'), 1280)])
   expect(within(preview).getByText('Ảnh cần tải lên')).toBeTruthy()
   expect(preview.textContent).not.toMatch(/phút đọc|min read/)
 })
@@ -198,7 +199,7 @@ it('preview refuses a managed-looking URL the backend still lists as an image is
   renderAt('/author/blogs/art-1/edit')
   const preview = await screen.findByRole('region', { name: 'Xem trước' })
   await within(preview).findByRole('heading', { name: 'OOP Java' })
-  expect([...preview.querySelectorAll('img')].map(img => img.getAttribute('src'))).toEqual([managed('k0')])
+  expect([...preview.querySelectorAll('img')].map(img => img.getAttribute('src'))).toEqual([cloudImage(managed('k0'), 1280)])
 })
 
 it('locks the form while a save is in flight so a late response cannot drop new typing', async () => {

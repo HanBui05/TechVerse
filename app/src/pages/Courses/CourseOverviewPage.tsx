@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { cloudImage } from '@/lib/utils'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BookOpen, CalendarDays, ChevronDown, Hash, Layers, ListChecks, Lock, MessageCircle, PlayCircle, RefreshCw, Check } from 'lucide-react'
 import { cn } from 'cn'
@@ -108,7 +109,7 @@ export function CourseOverviewPage({ language = 'vi', authenticated = false, cur
           </div>
           {course.coverImageUrl && (
             <div className="overflow-hidden rounded-xl border border-border bg-muted">
-              <img src={course.coverImageUrl} alt="" className="aspect-[16/10] w-full object-cover" />
+              <img src={cloudImage(course.coverImageUrl, 1280)} alt="" className="aspect-[16/10] w-full object-cover" />
             </div>
           )}
         </div>

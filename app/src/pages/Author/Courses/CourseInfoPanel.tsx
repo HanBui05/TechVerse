@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { cloudImage } from '@/lib/utils'
 import type { MutableRefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BookOpen, Columns2, Eye, ImagePlus, Info, PanelLeft, Trash2, Wallet } from 'lucide-react'
@@ -113,7 +114,7 @@ export function CourseInfoPanel({ language, course, options, readOnly, busy, onS
       <Eye aria-hidden className="size-3.5 text-accent-text" />
       {language === 'vi' ? 'Xem trước trang khóa học' : 'Course page preview'}
     </span>
-    {form.coverImageUrl && allowed(form.coverImageUrl) && <img src={form.coverImageUrl} alt="" className="aspect-video w-full rounded-xl border border-border object-cover" />}
+    {form.coverImageUrl && allowed(form.coverImageUrl) && <img src={cloudImage(form.coverImageUrl, 1280)} alt="" className="aspect-video w-full rounded-xl border border-border object-cover" />}
     <h2 className="text-2xl leading-tight font-extrabold tracking-tight text-foreground [overflow-wrap:anywhere]">{form.title.trim() || t('untitled')}</h2>
     {form.summary.trim() && <p className="border-l-4 border-primary pl-4 text-muted-foreground [overflow-wrap:anywhere]">{form.summary}</p>}
     <MarkdownContent content={form.description} imageAllowed={allowed} imagePlaceholder={t('imagePlaceholder')} />
@@ -206,7 +207,7 @@ export function CourseInfoPanel({ language, course, options, readOnly, busy, onS
             <span className={fieldLabel}>{t('cover')}</span>
             <div className="flex flex-1 flex-col justify-between gap-3 rounded-xl border border-dashed border-border bg-muted/20 p-3.5">
               {form.coverImageUrl && allowed(form.coverImageUrl)
-                ? <img src={form.coverImageUrl} alt="" className="aspect-video w-full rounded-lg border border-border object-cover" />
+                ? <img src={cloudImage(form.coverImageUrl, 1280)} alt="" className="aspect-video w-full rounded-lg border border-border object-cover" />
                 : <div className="flex aspect-video w-full flex-col items-center justify-center gap-1 rounded-lg border border-border/60 bg-background/70 px-3 text-center">
                     <ImagePlus aria-hidden className="size-5 text-muted-foreground/70" />
                     <span className="text-xs font-medium text-muted-foreground">{language === 'vi' ? 'Tỉ lệ gợi ý 16:9 · JPG/PNG/WebP' : '16:9 recommended · JPG/PNG/WebP'}</span>

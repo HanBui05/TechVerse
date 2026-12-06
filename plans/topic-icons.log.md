@@ -24,6 +24,11 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-06 — Đo tốc độ techverse.fun (ngoài module, chưa sửa)
+- Trang chủ: ảnh bìa khóa học là PNG gốc 2752×1536, ~3,7 MB/tấm, tải từ Cloudinary không kèm biến đổi, trong khi chỉ hiện ~260×160. Logo đã có `f_auto,q_auto,w_128` (5 KB) → đây là nguyên nhân chính.
+- JS: 24 chunk/257 KB gzip, `immutable` 1 năm, HTML `no-cache` (đúng); mỗi request ~240 ms TTFB (Railway xa VN). API ~730 ms/lần.
+- Đã sửa (người dùng đồng ý, giữ nguyên kích thước khung): `cloudImage(url, w)` trong `lib/utils.ts` chèn `f_auto,q_auto,w_<w>` vào URL upload chưa biến đổi; dùng ở 14 chỗ hiển thị (thẻ 640, chi tiết/Markdown 1280, ảnh nhỏ danh sách 160). URL lưu và kiểm `allowed`/`isManagedImage` giữ bản gốc. Thử thật ảnh bìa: 3.670 KB → 17 KB (w_640) / 45 KB (w_1280).
+- Kiểm: vitest 14 file 144/144 (lần đầu 1 ca upload ArticleEditorPage quá giờ khi chạy song song, chạy lại đạt); `npm run build` đạt. Chưa xem trên bản deploy (cần build lại).
 ### 2026-12-06 — Soạn bài học: 2 cột bằng nhau + hộp thoại AI hở đáy (ngoài module)
 - `LessonPanel`: khung xem trước ở chế độ chia đôi bỏ `max-h` cố định, dùng `lg:h-0 lg:min-h-full` → cao đúng bằng cột soạn, nội dung dài thì cuộn trong khung.
 - `CourseAiSheet`: `scrollIntoView` cuộn luôn cả `DialogContent` (overflow-hidden) → đẩy tiêu đề lên, hở trắng dưới chân. Đổi sang `scrollTo` trên vùng thân hộp thoại (`relative`, `min-h-0`).
