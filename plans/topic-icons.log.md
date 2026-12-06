@@ -24,11 +24,27 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-06 — Nút Làm mới / Về danh sách (ngoài module, người dùng giao thẳng)
+- Rà: nút Làm mới moderator/admin sẵn có đều gọi lại API (không giả). Thiếu ở 5 trang tác giả (bài viết, khóa học, bài tập, phỏng vấn, doanh thu) + admin chủ đề/thẻ, chi trả, doanh thu → thêm `components/RefreshButton.tsx` (tải lại danh sách + số đếm).
+- 4 trang chi tiết moderator (bài viết, khóa học, bài tập, câu hỏi) thêm `components/BackLink.tsx` "Về danh sách". Admin không có trang con nên không cần nút quay lại; Hoa hồng (một giá trị, tự tải lại sau khi lưu) không thêm Làm mới.
+- Test: 12 file liên quan 114/114 + `AdminPayouts` 16/16 đạt, `npm run build` đạt. Chưa kiểm bằng mắt.
+### 2026-12-06 — Dữ liệu mẫu 2 khóa học trả phí (ngoài module)
+- `docs/du-lieu-mau-khoa-hoc-tra-phi.md`: khóa JWT/Spring Security (349.000đ, 2 chương, 6 bài) + khóa PostgreSQL EXPLAIN/index (299.000đ, 2 chương, 5 bài), để người dùng nhập tay. Bài đầu mỗi khóa là học thử.
+- Video: 3 video YouTube ~2 phút (Fireship), đã kiểm còn tồn tại qua oEmbed. Không ảnh trong nội dung (SUBMIT đòi ảnh tải qua hệ thống).
+- Kiểm tĩnh bằng script: tiêu đề ≤255, tóm tắt ≤500, Markdown không HTML/link ngoài. Chưa nhập thử qua form. Chưa commit.
+### 2026-12-06 — Dữ liệu mẫu câu hỏi phỏng vấn (ngoài module)
+- Người dùng: không chèn DB, chỉ viết ra để tự nhập tay. → `docs/du-lieu-mau-cau-hoi-phong-van.md`: 41 câu (12 dễ / 19 vừa / 10 khó) trên 24 chủ đề hiện có + 2 mẫu "Tạo câu hỏi bằng AI" (Yêu cầu, Tài liệu nguồn). Độ dài đã kiểm khớp giới hạn form.
+- Bản seed SQL đã chạy thử trên DB local rồi gỡ (`DELETE 41`, DB về 9 câu đã xuất bản như cũ); đã xóa script. Chưa chạy luật Markdown của server (chưa nhập qua form). Chưa commit.
+### 2026-12-06 — Đo lại techverse.fun sau deploy PR #29 (ngoài module)
+- Ảnh bìa trên bản deploy: 21–26 KB (`w_640`), không còn ảnh >1400px. Chuyển mục menu (khách): Khóa học 0,86 s, Luyện tập 0,64 s, Ôn phỏng vấn 0,60 s, Hỏi đáp 0,73 s, Trang chủ 0,46 s; Bài viết cần đăng nhập (`AuthRoute`, cố ý) nên chưa đo.
+- Phần còn chậm là API: mỗi lần gọi ~300–460 ms dù edge Railway ở `hkg1` (TCP ~37 ms) → backend/DB đặt xa edge hoặc xử lý chậm; mở lại tab: nội dung hiện ~1,1 s.
+- Trang chủ tải sẵn 24 chunk (kể cả `AdminPagination`, `aiAssistService`, `articleI18n`) do `ArticleCard` import tĩnh `AuthorBlogsPage`; 257 KB gzip, ảnh hưởng nhỏ. Chưa sửa.
 ### 2026-12-06 — Đo tốc độ techverse.fun (ngoài module, chưa sửa)
 - Trang chủ: ảnh bìa khóa học là PNG gốc 2752×1536, ~3,7 MB/tấm, tải từ Cloudinary không kèm biến đổi, trong khi chỉ hiện ~260×160. Logo đã có `f_auto,q_auto,w_128` (5 KB) → đây là nguyên nhân chính.
 - JS: 24 chunk/257 KB gzip, `immutable` 1 năm, HTML `no-cache` (đúng); mỗi request ~240 ms TTFB (Railway xa VN). API ~730 ms/lần.
 - Đã sửa (người dùng đồng ý, giữ nguyên kích thước khung): `cloudImage(url, w)` trong `lib/utils.ts` chèn `f_auto,q_auto,w_<w>` vào URL upload chưa biến đổi; dùng ở 14 chỗ hiển thị (thẻ 640, chi tiết/Markdown 1280, ảnh nhỏ danh sách 160). URL lưu và kiểm `allowed`/`isManagedImage` giữ bản gốc. Thử thật ảnh bìa: 3.670 KB → 17 KB (w_640) / 45 KB (w_1280).
 - Kiểm: vitest 14 file 144/144 (lần đầu 1 ca upload ArticleEditorPage quá giờ khi chạy song song, chạy lại đạt); `npm run build` đạt. Chưa xem trên bản deploy (cần build lại).
+- Đã push `fix/kpi-numbers-and-chat-scroll`, mở PR #29 (ảnh Cloudinary + 2 sửa soạn bài học), chờ CI và người dùng merge.
 ### 2026-12-06 — Soạn bài học: 2 cột bằng nhau + hộp thoại AI hở đáy (ngoài module)
 - `LessonPanel`: khung xem trước ở chế độ chia đôi bỏ `max-h` cố định, dùng `lg:h-0 lg:min-h-full` → cao đúng bằng cột soạn, nội dung dài thì cuộn trong khung.
 - `CourseAiSheet`: `scrollIntoView` cuộn luôn cả `DialogContent` (overflow-hidden) → đẩy tiêu đề lên, hở trắng dưới chân. Đổi sang `scrollTo` trên vùng thân hộp thoại (`relative`, `min-h-0`).
