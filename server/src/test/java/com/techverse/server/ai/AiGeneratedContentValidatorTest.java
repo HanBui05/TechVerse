@@ -175,48 +175,24 @@ class AiGeneratedContentValidatorTest {
   }
 
   @Test
-  void onlyH2ToH4AreAllowedAndH3H4NeedAPrecedingH2() {
-    assertThat(checkDraft("# Tiêu đề\n\n" + draft(""))).isNotEmpty();
-    assertThat(checkDraft(draft("\n##### Sâu quá\n"))).isNotEmpty();
-    // Models keep adding an H4 under an H3; the reader renders it, so it is accepted.
-    assertThat(checkDraft(draft("\n#### Chi tiết\n"))).isEmpty();
-    assertThat(checkDraft("### Mồ côi\n\n" + draft(""))).isNotEmpty();
-    assertThat(checkDraft("#### Mồ côi\n\n" + draft(""))).isNotEmpty();
+  void anyHeadingLevelOrPlacementIsAccepted() {
+    // The reader renders # as h2 and #####/###### as h4, so heading shape never rejects a draft.
+    assertThat(checkDraft("# Tiêu đề\n\n" + draft(""))).isEmpty();
+    assertThat(checkDraft(draft("\n#### Chi tiết\n\n##### Sâu\n\n###### Sâu nữa\n"))).isEmpty();
+    assertThat(checkDraft("### Mồ côi\n\n#### Mồ côi\n\n" + draft(""))).isEmpty();
   }
 
   @Test
-  void headingErrorNamesTheOffendingLevel() {
-    assertThat(checkDraft(draft("\n##### Sâu quá\n"))).anyMatch(e -> e.contains("found H5"));
-    assertThat(checkDraft("# Tiêu đề\n\n" + draft(""))).anyMatch(e -> e.contains("found H1"));
-  }
-
-  @Test
-  void h2MatchingIgnoresNumberingCasePunctuationAndSpacing() {
-    String numbered = draft("")
-        .replace("## JWT giải quyết vấn đề gì?", "## 1. jwt  GIẢI QUYẾT vấn đề gì")
-        .replace("## Refresh token", "## II. Refresh token:")
-        .replace("## Kết luận", "## 3) Kết luận!");
-    assertThat(checkDraft(numbered)).isEmpty();
-  }
-
-  @Test
-  void extraOrRewordedH2sAreAcceptedWhenTheOutlineIsStillCoveredInOrder() {
-    // Models add intro/conclusion sections or polish heading wording; the content still follows the outline.
+  void h2sThatDifferFromTheOutlineAreAccepted() {
+    // Models add, reword, merge or reorder sections while the content is fine; the author edits the draft anyway.
     assertThat(checkDraft("## Giới thiệu\n\nMở.\n\n" + draft("\n## Tài liệu tham khảo\n"))).isEmpty();
-    assertThat(checkDraft(draft("").replace("## Refresh token", "## Refresh token hoạt động thế nào"))).isEmpty();
-    String reworded = draft("").replace("## Refresh token", "## Làm mới phiên đăng nhập");
-    assertThat(checkDraft(reworded)).isEmpty();
-  }
-
-  @Test
-  void missingOrReorderedOutlineH2IsAnErrorWithCounts() {
-    assertThat(checkDraft(draft("").replace("## Kết luận", "Kết luận")))
-        .anyMatch(e -> e.contains("expected 3, found 2"));
+    assertThat(checkDraft(draft("").replace("## Refresh token", "## Làm mới phiên đăng nhập"))).isEmpty();
+    assertThat(checkDraft(draft("").replace("## Kết luận", "Kết luận"))).isEmpty();
     String swapped = draft("")
         .replace("## Refresh token", "## TMP")
         .replace("## Kết luận", "## Refresh token")
         .replace("## TMP", "## Kết luận");
-    assertThat(checkDraft(swapped)).isNotEmpty();
+    assertThat(checkDraft(swapped)).isEmpty();
   }
 
   @Test

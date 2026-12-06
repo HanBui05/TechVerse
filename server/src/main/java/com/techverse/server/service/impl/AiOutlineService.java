@@ -193,11 +193,9 @@ public class AiOutlineService implements AuthorAiService {
             errors.add("Output is not JSON matching outputSchema");
             return null;
         }
-        if (output.sections() != null) // headings become Markdown in the draft
+        if (output.sections() != null)
             output = new AiOutlineModelOutput(output.title(), output.summary(), output.topicId(), output.suggestedTagIds(),
-                    output.sections().stream().map(s -> s == null ? null : new AiOutlineModelOutput.AiOutlineSection(
-                            ArticleContentService.codeSpanTags(s.heading()), s.subsections() == null ? null
-                                    : s.subsections().stream().map(ArticleContentService::codeSpanTags).toList())).toList());
+                    tidySections(output.sections()));
         errors.addAll(
                 validator.validateOutline(
                         output,
@@ -205,6 +203,39 @@ public class AiOutlineService implements AuthorAiService {
                         in.selectedTags().stream().map(Ref::id).toList(),
                         in.activeTags().stream().map(Ref::id).collect(Collectors.toSet())));
         return errors.isEmpty() ? output : null;
+    }
+
+    /**
+     * Fixes heading shape instead of sending the outline back for repair (models keep slipping on it): drops
+     * Markdown "#" prefixes, wraps tag-like text in backticks, cuts to 120 characters, skips headings under 5
+     * characters and repeats, keeps at most 8 sections of at most 4 subsections. Fewer than 3 sections still fails.
+     */
+    private static List<AiOutlineModelOutput.AiOutlineSection> tidySections(List<AiOutlineModelOutput.AiOutlineSection> in) {
+        var seen = new HashSet<String>();
+        var out = new ArrayList<AiOutlineModelOutput.AiOutlineSection>();
+        for (var s : in) {
+            if (out.size() == 8) break;
+            String heading = s == null ? null : tidyHeading(s.heading(), seen);
+            if (heading == null) continue;
+            var subs = new ArrayList<String>();
+            if (s.subsections() != null)
+                for (String sub : s.subsections()) {
+                    String h = subs.size() < 4 ? tidyHeading(sub, seen) : null;
+                    if (h != null) subs.add(h);
+                }
+            out.add(new AiOutlineModelOutput.AiOutlineSection(heading, subs));
+        }
+        return out;
+    }
+
+    private static String tidyHeading(String value, Set<String> seen) {
+        if (value == null) return null;
+        String h = ArticleContentService.codeSpanTags(value.strip().replaceFirst("^#+\\s*", "")).strip();
+        if (h.length() > 120) {
+            int end = Character.isHighSurrogate(h.charAt(119)) ? 119 : 120;
+            h = h.substring(0, end).strip();
+        }
+        return h.length() >= 5 && seen.add(h.toLowerCase(java.util.Locale.ROOT)) ? h : null;
     }
 
     private static AiOutlineResponse response(AiOutlineModelOutput o, OutlineInput in) {

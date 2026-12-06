@@ -66,7 +66,7 @@ public class AiGeneratedContentValidator {
     }
 
     /**
-     * Full check of a finished draft against the approved H2 list; empty means valid. Size, raw
+     * Full check of a finished draft; empty means valid. The approved H2 list is only compared for the log. Size, raw
      * HTML and links follow {@link ArticleContentService#validateContent}.
      */
     public List<String> validateDraft(String text, List<String> expectedH2) {
@@ -78,20 +78,14 @@ public class AiGeneratedContentValidator {
             return errors;
         }
         if (!content.imageUrls(text).isEmpty()) errors.add("content must not contain images");
-        var h2 = new ArrayList<String>();
+        int[] h2 = {0};
         parser.parse(text)
                 .accept(
                         new AbstractVisitor() {
                             @Override
                             public void visit(Heading heading) {
-                                if (heading.getLevel() == 2) h2.add(normalize(plainText(heading)));
-                                else if (heading.getLevel() != 3 && heading.getLevel() != 4)
-                                    errors.add(
-                                            "only ##, ### and #### headings are allowed (found H"
-                                                    + heading.getLevel()
-                                                    + ")");
-                                else if (h2.isEmpty())
-                                    errors.add("### and #### must come after a ## heading");
+                                // Any level is fine: the reader renders # as h2 and #####/###### as h4.
+                                if (heading.getLevel() == 2) h2[0]++;
                             }
 
                             @Override
@@ -101,61 +95,17 @@ public class AiGeneratedContentValidator {
                                     errors.add("a code fence language must match " + CODE_LANGUAGE.pattern());
                             }
                         });
-        var expected = expectedH2.stream().map(AiGeneratedContentValidator::normalize).toList();
-        if (!coversOutline(h2, expected))
-            errors.add("## headings must match the outline in order (expected "
-                    + expected.size() + ", found " + h2.size() + ")");
+        // Models keep adding, rewording or merging sections while the content is fine, and the author edits the
+        // draft anyway, so a different H2 list is only logged (counts, never text), not rejected.
+        if (h2[0] != expectedH2.size())
+            log.info("AI draft ## headings differ from the outline (expected {}, found {})", expectedH2.size(), h2[0]);
         return errors;
     }
 
-    /**
-     * Models add intro/conclusion sections and reword headings, so: every outline H2 appears in order
-     * (extra H2s allowed), or the count is the same and no H2 sits at another outline heading's place.
-     */
-    private static boolean coversOutline(List<String> found, List<String> expected) {
-        int next = 0;
-        for (String h : found) if (next < expected.size() && sameHeading(h, expected.get(next))) next++;
-        if (next == expected.size()) return true;
-        if (found.size() != expected.size()) return false;
-        for (int i = 0; i < found.size(); i++) {
-            String h = found.get(i);
-            if (!sameHeading(h, expected.get(i)) && expected.stream().anyMatch(e -> sameHeading(h, e))) return false;
-        }
-        return true;
-    }
-
-    private static boolean sameHeading(String a, String b) {
-        return !a.isEmpty() && !b.isEmpty() && (a.contains(b) || b.contains(a));
-    }
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AiGeneratedContentValidator.class);
     private static final java.util.regex.Pattern CODE_LANGUAGE =
             java.util.regex.Pattern.compile("[A-Za-z0-9_+#.-]{1,32}");
-    private static final java.util.regex.Pattern NUMBERING =
-            java.util.regex.Pattern.compile("^(\\d+|[ivxlcdm]+)[.)]\\s*");
     private final Parser parser = Parser.builder().build();
-
-    /** trim → lowercase → drop "1." / "1)" / "I." prefix → drop punctuation → collapse spaces. */
-    static String normalize(String heading) {
-        String s = NUMBERING.matcher(heading.strip().toLowerCase(Locale.ROOT)).replaceFirst("");
-        return s.replaceAll("\\p{P}+", " ").replaceAll("\\s+", " ").strip();
-    }
-
-    private static String plainText(Node node) {
-        var out = new StringBuilder();
-        node.accept(
-                new AbstractVisitor() {
-                    @Override
-                    public void visit(Text text) {
-                        out.append(text.getLiteral());
-                    }
-
-                    @Override
-                    public void visit(Code code) {
-                        out.append(code.getLiteral());
-                    }
-                });
-        return out.toString();
-    }
 
     private void heading(List<String> errors, Set<String> seen, String field, String value) {
         if (!text(errors, field, value, 5, 120, true)) return;

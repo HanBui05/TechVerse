@@ -46,6 +46,12 @@ describe('MarkdownContent', () => {
     expect(screen.getByText('x').closest('a')?.getAttribute('href') || '').not.toMatch(/^javascript:/)
   })
 
+  it('renders H5 and H6 as styled h4 headings', () => {
+    const { container } = render(<MarkdownContent content={'##### Năm\n\n###### Sáu'} />)
+    expect([...container.querySelectorAll('h4')].map(h => h.textContent)).toEqual(['Năm', 'Sáu'])
+    expect(container.querySelector('h5, h6')).toBeNull()
+  })
+
   it('copies the code and the heading link (current URL + #slug), and reports a clipboard failure in place', async () => {
     const writeText = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied'))
     const user = userEvent.setup() // installs its own clipboard stub, so replace it afterwards
