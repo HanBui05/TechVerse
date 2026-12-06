@@ -15,6 +15,7 @@ Spec: [`topic-icons.md`](topic-icons.md).
 
 - (đã đưa vào spec)
 - 2026-12-06: bản nháp AI hay bị loại chỉ vì `##` lệch dàn ý trong khi nội dung đúng → nới luật khớp H2; vẫn lỗi (`expected 5, found 7`) → bỏ hẳn luật khớp H2, chỉ ghi log số lượng (tác giả tự sửa bản nháp). Người dùng: "sửa hết lỗi heading, không muốn sửa lần nữa" → không luật heading nào được loại bài/dàn ý; tự chỉnh thay vì loại.
+- 2026-12-06: chi trả cho tác giả giữ làm tay (admin chuyển qua VietQR, tự nhập mã sao kê); chưa làm chi hộ payOS hay webhook sao kê (SePay/Casso) (ngoài module).
 - 2026-12-06: giữ Groq (không chuyển Gemini: key còn Free tier, gói Google AI Pro không phải API).
 - 2026-12-06: AI bị nhà cung cấp rate limit (TPM/TPD) → báo thời gian chờ thay vì "đang bận" (ngoài module).
 - 2026-12-06: icon cũ `simple-icons:*` hiện đen (Iconify không có màu thương hiệu; code cũ tô bằng hex của gói) → V25 đổi 21 slug sang `logos:*` có màu (`diagramsdotnet`, `leetcode` giữ nguyên); ô tìm icon bỏ `simple-icons` (chỉ `logos,devicon,lucide`), backend vẫn nhận `simple-icons:`.
