@@ -66,6 +66,12 @@ export function CoursesPage({ language = 'vi', authenticated = false }: { langua
 
   const commit = (patch: Partial<CourseFilter>) => setParams(courseSearch({ ...filter, page: 0, ...patch }))
   const submit = (event: FormEvent) => { event.preventDefault(); commit({ keyword }) }
+  // Live search like the interview list: 250 ms after the last key; replace so typing leaves one history entry.
+  useEffect(() => {
+    if (keyword.trim() === filter.keyword) return
+    const timer = window.setTimeout(() => setParams(courseSearch({ ...filter, page: 0, keyword }), { replace: true }), 250)
+    return () => window.clearTimeout(timer)
+  }, [keyword]) // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = search !== ''
   const field = 'relative min-w-36 flex-1 sm:flex-none [&>[data-slot=native-select-wrapper]]:w-full'
 

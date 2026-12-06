@@ -25,6 +25,9 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-06 — Tìm khi gõ ở Bài tập, Khóa học, Bài viết (ngoài module, người dùng giao thẳng)
+- `/practice`, `/courses`, `/blogs` chỉ tìm khi Enter → thêm tìm sau 250 ms như `/interview` (replace URL; Enter vẫn commit ngay, push history). Người dùng: "đổi luôn cả hai" (Khóa học, Bài viết).
+- Test `PracticeListPage`, `CoursesPage`, `BlogsPage` 26/26, `npm run build` đạt. Chưa kiểm bằng mắt.
 ### 2026-12-06 — Nhắn tin không realtime trên VPS (ngoài module, người dùng giao thẳng)
 - Local: tin đến ngay qua `/ws/messaging` (script + trình duyệt). VPS: socket `101` mở cho cả 2 bên nhưng gửi tin không có frame nào; lần trước socket người nhận bị đóng lúc có tin. Nghi nhiều tiến trình server (danh sách socket nằm trong bộ nhớ, `shortcut:` sẵn có) hoặc server đóng socket khi push.
 - Thêm log INFO/WARN ở `MessageSocketHandler` (mở/đóng socket, push tới bao nhiêu socket, lý do đóng, từ chối handshake) kèm `host/pid`; không ghi ticket/nội dung. `MessageSocketIntegrationTest` 5/5 đạt.
