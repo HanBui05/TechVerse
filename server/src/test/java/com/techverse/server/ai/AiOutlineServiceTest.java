@@ -420,14 +420,15 @@ class AiOutlineServiceTest {
   }
 
   @Test
-  void applicationYamlDefaultsTargetGroqWithoutRetries() throws Exception {
+  void applicationYamlDefaultsTargetGroqWithOneRetry() throws Exception {
     var sources = new MutablePropertySources();
     new YamlPropertySourceLoader().load("app", new ClassPathResource("application.yaml")).forEach(sources::addLast);
     var yaml = new PropertySourcesPropertyResolver(sources);
     assertThat(yaml.getProperty("spring.ai.model.chat")).isEqualTo("none");
     assertThat(yaml.getProperty("spring.ai.openai.base-url")).isEqualTo("https://api.groq.com/openai/v1");
     assertThat(yaml.getProperty("spring.ai.openai.chat.model")).isEqualTo("openai/gpt-oss-120b");
-    assertThat(yaml.getProperty("spring.ai.openai.max-retries")).isEqualTo("0");
+    // One SDK retry, which waits out Groq's retry-after on a 429 (free tier: 8000 tokens/minute).
+    assertThat(yaml.getProperty("spring.ai.openai.max-retries")).isEqualTo("1");
     assertThat(yaml.containsProperty("spring.ai.retry.max-attempts")).isFalse();
     assertThat(yaml.getProperty("spring.ai.openai.chat.reasoning-effort")).isEqualTo("low");
     assertThat(yaml.containsProperty("spring.ai.openai.chat.max-tokens")).isFalse();

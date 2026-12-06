@@ -20,7 +20,8 @@ spring:
       base-url: ${AI_BASE_URL:https://api.groq.com/openai/v1}
       api-key: ${AI_API_KEY:}
       timeout: ${AI_TIMEOUT:60s}
-      max-retries: ${AI_MAX_RETRIES:0}
+      # One retry: the SDK waits out the provider retry-after on 429 (Groq free tier is 8000 tokens/minute).
+      max-retries: ${AI_MAX_RETRIES:1}
       chat:
         model: ${AI_CHAT_MODEL:openai/gpt-oss-120b}
         max-completion-tokens: ${AI_MAX_COMPLETION_TOKENS:8192}
