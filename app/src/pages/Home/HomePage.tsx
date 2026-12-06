@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Code2, C
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { toneFor } from '@/lib/utils'
 import { HeroFloatIcon, SectionHeading } from '../../components/layout/PageHero'
 import { CourseCard, CourseCover, LEVEL_TONE, PriceChip } from '../Courses/courseParts'
@@ -35,12 +36,14 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
   const [topics, setTopics] = useState<InterviewTopicOverview[]>([])
   const [sets, setSets] = useState<PracticeSet[]>([])
   const [slide, setSlide] = useState(0)
+  const [coursesLoaded, setCoursesLoaded] = useState(false)
 
   useEffect(() => {
     let live = true
     publicCourses.list({ topicId: '', tagId: '', level: '', keyword: '', sort: 'NEWEST', page: 0 })
       .then(res => { if (live) setCourses(res.content.slice(0, 6)) })
       .catch(() => {})
+      .finally(() => { if (live) setCoursesLoaded(true) })
     publicInterviews.topics()
       .then(res => { if (live) setTopics(res.slice(0, 6)) })
       .catch(() => {})
@@ -168,6 +171,17 @@ export function HomePage({ t, language }: { t: Translation; language?: Language 
                       {ct('viewCourse')} <ArrowRight className="size-3.5" aria-hidden />
                     </Link>
                   </div>
+                </div>
+              </div>
+            ) : !coursesLoaded ? (
+              // Same shape as the course card, so the slot does not swap content once the list answers.
+              <div aria-busy="true" aria-label={en ? 'Loading courses' : 'Đang tải khóa học'} className="overflow-hidden rounded-2xl border border-border bg-card shadow-md dark:shadow-none">
+                <Skeleton className="aspect-[16/10] w-full rounded-none" />
+                <div className="flex flex-col gap-3 p-5">
+                  <div className="flex justify-between"><Skeleton className="h-5 w-16 rounded-full" /><Skeleton className="h-5 w-16 rounded-full" /></div>
+                  <Skeleton className="h-6 w-3/4" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
                 </div>
               </div>
             ) : (

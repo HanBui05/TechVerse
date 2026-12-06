@@ -25,6 +25,7 @@ import { aiText } from '../../data/aiAssistI18n'
 import { authorActions, authorArticles, changedFields, countImages, imageSources, isManagedImage, removeImage, replaceImage, resolveIssue } from '../../services/articleService'
 import type { ArticleFields, ArticleOption, AuthorArticle, ImageIssue } from '../../types/articles'
 import type { Language } from '../../types/preferences'
+import { BackToTopButton, scrollLabels } from '../../components/BackToTopButton'
 
 const EMPTY: ArticleFields = { title: '', topicId: '', tagIds: [], summary: '', content: '', coverImageUrl: null }
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -432,7 +433,7 @@ export function ArticleEditorPage({ language = 'vi' }: { language?: Language } =
   </section>
 
   return <main className={`tw-page flex w-full flex-col ${isMobile && !readOnly ? 'pb-24' : ''}`}>
-    <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md md:top-0">
+    <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-2.5 px-4 py-3.5 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link to="/author/blogs" onClick={leave('/author/blogs')} className={`inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${touch}`}><ArrowLeft aria-hidden className="size-3.5" />{t('back')}</Link>
@@ -531,5 +532,6 @@ export function ArticleEditorPage({ language = 'vi' }: { language?: Language } =
       </AlertDialogContent>
     </AlertDialog>
     {actions.elements}
+    <BackToTopButton {...scrollLabels(language)} className="bottom-6 max-md:bottom-24" />
   </main>
 }

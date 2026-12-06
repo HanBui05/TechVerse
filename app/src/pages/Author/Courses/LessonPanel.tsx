@@ -15,7 +15,7 @@ import { ApiError } from '../../../services/api/client'
 import { imageSources } from '../../../services/articleService'
 import { authorCourses, lessonChangedFields, videoLink, youtubeId } from '../../../services/courseService'
 import { fieldLabel } from '../AuthorBlogsPage'
-import { CourseAiSheet, type AiLessonDraft } from './CourseAiSheet'
+import { CourseAiSheet, aiSessionKey, type AiLessonDraft } from './CourseAiSheet'
 import { MarkdownComposer } from './MarkdownComposer'
 import type { Guard } from './CourseInfoPanel'
 import type { AuthorCourse, Lesson, LessonFields, LessonWrite } from '../../../types/courses'
@@ -99,6 +99,8 @@ export function LessonPanel({ language, course, lessonId, chapterId, chapterNumb
         // Same key only for a byte-identical retry; a changed body needs a fresh key or the server answers COURSE_KEY_CONFLICT.
         if (createKey.current?.body !== json) createKey.current = { key: crypto.randomUUID(), body: json }
         const saved = await authorCourses.createLesson(course.id, chapterId, body, createKey.current.key)
+        // All new lessons of a chapter share this AI key; clear it or the next new lesson reopens this form.
+        sessionStorage.removeItem(aiSessionKey(course.id, `new:${chapterId}`))
         await onSaved(saved, true)
       }
       setAiDraft(null)

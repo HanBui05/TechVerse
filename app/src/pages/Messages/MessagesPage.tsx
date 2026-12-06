@@ -309,7 +309,7 @@ export function ConversationMessageThread({
                   )}
                   <div
                     className={cn(
-                      'max-w-full overflow-x-auto rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed shadow-2xs',
+                      'min-w-0 max-w-full overflow-x-auto rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed shadow-2xs [overflow-wrap:anywhere]',
                       isMine
                         ? 'rounded-br-sm border-primary/40 bg-primary/15 text-foreground'
                         : 'rounded-bl-sm border-border bg-card text-foreground',
@@ -338,7 +338,7 @@ export function ConversationMessageThread({
           >
             <div
               className={cn(
-                'max-w-full overflow-x-auto rounded-2xl rounded-br-sm border px-3.5 py-2.5 text-sm leading-relaxed',
+                'min-w-0 max-w-full overflow-x-auto rounded-2xl rounded-br-sm border px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere]',
                 item.status === 'failed'
                   ? 'border-danger/60 bg-tone-rose-bg/40 text-foreground'
                   : 'border-primary/30 bg-primary/10 text-foreground opacity-75',
@@ -809,7 +809,7 @@ export function MessagesPage({ language = 'vi' }: { language?: Language }) {
   const canSendNow = canSendInConversation(detail)
 
   return (
-    <main className="tw-page flex h-[calc(100dvh-4rem)] w-full md:h-dvh overflow-hidden bg-background">
+    <main className="tw-page flex h-[calc(100dvh-4rem)] w-full overflow-hidden bg-background">
       {/* Left column: Conversation list */}
       <section
         aria-label={t('title')}

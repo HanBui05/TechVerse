@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { BackToTopButton } from '../../../components/BackToTopButton'
+import { BackToTopButton, scrollLabels } from '../../../components/BackToTopButton'
 import { EmptyState } from '../../../components/EmptyState'
 import { MarkdownContent } from '../../../components/MarkdownContent'
 import { UserAvatar } from '../../../components/UserAvatar'
@@ -640,7 +640,7 @@ export function ModeratorCourseDetailPage({ language = 'vi' }: { language?: Lang
         </div>
       </div>
 
-      <BackToTopButton label={t('backToTop')} className={actions.length ? 'bottom-6 max-md:bottom-24' : 'bottom-6'} />
+      <BackToTopButton downLabel={scrollLabels(language).downLabel} label={t('backToTop')} className={actions.length ? 'bottom-6 max-md:bottom-24' : 'bottom-6'} />
       <ArticleHistorySheet target={historyOpen ? course : null} language={language} title={t('history')} onClose={() => setHistoryOpen(false)} fetchPage={moderatorCourses.history} />
 
       <AlertDialog open={pending !== null} onOpenChange={open => { if (!open && !busy) setPending(null) }}>

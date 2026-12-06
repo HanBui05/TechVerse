@@ -132,20 +132,20 @@ main.tw-page > div:not([class*='sticky']):not([role='dialog']) > :not([class*='s
 /* Smooth staggered reveal for card grids and lists arriving (including right after API fetch) */
 main.tw-page > div > ul:not([role='status']) > li,
 .tv-stagger > * {
-  animation: tv-rise 400ms var(--tv-ease-smooth) backwards;
+  animation: tv-rise 560ms var(--tv-ease-smooth) backwards;
 }
 main.tw-page > div > ul:not([role='status']) > li:nth-child(2),
-.tv-stagger > *:nth-child(2) { animation-delay: 45ms; }
+.tv-stagger > *:nth-child(2) { animation-delay: 65ms; }
 main.tw-page > div > ul:not([role='status']) > li:nth-child(3),
-.tv-stagger > *:nth-child(3) { animation-delay: 90ms; }
+.tv-stagger > *:nth-child(3) { animation-delay: 130ms; }
 main.tw-page > div > ul:not([role='status']) > li:nth-child(4),
-.tv-stagger > *:nth-child(4) { animation-delay: 135ms; }
+.tv-stagger > *:nth-child(4) { animation-delay: 195ms; }
 main.tw-page > div > ul:not([role='status']) > li:nth-child(5),
-.tv-stagger > *:nth-child(5) { animation-delay: 180ms; }
+.tv-stagger > *:nth-child(5) { animation-delay: 260ms; }
 main.tw-page > div > ul:not([role='status']) > li:nth-child(6),
-.tv-stagger > *:nth-child(6) { animation-delay: 225ms; }
+.tv-stagger > *:nth-child(6) { animation-delay: 320ms; }
 main.tw-page > div > ul:not([role='status']) > li:nth-child(n+7),
-.tv-stagger > *:nth-child(n+7) { animation-delay: 250ms; }
+.tv-stagger > *:nth-child(n+7) { animation-delay: 360ms; }
 
 /* Crisp hover lift, warm border highlight, and tactile press on clickable cards */
 a > [data-slot='card'],

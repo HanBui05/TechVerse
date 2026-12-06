@@ -5,7 +5,7 @@ import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { BackToTopButton } from '../../components/BackToTopButton'
+import { BackToTopButton, scrollLabels } from '../../components/BackToTopButton'
 import { EmptyState } from '../../components/EmptyState'
 import { MarkdownContent } from '../../components/MarkdownContent'
 import { courseErrorText, readerCourseText } from '../../data/courseI18n'
@@ -178,7 +178,7 @@ export function CourseLessonPage({ language = 'vi', authenticated = false }: { l
         </div>
       </main>
       {headings.length > 0 && !tutorOpen && <aside className="sticky top-20 hidden h-fit max-h-[calc(100svh-6rem)] w-64 shrink-0 overflow-y-auto rounded-2xl border border-border/80 bg-card p-4 shadow-2xs xl:block dark:shadow-none"><h2 className="mb-2.5 flex items-center gap-2 text-sm font-semibold"><ListTree className="size-4 text-accent-text" aria-hidden />{t('tocTitle')}</h2><nav aria-label={t('tocTitle')}>{toc}</nav></aside>}
-      {!tutorOpen && <BackToTopButton label={language === 'vi' ? 'Lên đầu trang' : 'Back to top'} />}
+      {!tutorOpen && <BackToTopButton downLabel={scrollLabels(language).downLabel} label={language === 'vi' ? 'Lên đầu trang' : 'Back to top'} />}
     </div>}
   </CourseFrame>
 }

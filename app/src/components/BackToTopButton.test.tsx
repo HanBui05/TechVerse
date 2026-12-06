@@ -16,3 +16,17 @@ it('appears only after scrolling down and scrolls back to the top', () => {
   scrollTo(0)
   expect(screen.queryByRole('button', { name: 'Lên đầu trang' })).toBeNull()
 })
+
+it('offers a jump to the bottom while more than a screen is left below, and hides it at the end', () => {
+  const spy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  Object.defineProperty(document.documentElement, 'scrollHeight', { value: 5000, configurable: true })
+  try {
+    render(<BackToTopButton label="Lên đầu trang" downLabel="Xuống cuối trang" />)
+    expect(screen.queryByRole('button', { name: 'Lên đầu trang' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Xuống cuối trang' }))
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ top: 5000 }))
+    scrollTo(5000 - window.innerHeight)
+    expect(screen.queryByRole('button', { name: 'Xuống cuối trang' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Lên đầu trang' })).toBeTruthy()
+  } finally { Object.defineProperty(document.documentElement, 'scrollHeight', { value: 0, configurable: true }) }
+})

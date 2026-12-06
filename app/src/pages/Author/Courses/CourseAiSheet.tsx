@@ -45,6 +45,17 @@ export function CourseAiSheet({ language, open, courseId, lessonKey, title, summ
   const generationId = useRef<string | null>(null)
   const stopped = useRef(false)
   const streaming = run.kind === 'streaming'
+  // Follow the step that just started or answered instead of leaving the Author at the old scroll position.
+  const [outlineRun, setOutlineRun] = useState(0)
+  const errorBox = useRef<HTMLDivElement>(null)
+  const outlineBox = useRef<HTMLElement>(null)
+  const streamBox = useRef<HTMLElement>(null)
+  const resultBox = useRef<HTMLElement>(null)
+  const follow = (box: { current: HTMLElement | null }) => requestAnimationFrame(() => box.current?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }))
+  useEffect(() => { if (error) follow(errorBox) }, [error])
+  useEffect(() => { if (outlineRun) follow(outlineBox) }, [outlineRun])
+  useEffect(() => { if (streaming) follow(streamBox) }, [streaming])
+  useEffect(() => { if (run.kind === 'failed' || run.kind === 'stopped' || completed) follow(resultBox) }, [run.kind, completed])
 
   // A restored completed buffer is trusted again only after its hash is recomputed.
   useEffect(() => {
@@ -73,7 +84,7 @@ export function CourseAiSheet({ language, open, courseId, lessonKey, title, summ
     try {
       const result = await aiAssist.outline({ targetType: 'LESSON', courseId, ...(form.title.trim() ? { title: form.title.trim() } : {}), idea: form.idea.trim(), length: form.length, targetAudience: form.targetAudience.trim() })
       const { title: heading, summary: text, tagIds, suggestedTagIds, sections } = result.outline
-      setOutline({ title: heading, summary: text, tagIds, suggestedTagIds, sections }); setQuota(q => ({ ...q, outline: result.quota })); setCompleted(null); setShowErrors(false)
+      setOutline({ title: heading, summary: text, tagIds, suggestedTagIds, sections }); setQuota(q => ({ ...q, outline: result.quota })); setCompleted(null); setShowErrors(false); setOutlineRun(n => n + 1)
     } catch (e) { fail(e) } finally { setBusy(false) }
   }
 
@@ -128,7 +139,7 @@ export function CourseAiSheet({ language, open, courseId, lessonKey, title, summ
         <DialogDescription className="text-xs text-muted-foreground">{c('aiNote')}</DialogDescription>
       </DialogHeader>
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-6 py-5 [scrollbar-width:thin]">
-        {error && <div role="alert" className="rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">{error}</div>}
+        {error && <div ref={errorBox} role="alert" className="scroll-mt-4 rounded-xl border border-tone-rose-border bg-tone-rose-bg px-4 py-3 text-sm text-danger">{error}</div>}
         <section className="flex flex-col gap-3.5 rounded-xl border border-border bg-background/50 p-4 sm:p-5" aria-label={t('step1')}>
           <h3 className="text-sm font-bold text-foreground">{t('step1')}</h3>
           <div className="flex flex-col gap-1.5"><Label htmlFor="ai-lesson-title" className={label}>{t('titleField')}</Label><Input id="ai-lesson-title" value={form.title} maxLength={255} readOnly={locked} placeholder={language === 'vi' ? 'Để trống nếu muốn AI tự gợi ý...' : 'Leave blank to let AI suggest...'} className={`h-10 rounded-xl bg-card ${touch}`} onChange={e => setField('title', e.target.value)} /></div>
@@ -166,20 +177,20 @@ export function CourseAiSheet({ language, open, courseId, lessonKey, title, summ
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border/70 pt-3">{quotaLine('quotaOutline', quota.outline)}
             <Button className={`rounded-full ${touch}`} disabled={!formValid || locked || quota.outline?.remaining === 0} onClick={() => void generateOutline()}>{busy ? <Loader2 className="animate-spin" /> : <Sparkles />}{busy ? t('generating') : outline ? t('otherOutline') : t('generateOutline')}</Button></div>
         </section>
-        {outline && <section className="flex flex-col gap-3 rounded-xl border border-border bg-background/50 p-4 sm:p-5" aria-label={t('step2')}>
+        {outline && <section ref={outlineBox} className="flex scroll-mt-4 flex-col gap-3 rounded-xl border border-border bg-background/50 p-4 sm:p-5" aria-label={t('step2')}>
           <h3 className="text-sm font-bold text-foreground">{t('step2')}</h3>
           <AiOutlineEditor value={outline} tags={[]} onChange={next => { setOutline(next); setCompleted(null) }} showErrors={showErrors} disabled={locked} language={language} />
         </section>}
-        {streaming && <section className="flex flex-col gap-2.5 rounded-xl border border-primary/40 bg-card p-4">
+        {streaming && <section ref={streamBox} className="flex scroll-mt-4 flex-col gap-2.5 rounded-xl border border-primary/40 bg-card p-4">
           <p role="status" className="inline-flex items-center gap-2 text-sm font-medium text-foreground"><Loader2 aria-hidden className="size-4 animate-spin text-accent-text" />{t('progress', { done, total: run.total, seconds: 120 })}</p>
           <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${streamPct}%` }} /></div>
           {preview(run.text, t('preview'))}
         </section>}
-        {(run.kind === 'stopped' || run.kind === 'failed') && <section className="flex flex-col gap-2">
+        {(run.kind === 'stopped' || run.kind === 'failed') && <section ref={resultBox} className="flex scroll-mt-4 flex-col gap-2">
           <p role={run.kind === 'failed' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${run.kind === 'failed' ? 'border-tone-rose-border bg-tone-rose-bg text-danger' : 'border-tone-slate-border bg-tone-slate-bg text-tone-slate-fg'}`}>{run.kind === 'failed' ? aiErrorText(run.error, language) : t('stopped')}</p>
           {run.text && <details className="text-sm"><summary className={`cursor-pointer text-muted-foreground ${touch}`}>{t('partial')}</summary>{preview(run.text, t('partial'))}</details>}
         </section>}
-        {completed && !streaming && <section className="flex flex-col gap-2 rounded-xl border border-tone-green-border bg-card p-4">
+        {completed && !streaming && <section ref={resultBox} className="flex scroll-mt-4 flex-col gap-2 rounded-xl border border-tone-green-border bg-card p-4">
           <div className="flex items-center gap-2"><h3 className="text-sm font-bold text-foreground">{t('completed')}</h3><Badge tone="green"><CheckCircle2 aria-hidden />{t('verified')}</Badge></div>
           {preview(completed.content, t('preview'))}
         </section>}
