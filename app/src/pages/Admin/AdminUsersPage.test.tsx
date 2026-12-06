@@ -238,6 +238,23 @@ it('offers no role button for an administrator account', async () => {
   expect(within(sheet).queryByRole('button', { name: /quyền kiểm duyệt/ })).toBeNull()
 })
 
+it('does not let an author be granted the moderator role', async () => {
+  stubRoles(['LEARNER', 'AUTHOR'], [])
+  render(<AdminUsersPage />)
+  const { sheet } = await openDetails()
+  expect((within(sheet).getByRole('button', { name: 'Cấp quyền kiểm duyệt' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(within(sheet).getByText('Tác giả không thể làm kiểm duyệt viên.')).toBeTruthy()
+
+  cleanup()
+  const calls: { url: string; init?: RequestInit }[] = []
+  stubRoles(['LEARNER'], calls, () => json({ code: 'AUTHOR_CANNOT_BE_MODERATOR', message: 'An author cannot be granted the moderator role' }, 409))
+  render(<AdminUsersPage />)
+  const { user, sheet: learnerSheet } = await openDetails()
+  await user.click(within(learnerSheet).getByRole('button', { name: 'Cấp quyền kiểm duyệt' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cấp quyền' }))
+  expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toBe('Tác giả không thể làm kiểm duyệt viên.')
+})
+
 it('explains in Vietnamese and English that an administrator account cannot change roles', async () => {
   const refuse = () => json({ code: 'ADMIN_ROLES_IMMUTABLE', message: 'Roles of an administrator account cannot be changed' }, 409)
   stubRoles(['LEARNER'], [], refuse)

@@ -10,6 +10,7 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - Nhánh `feature/topic-icons` (từ `main`) chưa có thay đổi của PR #20 — rebase nếu PR #20 merge trước.
 - Sửa lỗi UI + AI 429 do người dùng giao thẳng (2026-12-06): commit trên nhánh `fix/ui-layout-and-ai-retry` (từ `origin/main`, chưa push), chưa kiểm bằng mắt các trang tác giả/nhắn tin (không đăng nhập được trong phiên).
 - PR có thêm commit giao diện chung (theme mặc định light, sidebar/route chuyển động, cache nginx) có sẵn trong working tree, không thuộc spec này; người dùng bảo commit cùng (2026-12-06).
+- Lỗi admin cấp MODERATOR cho tác giả (người dùng giao thẳng 2026-12-07): xong, commit trên nhánh `fix/author-cannot-be-moderator` (từ `origin/main`, chưa push). Chiều ngược (MODERATOR/ADMIN nộp đơn/được duyệt làm tác giả) chờ người dùng chốt.
 
 ## Quyết định người dùng chưa có trong spec
 
@@ -25,6 +26,12 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-07 — Tài liệu thuyết trình phần C + lỗi cấp Moderator (ngoài module)
+- Viết `docs/thuyet-trinh-han-01-khoa-hoc.md` (chưa track): khóa học, ghi danh, tiến độ, thanh toán payOS, doanh thu và chi trả, bằng lời dễ hiểu, kèm bảng và cột DB.
+- Người dùng phát hiện admin vẫn cấp MODERATOR cho tác giả được (sai luật). Nhánh `fix/author-cannot-be-moderator` (từ `origin/main`): `changeRole` cấp MODERATOR cho người có vai trò AUTHOR hoặc hồ sơ tác giả khác `REJECTED` (PENDING/APPROVED/SUSPENDED) → 409 `AUTHOR_CANNOT_BE_MODERATOR`; kiểm sau khi khóa hàng `users` (cùng khóa với duyệt tác giả). Gỡ MODERATOR khỏi tài khoản đã có cả hai vai trò vẫn được.
+- FE: hộp chi tiết vô hiệu nút "Cấp quyền kiểm duyệt" với tác giả + dòng giải thích; copy lỗi `AUTHOR_CANNOT_BE_MODERATOR` ở `adminErrors.ts`. `AdminUsersPage.test.tsx` 15/15, `npm run build` đạt.
+- Chiều ngược (MODERATOR/ADMIN nộp đơn hoặc được duyệt làm tác giả) chưa có luật trong spec/code → chưa đổi, chờ người dùng chốt.
+- BE: `AdminUserIntegrationTest.authorsCannot*` đỏ đúng lý do (200 thay vì 409) trên service cũ; sau sửa cả lớp 35/35 đạt. Chưa kiểm bằng mắt trên app.
 ### 2026-12-06 — Nhắn tin realtime: log Railway (ngoài module)
 - Railway 1 replica (cùng `host/pid`), socket hay đóng `1011` (lỗi đường truyền, không phải "closed on push"); gửi tin **không có dòng "Messaging event" nào** → bước đẩy sự kiện không chạy hoặc bị treo.
 - Giả thuyết: sender dùng virtual thread (Java 21), ghi WebSocket chặn trong `synchronized` của Tomcat ghim carrier; container ít CPU → treo mọi sự kiện. Đổi sang cached pool luồng thường; thêm log ở `push` và `handleTransportError`.
