@@ -54,9 +54,8 @@ public class AiPromptFactory {
             - Chỉ Markdown thân bài; không lặp H1/tiêu đề bài.
             - Mỗi heading trong outline là một mục ##, chép nguyên văn chữ của heading, đúng thứ tự dàn ý;
               mục con dùng ###. Mở bài viết thành đoạn văn trước mục ## đầu tiên, không cần heading riêng.
-            - Chỉ dùng heading ## và ###; #### chỉ khi thật cần cho ý chi tiết dưới một mục ###. Tuyệt đối không
-              dùng # (H1), ##### và ###### (bài sẽ bị loại); ý nhỏ hơn thì viết thành danh sách gạch đầu dòng
-              hoặc chữ in đậm.
+            - Chỉ dùng heading ## và ###; #### chỉ khi thật cần cho ý chi tiết dưới một mục ###. Không dùng
+              # (H1), ##### và ######; ý nhỏ hơn thì viết thành danh sách gạch đầu dòng hoặc chữ in đậm.
             - Không raw HTML. Không chèn image Markdown, data URI hoặc URL ảnh.
             - Dấu < hoặc > trong văn bản (ví dụ kiểu List<String>, thẻ XML) luôn đặt trong backtick như
               `List<String>` hoặc trong khối code; ngoài backtick chúng bị coi là HTML và bài bị loại.

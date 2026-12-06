@@ -211,6 +211,30 @@ class AiOutlineServiceTest {
   }
 
   @Test
+  void messyHeadingsAreTidiedInsteadOfRepaired() {
+    var sections = new java.util.ArrayList<Map<String, Object>>();
+    sections.add(Map.of("heading", "## 1. JWT giải quyết vấn đề gì?",
+        "subsections", List.of("### Cấu trúc token", "cấu trúc token", "Ok", "Header", "Payload", "Chữ ký", "Thừa")));
+    sections.add(Map.of("heading", "x".repeat(130), "subsections", List.of()));
+    sections.add(Map.of("heading", "JWT giải quyết vấn đề gì?", "subsections", List.of()));
+    sections.add(Map.of("heading", "API", "subsections", List.of()));
+    for (int i = 1; i <= 8; i++) sections.add(Map.of("heading", "Mục số " + i, "subsections", List.of()));
+    @SuppressWarnings("unchecked")
+    Map<String, Object> out0 = JSON.readValue(validJson(List.of()), Map.class);
+    out0.put("sections", sections);
+    reply(JSON.writeValueAsString(out0));
+    var result = service(model).outline(actor, parsed(request()));
+    assertThat(prompts).hasSize(1);
+    var out = result.body().sections();
+    assertThat(out).hasSize(8);
+    assertThat(out.get(0).heading()).isEqualTo("1. JWT giải quyết vấn đề gì?");
+    assertThat(out.get(0).subsections()).containsExactly("Cấu trúc token", "Header", "Payload", "Chữ ký");
+    assertThat(out.get(1).heading()).hasSize(120);
+    assertThat(out.get(2).heading()).isEqualTo("JWT giải quyết vấn đề gì?");
+    assertThat(out.get(3).heading()).isEqualTo("Mục số 1");
+  }
+
+  @Test
   void validOutputKeepsAuthorTagsAndReturnsQuota() {
     reply(validJson(List.of(spring.getId())));
     var result = service(model).outline(actor, parsed(request()));

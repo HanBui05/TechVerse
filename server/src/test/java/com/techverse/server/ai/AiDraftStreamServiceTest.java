@@ -435,7 +435,7 @@ class AiDraftStreamServiceTest {
 
   @Test
   void invalidFinalMarkdownIsAnErrorNotCompleted() {
-    provider = Flux.fromIterable(chunks(CONTENT + "\n##### Sâu quá\n", "STOP"));
+    provider = Flux.fromIterable(chunks(CONTENT + "\n```java script\nSâu quá\n```\n", "STOP"));
     var e = run();
     assertError(e, ErrorCode.AI_OUTPUT_INVALID);
     verify(receipts, never()).save(any(), any(), any());
@@ -652,10 +652,10 @@ class AiDraftStreamServiceTest {
 
   @Test
   void invalidFinalMarkdownLogsTheBrokenRuleButNoContent() {
-    provider = Flux.fromIterable(chunks(CONTENT + "\n##### Sâu quá\n", "STOP"));
+    provider = Flux.fromIterable(chunks(CONTENT + "\n```java script\nSâu quá\n```\n", "STOP"));
     run();
     var warnings = warnings();
-    assertThat(warnings).anyMatch(l -> l.contains("found H5"));
+    assertThat(warnings).anyMatch(l -> l.contains("a code fence language must match"));
     assertThat(String.join("\n", warnings)).doesNotContain("Sâu quá", "Đoạn mở");
   }
 

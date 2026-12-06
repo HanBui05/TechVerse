@@ -84,14 +84,8 @@ public class AiGeneratedContentValidator {
                         new AbstractVisitor() {
                             @Override
                             public void visit(Heading heading) {
+                                // Any level is fine: the reader renders # as h2 and #####/###### as h4.
                                 if (heading.getLevel() == 2) h2[0]++;
-                                else if (heading.getLevel() != 3 && heading.getLevel() != 4)
-                                    errors.add(
-                                            "only ##, ### and #### headings are allowed (found H"
-                                                    + heading.getLevel()
-                                                    + ")");
-                                else if (h2[0] == 0)
-                                    errors.add("### and #### must come after a ## heading");
                             }
 
                             @Override

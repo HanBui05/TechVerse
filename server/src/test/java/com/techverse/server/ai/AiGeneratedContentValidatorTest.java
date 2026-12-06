@@ -175,19 +175,11 @@ class AiGeneratedContentValidatorTest {
   }
 
   @Test
-  void onlyH2ToH4AreAllowedAndH3H4NeedAPrecedingH2() {
-    assertThat(checkDraft("# Tiêu đề\n\n" + draft(""))).isNotEmpty();
-    assertThat(checkDraft(draft("\n##### Sâu quá\n"))).isNotEmpty();
-    // Models keep adding an H4 under an H3; the reader renders it, so it is accepted.
-    assertThat(checkDraft(draft("\n#### Chi tiết\n"))).isEmpty();
-    assertThat(checkDraft("### Mồ côi\n\n" + draft(""))).isNotEmpty();
-    assertThat(checkDraft("#### Mồ côi\n\n" + draft(""))).isNotEmpty();
-  }
-
-  @Test
-  void headingErrorNamesTheOffendingLevel() {
-    assertThat(checkDraft(draft("\n##### Sâu quá\n"))).anyMatch(e -> e.contains("found H5"));
-    assertThat(checkDraft("# Tiêu đề\n\n" + draft(""))).anyMatch(e -> e.contains("found H1"));
+  void anyHeadingLevelOrPlacementIsAccepted() {
+    // The reader renders # as h2 and #####/###### as h4, so heading shape never rejects a draft.
+    assertThat(checkDraft("# Tiêu đề\n\n" + draft(""))).isEmpty();
+    assertThat(checkDraft(draft("\n#### Chi tiết\n\n##### Sâu\n\n###### Sâu nữa\n"))).isEmpty();
+    assertThat(checkDraft("### Mồ côi\n\n#### Mồ côi\n\n" + draft(""))).isEmpty();
   }
 
   @Test

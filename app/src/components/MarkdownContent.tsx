@@ -101,7 +101,7 @@ function markdownComponents({ imageAllowed, imagePlaceholder = '', anchors, lang
     </Tag>
   }
   return {
-    h1: heading(1), h2: heading(2), h3: heading(3), h4: heading(4),
+    h1: heading(1), h2: heading(2), h3: heading(3), h4: heading(4), h5: heading(4), h6: heading(4),
     table: ({ node, ...props }) => <div className="my-6 max-w-full overflow-x-auto rounded-xl border border-border" tabIndex={0} role="region" aria-label={t('table')}><table {...props} /></div>,
     pre: ({ node, children, ...props }) => {
       const code = node?.children.find(child => child.type === 'element' && child.tagName === 'code')
