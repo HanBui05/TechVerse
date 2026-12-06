@@ -435,7 +435,7 @@ class AiDraftStreamServiceTest {
 
   @Test
   void invalidFinalMarkdownIsAnErrorNotCompleted() {
-    provider = Flux.fromIterable(chunks(CONTENT.replace("## Kết luận nhanh", "Kết luận nhanh"), "STOP"));
+    provider = Flux.fromIterable(chunks(CONTENT + "\n##### Sâu quá\n", "STOP"));
     var e = run();
     assertError(e, ErrorCode.AI_OUTPUT_INVALID);
     verify(receipts, never()).save(any(), any(), any());
@@ -652,11 +652,11 @@ class AiDraftStreamServiceTest {
 
   @Test
   void invalidFinalMarkdownLogsTheBrokenRuleButNoContent() {
-    provider = Flux.fromIterable(chunks(CONTENT.replace("## Kết luận nhanh", "Kết luận nhanh"), "STOP"));
+    provider = Flux.fromIterable(chunks(CONTENT + "\n##### Sâu quá\n", "STOP"));
     run();
     var warnings = warnings();
-    assertThat(warnings).anyMatch(l -> l.contains("## headings must match the outline"));
-    assertThat(String.join("\n", warnings)).doesNotContain("Kết luận nhanh", "Đoạn mở");
+    assertThat(warnings).anyMatch(l -> l.contains("found H5"));
+    assertThat(String.join("\n", warnings)).doesNotContain("Sâu quá", "Đoạn mở");
   }
 
   @Test
