@@ -893,6 +893,39 @@ class AdminUserIntegrationTest {
 	}
 
 	@Test
+	void authorsCannotBeGrantedModeratorButAnExistingModeratorRoleCanStillBeRemoved() throws Exception {
+		String adminAccessToken = loginAndGetAccessToken("admin@example.com");
+		UUID approvedAuthorId = saveLocalUser("Approved Author", "approved.author@example.com", true);
+		assignRole(approvedAuthorId, RoleName.AUTHOR);
+		createAuthorProfile(approvedAuthorId, "APPROVED");
+		UUID suspendedAuthorId = saveLocalUser("Suspended Author", "suspended.author@example.com", true);
+		assignRole(suspendedAuthorId, RoleName.AUTHOR);
+		createAuthorProfile(suspendedAuthorId, "SUSPENDED");
+		UUID roleOnlyAuthorId = saveLocalUser("Role Only Author", "role.only.author@example.com", true);
+		assignRole(roleOnlyAuthorId, RoleName.AUTHOR);
+		UUID rejectedApplicantId = saveLocalUser("Rejected Applicant", "rejected.applicant@example.com", true);
+		createAuthorProfile(rejectedApplicantId, "REJECTED");
+
+		for (UUID author : List.of(approvedAuthorId, suspendedAuthorId, roleOnlyAuthorId, pendingAuthorId)) {
+			mockMvc.perform(roleRequest("PUT", adminAccessToken, author, "MODERATOR"))
+					.andExpect(status().isConflict())
+					.andExpect(jsonPath("$.code").value("AUTHOR_CANNOT_BE_MODERATOR"));
+			assertThat(countRole(author, RoleName.MODERATOR)).isZero();
+		}
+
+		// A rejected application is not an author profile in effect.
+		mockMvc.perform(roleRequest("PUT", adminAccessToken, rejectedApplicantId, "MODERATOR"))
+				.andExpect(status().isOk());
+		assertThat(countRole(rejectedApplicantId, RoleName.MODERATOR)).isEqualTo(1);
+
+		// Accounts that already hold both roles must stay fixable.
+		assignRole(approvedAuthorId, RoleName.MODERATOR);
+		mockMvc.perform(roleRequest("DELETE", adminAccessToken, approvedAuthorId, "MODERATOR"))
+				.andExpect(status().isOk());
+		assertThat(countRole(approvedAuthorId, RoleName.MODERATOR)).isZero();
+	}
+
+	@Test
 	void rolesOfAnAdministratorAccountCannotBeChangedIncludingTheCallersOwn() throws Exception {
 		String adminAccessToken = loginAndGetAccessToken("admin@example.com");
 

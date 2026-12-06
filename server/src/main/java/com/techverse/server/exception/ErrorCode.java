@@ -110,6 +110,7 @@ public enum ErrorCode {
 	LAST_ACTIVE_ADMIN_CANNOT_BE_LOCKED(HttpStatus.CONFLICT, "LAST_ACTIVE_ADMIN_CANNOT_BE_LOCKED", "At least one active administrator must remain"),
 	ROLE_NOT_ASSIGNABLE(HttpStatus.BAD_REQUEST, "ROLE_NOT_ASSIGNABLE", "Only the moderator role can be changed here"),
 	ADMIN_ROLES_IMMUTABLE(HttpStatus.CONFLICT, "ADMIN_ROLES_IMMUTABLE", "Roles of an administrator account cannot be changed"),
+	AUTHOR_CANNOT_BE_MODERATOR(HttpStatus.CONFLICT, "AUTHOR_CANNOT_BE_MODERATOR", "An author cannot be granted the moderator role"),
 	AUTHOR_PROFILE_ALREADY_EXISTS(HttpStatus.CONFLICT, "AUTHOR_PROFILE_ALREADY_EXISTS", "Author profile application already exists"),
 	AUTHOR_APPLICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "AUTHOR_APPLICATION_NOT_FOUND", "Author application not found"),
 	AUTHOR_APPLICATION_ALREADY_REVIEWED(HttpStatus.CONFLICT, "AUTHOR_APPLICATION_ALREADY_REVIEWED", "Only pending applications can be reviewed"),

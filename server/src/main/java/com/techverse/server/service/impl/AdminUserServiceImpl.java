@@ -200,6 +200,13 @@ public class AdminUserServiceImpl implements AdminUserService {
 		}
 
 		if (grant) {
+			// Read under the users row lock, so it serializes with author approval (which locks the same row).
+			boolean author = hasRole(user, RoleName.AUTHOR) || authorProfileRepository.findByUser_Id(userId)
+					.filter(profile -> profile.getStatus() != AuthorProfileStatus.REJECTED)
+					.isPresent();
+			if (author) {
+				throw new CustomException(ErrorCode.AUTHOR_CANNOT_BE_MODERATOR);
+			}
 			if (!hasRole(user, role)) {
 				user.addRole(roleRepository.findByName(role)
 						.orElseThrow(() -> new CustomException(ErrorCode.INTERNAL_ERROR)));

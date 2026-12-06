@@ -15,6 +15,7 @@ const byCode: Record<string, Copy> = {
   LAST_ACTIVE_ADMIN_CANNOT_BE_LOCKED: { vi: 'Phải còn ít nhất một quản trị viên đang hoạt động.', en: 'At least one active administrator must remain.' },
   ROLE_NOT_ASSIGNABLE: { vi: 'Vai trò này không thể thay đổi tại đây.', en: 'This role cannot be changed here.' },
   ADMIN_ROLES_IMMUTABLE: { vi: 'Không thể đổi vai trò của tài khoản quản trị.', en: "Administrator accounts' roles cannot be changed." },
+  AUTHOR_CANNOT_BE_MODERATOR: { vi: 'Tác giả không thể làm kiểm duyệt viên.', en: 'An author cannot be a moderator.' },
   AUTHOR_APPLICATION_NOT_FOUND: { vi: 'Không tìm thấy hồ sơ tác giả.', en: 'Author application not found.' },
   AUTHOR_APPLICATION_ALREADY_REVIEWED: { vi: 'Hồ sơ này đã được xét duyệt.', en: 'This application has already been reviewed.' },
   AUTHOR_APPLICATION_STALE_VERSION: { vi: 'Hồ sơ đã thay đổi. Hãy tải lại rồi thử lại.', en: 'The application has changed. Reload it and try again.' },

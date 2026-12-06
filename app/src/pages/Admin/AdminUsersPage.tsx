@@ -59,6 +59,12 @@ function roleTone(value: string): BadgeTone {
   }
 }
 
+// Mirrors the backend rule AUTHOR_CANNOT_BE_MODERATOR: an AUTHOR role or an application that is not rejected.
+function isAuthor(user: User) {
+  const status = user.authorProfile?.status ?? user.authorProfileStatus
+  return user.roles.includes('AUTHOR') || (status != null && status !== 'REJECTED')
+}
+
 export function AdminUsersPage({ language = 'vi' }: { language?: Language } = {}) {
   const t = (message: string) => managementText(message, language)
   const vi = language === 'vi'
@@ -534,6 +540,16 @@ export function AdminUsersPage({ language = 'vi' }: { language?: Language } = {}
                       <ShieldMinus />
                       {vi ? 'Gỡ quyền kiểm duyệt' : 'Remove moderator role'}
                     </Button>
+                  ) : isAuthor(selected) ? (
+                    <>
+                      <span id="admin-author-not-moderator" className="self-center text-xs text-muted-foreground">
+                        {vi ? 'Tác giả không thể làm kiểm duyệt viên.' : 'An author cannot be a moderator.'}
+                      </span>
+                      <Button variant="outline" disabled className={touch} aria-describedby="admin-author-not-moderator">
+                        <ShieldPlus />
+                        {vi ? 'Cấp quyền kiểm duyệt' : 'Grant moderator role'}
+                      </Button>
+                    </>
                   ) : (
                     <Button variant="outline" disabled={loading} className={touch} onClick={() => setPendingRole(true)}>
                       <ShieldPlus />
