@@ -200,9 +200,18 @@ class AiGeneratedContentValidatorTest {
   }
 
   @Test
-  void wrongH2CountOrOrderIsAnError() {
-    assertThat(checkDraft(draft("\n## Mục thừa\n"))).isNotEmpty();
-    assertThat(checkDraft(draft("").replace("## Kết luận", "Kết luận"))).isNotEmpty();
+  void extraOrRewordedH2sAreAcceptedWhenTheOutlineIsStillCoveredInOrder() {
+    // Models add intro/conclusion sections or polish heading wording; the content still follows the outline.
+    assertThat(checkDraft("## Giới thiệu\n\nMở.\n\n" + draft("\n## Tài liệu tham khảo\n"))).isEmpty();
+    assertThat(checkDraft(draft("").replace("## Refresh token", "## Refresh token hoạt động thế nào"))).isEmpty();
+    String reworded = draft("").replace("## Refresh token", "## Làm mới phiên đăng nhập");
+    assertThat(checkDraft(reworded)).isEmpty();
+  }
+
+  @Test
+  void missingOrReorderedOutlineH2IsAnErrorWithCounts() {
+    assertThat(checkDraft(draft("").replace("## Kết luận", "Kết luận")))
+        .anyMatch(e -> e.contains("expected 3, found 2"));
     String swapped = draft("")
         .replace("## Refresh token", "## TMP")
         .replace("## Kết luận", "## Refresh token")

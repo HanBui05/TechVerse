@@ -6,13 +6,14 @@ Spec: [`topic-icons.md`](topic-icons.md).
 
 - **Task tiếp:** (không có) — module xong, PR Task 1 + 2 đã mở, chờ CI và người dùng merge · Giao diện: Không
 - Task 1 đã nhận (2026-12-06); Task 2 đã nhận (2026-12-06); spec đã đồng bộ.
-- Nhánh `fix/ai-draft-allow-h4`: sửa AI (H4, `<>` trần, fence không ngôn ngữ) đã commit + mở PR, chờ CI và người dùng merge. Rate limit Groq 8000 TPM: phương án đã trình bày, người dùng tạm bỏ qua (2026-12-06).
+- Nhánh `fix/ai-draft-allow-h4`: sửa AI (H4, `<>` trần, fence không ngôn ngữ) đã commit + mở PR, chờ CI và người dùng merge. Nới luật khớp `##` bản nháp: đã commit vào nhánh này (chưa push). Rate limit Groq 8000 TPM: phương án đã trình bày, người dùng tạm bỏ qua (2026-12-06).
 - Nhánh `feature/topic-icons` (từ `main`) chưa có thay đổi của PR #20 — rebase nếu PR #20 merge trước.
 - PR có thêm commit giao diện chung (theme mặc định light, sidebar/route chuyển động, cache nginx) có sẵn trong working tree, không thuộc spec này; người dùng bảo commit cùng (2026-12-06).
 
 ## Quyết định người dùng chưa có trong spec
 
 - (đã đưa vào spec)
+- 2026-12-06: bản nháp AI hay bị loại chỉ vì `##` lệch dàn ý trong khi nội dung đúng → nới luật khớp H2 (thêm mục, đổi chữ heading được; thiếu/đảo mục dàn ý vẫn loại).
 - 2026-12-06: icon cũ `simple-icons:*` hiện đen (Iconify không có màu thương hiệu; code cũ tô bằng hex của gói) → V25 đổi 21 slug sang `logos:*` có màu (`diagramsdotnet`, `leetcode` giữ nguyên); ô tìm icon bỏ `simple-icons` (chỉ `logos,devicon,lucide`), backend vẫn nhận `simple-icons:`.
 
 ## Câu hỏi mở cho người dùng
@@ -20,6 +21,10 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-06 — Bản nháp AI bị loại vì `##` lệch dàn ý: nới luật (ngoài module)
+- Log production: `## headings must match the outline in count and order` sau 7 giây (model viết đủ, chỉ heading lệch).
+- Lệch khác spec (`ai-assist.md`: H2 khớp dàn ý cả số lượng và thứ tự): `validateDraft` nay đạt khi mọi H2 dàn ý xuất hiện đúng thứ tự (so `normalize` bằng nhau hoặc chứa nhau, cho phép thêm `##`), hoặc cùng số lượng và không mục nào nằm ở chỗ của mục dàn ý khác (đổi chữ). Lỗi ghi `expected N, found M`. Prompt bảo chép nguyên văn heading, mở bài là đoạn văn.
+- TDD: `extraOrRewordedH2s…` + `missingOrReorderedOutlineH2…` đỏ rồi xanh; `AiGeneratedContentValidatorTest` 19 + `AiPromptFactoryTest` 10 xanh. Hai ca của `AiDraftStreamServiceTest` (`invalidFinalMarkdown…`) đổi sang bỏ một `##` (đổi chữ nay hợp lệ); `ai.*` 154 ca xanh. Chưa thử model thật.
 ### 2026-12-06 — Chạy thử AI với Groq thật (ngoài module)
 - File test tạm `server/src/test/java/.../ai/LiveModel.java`, `ai/LiveArticleAiTest.java`, `exercise/LiveExerciseAiTest.java`, `interview/LiveInterviewAiTest.java` (bỏ qua khi thiếu `AI_API_KEY`): đã xóa, không commit. Kết quả ghi ở `server/build/live/`.
 - Lượt 1: dàn ý luôn `AI_OUTPUT_INVALID` khi tiêu đề người dùng có `List<T>` (model chép nguyên title, `plain()` coi `<T>` là HTML, sửa lại vẫn thế; lưu bài không chặn, FE hiện title/summary dạng chữ). Groq key là gói free 8000 TPM → 18/24 ca 429. Lượt 2 có giãn cách đang chạy.
