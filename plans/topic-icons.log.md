@@ -25,6 +25,11 @@ Spec: [`topic-icons.md`](topic-icons.md).
 - (không có — xem "Diễn giải chờ chốt" trong spec)
 
 ## Nhật ký phiên
+### 2026-12-06 — Nhắn tin realtime: log Railway (ngoài module)
+- Railway 1 replica (cùng `host/pid`), socket hay đóng `1011` (lỗi đường truyền, không phải "closed on push"); gửi tin **không có dòng "Messaging event" nào** → bước đẩy sự kiện không chạy hoặc bị treo.
+- Giả thuyết: sender dùng virtual thread (Java 21), ghi WebSocket chặn trong `synchronized` của Tomcat ghim carrier; container ít CPU → treo mọi sự kiện. Đổi sang cached pool luồng thường; thêm log ở `push` và `handleTransportError`.
+- Kiểm: `MessageSocketIntegrationTest` 5/5 + `ConversationIntegrationTest` 4/4 đạt. Chưa xác nhận trên Railway (không tái hiện được ở local).
+- PR #33 conflict ở file log này (2 mục cùng chèn đầu "Nhật ký phiên") → merge `main` vào nhánh, giữ cả hai mục.
 ### 2026-12-06 — Nhắn tin không realtime trên VPS (ngoài module, người dùng giao thẳng)
 - Local: tin đến ngay qua `/ws/messaging` (script + trình duyệt). VPS: socket `101` mở cho cả 2 bên nhưng gửi tin không có frame nào; lần trước socket người nhận bị đóng lúc có tin. Nghi nhiều tiến trình server (danh sách socket nằm trong bộ nhớ, `shortcut:` sẵn có) hoặc server đóng socket khi push.
 - Thêm log INFO/WARN ở `MessageSocketHandler` (mở/đóng socket, push tới bao nhiêu socket, lý do đóng, từ chối handshake) kèm `host/pid`; không ghi ticket/nội dung. `MessageSocketIntegrationTest` 5/5 đạt.
