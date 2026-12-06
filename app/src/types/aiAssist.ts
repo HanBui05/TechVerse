@@ -15,4 +15,4 @@ export type AiStreamEvent =
   | { type: 'delta'; text: string }
   | { type: 'completed'; generationId: string; validated: boolean; contentBytes: number; contentSha256: string; quotaRemaining: number | null }
   | { type: 'cancelled'; generationId: string; reason: string; quotaRemaining: number | null }
-  | { type: 'error'; generationId: string; code: string; message: string; retryable: boolean; quotaRemaining: number | null }
+  | { type: 'error'; generationId: string; code: string; message: string; retryable: boolean; quotaRemaining: number | null; retryAfterSeconds?: number | null }

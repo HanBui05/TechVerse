@@ -1,6 +1,6 @@
 import { ApiError } from '../services/api/client'
 import type { Language } from '../types/preferences'
-import { aiErrorText } from './aiAssistI18n'
+import { aiErrorText, providerWaitText } from './aiAssistI18n'
 import { moderatorCopy } from './articleI18n'
 
 type Copy = { vi: string; en: string }
@@ -334,7 +334,9 @@ const tutorFinal = new Set<keyof TutorCopy>(['truncated', 'notReady', 'noText', 
 export function tutorError(error: unknown, language: Language) {
   const t = tutorText(language)
   if (error instanceof ApiError && error.status === 401) return { text: t('signIn'), retry: false, login: true }
-  const code = typeof error === 'string' ? error : error instanceof ApiError ? error.code ?? '' : ''
+  const wait = providerWaitText(error, language)
+  if (wait) return { text: wait, retry: true, login: false }
+  const code = typeof error === 'string' ? error : (error as { code?: string } | null)?.code ?? ''
   const key = tutorKeys[code] ?? 'unavailable'
   return { text: t(key), retry: !tutorFinal.has(key), login: false }
 }

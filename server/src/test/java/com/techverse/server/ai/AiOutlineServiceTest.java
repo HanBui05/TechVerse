@@ -373,10 +373,12 @@ class AiOutlineServiceTest {
 
   @Test
   void providerFailureIsMappedAndRefunded() {
-    replies.add(RateLimitException.builder().headers(Headers.builder().build()).error(Optional.empty()).build());
+    replies.add(RateLimitException.builder().headers(Headers.builder().put("retry-after", "514").build()).error(Optional.empty()).build());
     assertThatThrownBy(() -> service(model).outline(actor, parsed(request())))
-        .extracting(e -> ((CustomException) e).getErrorCode())
-        .isEqualTo(ErrorCode.AI_PROVIDER_RATE_LIMITED);
+        .isInstanceOfSatisfying(CustomException.class, e -> {
+          assertThat(e.getErrorCode()).isEqualTo(ErrorCode.AI_PROVIDER_RATE_LIMITED);
+          assertThat(e.getRetryAfterSeconds()).isEqualTo(514L);
+        });
     verify(limits).refund(reservation);
   }
 

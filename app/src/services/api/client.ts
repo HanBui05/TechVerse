@@ -1,12 +1,14 @@
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/+$/, '')
 
-type ApiEnvelope<T> = { status: number; message: string; code?: string; data: T }
+type ApiEnvelope<T> = { status: number; message: string; code?: string; retryAfterSeconds?: number | null; data: T }
 
 export class ApiError extends Error {
   status: number
   // Backend ErrorCode (e.g. TOPIC_EXISTED); the UI translates by code because `message` is always English.
   code?: string
-  constructor(message: string, status: number, code?: string) { super(message); this.status = status; this.code = code }
+  // Seconds the AI provider asked to wait (AI_PROVIDER_RATE_LIMITED only).
+  retryAfterSeconds?: number
+  constructor(message: string, status: number, code?: string, retryAfterSeconds?: number) { super(message); this.status = status; this.code = code; this.retryAfterSeconds = retryAfterSeconds }
 }
 
 let accessToken = sessionStorage.getItem('techverse-access-token')
@@ -68,7 +70,7 @@ export async function requestRaw(path: string, options: RequestInit = {}, retry 
 // Unwrap the ApiResponse envelope, or throw ApiError with the backend code.
 export async function readEnvelope<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => null) as ApiEnvelope<T> | null
-  if (!response.ok) throw new ApiError(body?.message || 'Request failed', response.status, body?.code)
+  if (!response.ok) throw new ApiError(body?.message || 'Request failed', response.status, body?.code, body?.retryAfterSeconds ?? undefined)
   return body?.data as T
 }
 

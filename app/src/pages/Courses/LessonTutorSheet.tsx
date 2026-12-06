@@ -108,7 +108,7 @@ export function LessonTutor({ courseId, lessonId, language, authenticated, hasTe
         else if (event.type === 'delta') patch(turn => ({ answer: turn.answer + event.text }))
         else {
           ended = true
-          if (event.type === 'error') fail(event.code); else patch({ status: event.type === 'completed' ? 'done' : 'stopped' })
+          if (event.type === 'error') fail(event); else patch({ status: event.type === 'completed' ? 'done' : 'stopped' })
           if (event.type !== 'error' || event.code !== 'AI_QUOTA_EXCEEDED') remainingNow(event.quotaRemaining)
         }
       }, opened => { if (opened) writeQuota(opened) })

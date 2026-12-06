@@ -187,16 +187,22 @@ public class LessonTutorService {
         }
 
         synchronized void failed(Throwable t) {
-            fail(providerErrors.map(t).getErrorCode());
+            CustomException mapped = providerErrors.map(t);
+            fail(mapped.getErrorCode(), mapped.getRetryAfterSeconds());
         }
 
         /** Refunds the use: the provider or the output failed, not the learner. */
         synchronized void fail(ErrorCode code) {
+            fail(code, null);
+        }
+
+        synchronized void fail(ErrorCode code, Long retryAfterSeconds) {
             if (!end(code.getCode())) return;
             Quota after = limits.refund(g.reservation());
             send(
                     new AiStreamEvent.Error(
-                            g.id(), code.getCode(), code.getMessage(), true, after == null ? null : after.remaining()));
+                            g.id(), code.getCode(), code.getMessage(), true, after == null ? null : after.remaining(),
+                            retryAfterSeconds));
             emitter.complete();
         }
 

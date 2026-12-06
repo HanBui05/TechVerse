@@ -18,7 +18,24 @@ public class AiProviderExceptionMapper {
 
     public CustomException map(Throwable failure) {
         if (failure instanceof CustomException custom) return custom;
-        return new CustomException(code(failure));
+        ErrorCode code = code(failure);
+        return new CustomException(code, null, code == ErrorCode.AI_PROVIDER_RATE_LIMITED ? retryAfter(failure) : null);
+    }
+
+    /** Only the numeric retry-after header is kept: how long the provider asked us to wait, in whole seconds. */
+    private Long retryAfter(Throwable failure) {
+        for (Throwable t = failure; t != null; t = t.getCause()) {
+            if (t instanceof OpenAIServiceException service) {
+                try {
+                    double seconds = Double.parseDouble(service.headers().values("retry-after").stream().findFirst().orElse(""));
+                    return seconds > 0 && seconds < 86_400 ? (long) Math.ceil(seconds) : null;
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+            }
+            if (t.getCause() == t) break;
+        }
+        return null;
     }
 
     private ErrorCode code(Throwable failure) {

@@ -44,3 +44,13 @@ it('has the same keys in vi and en and interpolates values', () => {
   expect(aiText('vi')('quota', { remaining: 4, limit: 5 })).toContain('4/5')
   expect(aiText('en')('quota', { remaining: 4, limit: 5 })).toContain('4/5')
 })
+
+it('tells how long to wait when the AI provider is rate limited, by HTTP error or SSE event', () => {
+  const limited = (s: number) => new ApiError('x', 503, 'AI_PROVIDER_RATE_LIMITED', s)
+  expect(aiErrorText(limited(514), 'vi')).toBe('Dịch vụ AI đã hết hạn mức trong ngày. Hãy thử lại sau 8 phút 34 giây.')
+  expect(aiErrorText(limited(514), 'en')).toBe('The AI service has reached its daily limit. Try again in 8 min 34 s.')
+  expect(aiErrorText({ code: 'AI_PROVIDER_RATE_LIMITED', retryAfterSeconds: 20 }, 'vi')).toBe('Dịch vụ AI đã chạm giới hạn mỗi phút. Hãy thử lại sau 20 giây.')
+  expect(aiErrorText({ code: 'AI_PROVIDER_RATE_LIMITED', retryAfterSeconds: 3660 }, 'vi')).toBe('Dịch vụ AI đã hết hạn mức trong ngày. Hãy thử lại sau 1 giờ 1 phút.')
+  expect(aiErrorText({ code: 'AI_PROVIDER_RATE_LIMITED', retryAfterSeconds: null }, 'vi')).toBe('Dịch vụ AI đang bận. Hãy thử lại sau.')
+  expect(aiErrorText({ code: 'AI_TIMEOUT', retryAfterSeconds: null }, 'en')).toBe('AI took too long to respond. Try again.')
+})

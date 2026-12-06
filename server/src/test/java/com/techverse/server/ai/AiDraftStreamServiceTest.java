@@ -465,8 +465,10 @@ class AiDraftStreamServiceTest {
   void providerErrorsAreMappedToGenericCodes() {
     provider = Flux.concat(
         Flux.just(chunk("## JWT", null)),
-        Flux.error(RateLimitException.builder().headers(Headers.builder().build()).build()));
-    assertError(run(), ErrorCode.AI_PROVIDER_RATE_LIMITED);
+        Flux.error(RateLimitException.builder().headers(Headers.builder().put("retry-after", "42").build()).build()));
+    var e = run();
+    assertError(e, ErrorCode.AI_PROVIDER_RATE_LIMITED);
+    assertThat(e.last(AiStreamEvent.Error.class).retryAfterSeconds()).isEqualTo(42L);
   }
 
   @Test

@@ -209,7 +209,7 @@ export function AiArticlePage({ language = 'vi' }: { language?: Language } = {})
     if (stopped.current) return
     const end = terminal as AiStreamEvent | null
     if (end?.type === 'cancelled') { setRun({ kind: 'stopped', text: buffer }); return }
-    if (end?.type === 'error') { setRun({ kind: 'failed', text: buffer, error: end.code }); return }
+    if (end?.type === 'error') { setRun({ kind: 'failed', text: buffer, error: end }); return }
     if (end?.type !== 'completed') { setRun({ kind: 'failed', text: buffer, error: new TypeError('stream ended without a terminal event') }); return }
     const sha = await sha256Hex(buffer)
     if (!end.validated || sha !== end.contentSha256) { setRun({ kind: 'failed', text: buffer, error: 'AI_STREAM_INTEGRITY_FAILED' }); return }

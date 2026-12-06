@@ -41,7 +41,7 @@ public sealed interface AiStreamEvent {
         }
     }
 
-    record Error(UUID generationId, String code, String message, boolean retryable, Integer quotaRemaining)
+    record Error(UUID generationId, String code, String message, boolean retryable, Integer quotaRemaining, Long retryAfterSeconds)
             implements AiStreamEvent {
         public String name() {
             return "error";

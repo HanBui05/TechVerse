@@ -158,6 +158,10 @@ describe('tutor copy', () => {
     expect(tutorError(code, 'vi')).toMatchObject({ text, retry })
     expect(tutorError(api(code.startsWith('AI_') || code.endsWith('REQUIRED') ? 429 : 403, code), 'vi')).toMatchObject({ text, retry })
   })
+  it('tells how long to wait when the AI provider is rate limited', () => {
+    expect(tutorError({ code: 'AI_PROVIDER_RATE_LIMITED', retryAfterSeconds: 20 }, 'vi')).toMatchObject({ text: 'Dịch vụ AI đã chạm giới hạn mỗi phút. Hãy thử lại sau 20 giây.', retry: true })
+    expect(tutorError(new ApiError('x', 503, 'AI_PROVIDER_RATE_LIMITED', 514), 'en')).toMatchObject({ text: 'The AI service has reached its daily limit. Try again in 8 min 34 s.', retry: true })
+  })
   it('asks a signed-out reader to log in, and treats a dropped connection as a retryable outage', () => {
     expect(tutorError(api(401), 'vi')).toMatchObject({ text: 'Đăng nhập để hỏi AI.', retry: false, login: true })
     expect(tutorError(new TypeError('fetch failed'), 'en')).toMatchObject({ text: 'The AI service is temporarily unavailable. Try again.', retry: true })
