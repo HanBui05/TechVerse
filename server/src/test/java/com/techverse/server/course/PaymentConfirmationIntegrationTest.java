@@ -49,6 +49,7 @@ class PaymentConfirmationIntegrationTest extends CourseIntegrationTestBase {
         assertThat(activeEnrollments()).isEqualTo(1);
         String a2 = data(get(PUBLIC + "/" + paid, null)).at("/chapters/0/lessons/1/id").asText();
         get(PUBLIC + "/" + paid + "/lessons/" + a2, learnerToken).andExpect(status().isOk());
+        get("/api/v1/me/courses", learnerToken).andExpect(jsonPath("$.data.content[0].course.id").value(paid));
         get(ORDERS + "/" + code, learnerToken).andExpect(jsonPath("$.data.status").value("PAID"))
                 .andExpect(jsonPath("$.data.vietQr").doesNotExist());
     }

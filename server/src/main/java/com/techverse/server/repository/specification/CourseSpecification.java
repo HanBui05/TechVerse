@@ -71,7 +71,7 @@ public final class CourseSpecification {
     }
 
     /**
-     * Active FREE enrollments of a learner whose course is visible now, most recently accessed first
+     * Active enrollments (free, purchased or granted) of a learner whose course is visible now, most recently accessed first
      * (never-opened last), then newest grant. Callers pass an unsorted Pageable so this order stays.
      */
     public static Specification<CourseEnrollment> myCourses(UUID user) {
@@ -84,7 +84,6 @@ public final class CourseSpecification {
             return cb.and(
                     cb.equal(root.get("userId"), user),
                     cb.isNull(root.get("revokedAt")),
-                    cb.equal(root.get("source"), "FREE"),
                     visible(root.join("course"), query, cb));
         };
     }

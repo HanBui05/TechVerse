@@ -73,11 +73,16 @@ public interface OrderRepository extends JpaRepository<CourseOrder, UUID> {
             nativeQuery = true)
     void insertCommissionPolicy(@Param("rate") int rate, @Param("at") java.time.Instant at, @Param("admin") UUID admin);
 
-    /** {@code clock_timestamp()}: created after the commission lock, never before the policy it snapshots. */
+    /**
+     * {@code clock_timestamp()}: created after the commission lock, never before the policy it snapshots.
+     * The code is epoch seconds × 100 + sequence mod 100 (12 digits until 2286): payOS keeps order numbers
+     * per merchant forever, so a bare sequence restarting in another database or after a reset reuses them.
+     */
     @Modifying
     @Query(
             value = "INSERT INTO orders (id, user_id, order_code, expires_at, created_at, created_by, updated_by)"
-                    + " VALUES (:id, :userId, 'TV' || lpad(nextval('order_code_seq')::text, 12, '0'),"
+                    + " VALUES (:id, :userId, 'TV' || lpad((floor(extract(epoch FROM clock_timestamp()))::bigint * 100"
+                    + " + nextval('order_code_seq') % 100)::text, 12, '0'),"
                     + " clock_timestamp() + make_interval(mins => :minutes), clock_timestamp(), :userId, :userId)",
             nativeQuery = true)
     void insertOrder(@Param("id") UUID id, @Param("userId") UUID userId, @Param("minutes") int minutes);

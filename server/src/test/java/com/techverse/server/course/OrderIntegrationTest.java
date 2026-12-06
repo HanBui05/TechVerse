@@ -32,6 +32,8 @@ class OrderIntegrationTest extends CourseIntegrationTestBase {
         var order = data(buy(paid, learnerToken).andExpect(status().isOk()));
         String code = order.path("orderCode").asText();
         assertThat(code).matches("TV\\d{12}");
+        // Not a bare sequence (1, 2, …): payOS keeps order numbers per merchant, so a reset or second database would reuse them.
+        assertThat(Long.parseLong(code.substring(2)) / 100).isCloseTo(Instant.now().getEpochSecond(), org.assertj.core.data.Offset.offset(60L));
         assertThat(order.path("courseId").asText()).isEqualTo(paid);
         assertThat(order.path("courseTitle").asText()).isEqualTo("Paid course");
         assertThat(order.path("amount").asLong()).isEqualTo(199_000);
