@@ -142,6 +142,35 @@ it('asks for a bank account when none is set, saves it from the form and shows i
   expect(calls(mock, '/payout-account').length).toBeGreaterThan(1)
 })
 
+it('shows the bank, holder and a masked account number on the revenue tab, revealed by the eye button', async () => {
+  serve()
+  const user = userEvent.setup()
+  show()
+  expect(await screen.findByText('NGUYEN VAN A')).toBeTruthy(); expect(screen.getByText('Vietcombank')).toBeTruthy()
+  expect(screen.getByText('•••• 6789')).toBeTruthy()
+  expect(screen.queryByText('0123456789')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Hiện số tài khoản' }))
+  expect(screen.getByText('0123456789')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Ẩn số tài khoản' }))
+  expect(screen.queryByText('0123456789')).toBeNull()
+})
+
+it('edits a saved account from the Edit button, the form prefilled with the current one', async () => {
+  let saved: unknown = null
+  serve({ save: body => { saved = body; return json(view(account)) } })
+  const user = userEvent.setup()
+  show()
+  await user.click(await screen.findByRole('button', { name: 'Sửa' }))
+  const form = await screen.findByRole('dialog')
+  expect((within(form).getByLabelText('Số tài khoản') as HTMLInputElement).value).toBe('0123456789')
+  await user.selectOptions(within(form).getByLabelText('Ngân hàng'), '970415')
+  await user.clear(within(form).getByLabelText('Số tài khoản'))
+  await user.type(within(form).getByLabelText('Số tài khoản'), '9988776655')
+  await user.click(within(form).getByRole('button', { name: 'Lưu' }))
+  expect(await screen.findByText('Đã lưu tài khoản nhận tiền.')).toBeTruthy()
+  expect(saved).toEqual({ bankId: '970415', accountNo: '9988776655', accountName: 'NGUYEN VAN A' })
+})
+
 it('rejects a malformed account number on the client and shows the server error inside the form', async () => {
   const mock = serve({ account: () => json(view(null)), save: () => json(null, 400, 'PAYOUT_ACCOUNT_INVALID') })
   const user = userEvent.setup()

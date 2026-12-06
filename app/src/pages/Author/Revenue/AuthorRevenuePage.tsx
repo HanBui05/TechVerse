@@ -1,7 +1,7 @@
 import { RefreshButton } from '@/components/RefreshButton'
 import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
-import { CalendarDays, CheckCircle2, ChevronRight, Clock, Landmark, Percent, Receipt, RefreshCw, TrendingUp, TriangleAlert, Wallet, X } from 'lucide-react'
+import { CalendarDays, CheckCircle2, ChevronRight, Clock, Eye, EyeOff, Landmark, Percent, Receipt, RefreshCw, TrendingUp, TriangleAlert, Wallet, X } from 'lucide-react'
 import { enUS, vi as viLocale } from 'date-fns/locale'
 import { cn } from 'cn'
 import { kpiNumber } from '@/lib/utils'
@@ -136,6 +136,7 @@ export function AuthorRevenuePage({ language = 'vi' }: { language?: Language }) 
   const rangeInvalid = Boolean(from && to && from > to)
   const [formOpen, setFormOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const [showNo, setShowNo] = useState(false)
 
   const update = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params)
@@ -181,8 +182,12 @@ export function AuthorRevenuePage({ language = 'vi' }: { language?: Language }) 
           </div>
           <Button type="button" variant="outline" size="sm" className={cn('rounded-full', touch)} onClick={() => setFormOpen(true)}>{t('editAccount')}</Button>
         </div>
-        <dl className="m-0 grid gap-4 rounded-xl border border-border bg-background/60 p-4 sm:grid-cols-3">{([['bank', accountView.account.bankName], ['accountNo', accountView.account.accountNo], ['accountName', accountView.account.accountName]] as const).map(([key, value]) =>
-          <div key={key} className="flex flex-col gap-1"><dt className={fieldLabel}>{t(key)}</dt><dd className="m-0 font-semibold text-foreground tabular-nums [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
+        <dl className="m-0 grid gap-4 rounded-xl border border-border bg-background/60 p-4 sm:grid-cols-3">{([['bank', accountView.account.bankName], ['accountNo', showNo ? accountView.account.accountNo : `•••• ${accountView.account.accountNo.slice(-4)}`], ['accountName', accountView.account.accountName]] as const).map(([key, value]) =>
+          <div key={key} className="flex flex-col gap-1"><dt className={fieldLabel}>{t(key)}</dt><dd className="m-0 flex items-center gap-1.5 font-semibold text-foreground tabular-nums [overflow-wrap:anywhere]">
+            <span>{value}</span>
+            {key === 'accountNo' && <Button type="button" variant="ghost" size="icon" className={cn('size-7 rounded-full text-muted-foreground', touch)} aria-label={t(showNo ? 'hideAccountNo' : 'showAccountNo')} aria-pressed={showNo} onClick={() => setShowNo(v => !v)}>
+              {showNo ? <EyeOff aria-hidden /> : <Eye aria-hidden />}</Button>}
+          </dd></div>)}</dl>
         <p className="text-xs text-muted-foreground">{t('payoutNote')}</p>
       </section>
     : <EmptyState icon={Landmark} title={t('accountTitle')} description={t('noAccount')} action={<Button type="button" className={cn('rounded-full', touch)} onClick={() => setFormOpen(true)}>{t('addAccount')}</Button>} />)
@@ -233,6 +238,8 @@ export function AuthorRevenuePage({ language = 'vi' }: { language?: Language }) 
               </section>
             </div>}
 
+      {accountView?.account && accountBox}
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div role="tablist" aria-label={t('tabs')} className="inline-flex items-center gap-1 rounded-xl border border-border/70 bg-muted/60 p-1">
           {TABS.map(key => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => update({ tab: key === 'sales' ? '' : key, ...(key === 'courses' ? { courseId: '', course: '' } : {}), ...(key === 'payouts' ? { courseId: '', course: '', from: '', to: '' } : {}) } )}
@@ -278,7 +285,8 @@ export function AuthorRevenuePage({ language = 'vi' }: { language?: Language }) 
               </Card>))}
 
         {tab === 'payouts' && <>
-          {accountBox}
+          {/* A saved account is shown above the tabs on every tab; only the "add one" state stays here. */}
+          {accountView && !accountView.account && accountBox}
           <h2 className="mt-2 text-sm font-bold text-foreground">{t('payoutHistory')}</h2>
           {history.error ? <RetryAlert message={history.error} t={t} onRetry={() => void history.reload()} />
             : history.loading && !history.data ? skeletonRows
