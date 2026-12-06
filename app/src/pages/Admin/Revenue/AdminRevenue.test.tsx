@@ -85,3 +85,14 @@ it('shows a load error with a retry that reloads, and the server message for a b
   show()
   expect(await screen.findByText('Khoảng ngày không hợp lệ.')).toBeTruthy()
 })
+
+it('refresh reloads revenue from the server', async () => {
+  let rows = [row]
+  serve(() => json(body(rows)))
+  const user = userEvent.setup()
+  show()
+  await screen.findByText(/Java cơ bản/)
+  rows = [{ ...row, courseId: 'c2', courseTitle: 'Khóa vừa bán' }]
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }))
+  expect(await screen.findByText(/Khóa vừa bán/)).toBeTruthy()
+})

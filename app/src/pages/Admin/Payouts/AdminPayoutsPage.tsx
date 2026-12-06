@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/components/RefreshButton'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowRight, Banknote, Building2, CheckCircle2, ImageOff, Landmark, TriangleAlert } from 'lucide-react'
@@ -76,7 +77,8 @@ export function AdminPayoutsPage({ language = 'vi' }: { language?: Language }) {
         links={adminFinanceLinks(language)}
         activePath="/admin/payouts"
         language={language}
-        actions={
+        actions={<div className="flex flex-wrap items-center gap-2">
+          <RefreshButton language={language} loading={owed.loading || history.loading} onClick={() => { void owed.reload(); void history.reload() }} />
           <div role="tablist" aria-label={t('payoutsTitle')} className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary/80 p-1">
             {(['owed', 'history'] as const).map(key => (
               <button
@@ -95,7 +97,7 @@ export function AdminPayoutsPage({ language = 'vi' }: { language?: Language }) {
               </button>
             ))}
           </div>
-        }
+        </div>}
       />
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-7 sm:px-6 lg:px-8">

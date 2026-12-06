@@ -177,3 +177,9 @@ it('disables Approve for an ineligible author and locks actions on INTERVIEW_REV
   await vi.waitFor(() => expect(reads).toBe(2))
   expect((await screen.findByRole('button', { name: 'Duyệt' }) as HTMLButtonElement).disabled).toBe(false)
 })
+
+it('offers a back link to the queue', async () => {
+  mockDetailApi(() => json(makeModerated()))
+  renderDetail()
+  expect((await screen.findByRole('link', { name: 'Về danh sách' })).getAttribute('href')).toBe('/moderator/interview-questions')
+})

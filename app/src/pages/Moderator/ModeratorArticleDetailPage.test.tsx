@@ -133,3 +133,9 @@ it('shows not found with a way back to the list', async () => {
   expect(await screen.findByText('Không tìm thấy bài viết')).not.toBeNull()
   expect(screen.getByRole('link', { name: 'Về danh sách' }).getAttribute('href')).toBe('/moderator/articles')
 })
+
+it('offers a back link to the queue', async () => {
+  mockApi()
+  renderPage()
+  expect((await screen.findByRole('link', { name: 'Về danh sách' })).getAttribute('href')).toBe('/moderator/articles')
+})

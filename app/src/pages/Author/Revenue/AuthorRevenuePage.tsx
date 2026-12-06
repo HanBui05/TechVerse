@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/components/RefreshButton'
 import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { CalendarDays, CheckCircle2, ChevronRight, Clock, Landmark, Percent, Receipt, RefreshCw, TrendingUp, TriangleAlert, Wallet, X } from 'lucide-react'
@@ -197,13 +198,15 @@ export function AuthorRevenuePage({ language = 'vi' }: { language?: Language }) 
       activePath="/author/revenue"
       language={language}
       actions={
-        tab !== 'payouts' ? (
-          <div className="flex flex-wrap items-end gap-2.5">
+        <div className="flex flex-wrap items-end gap-2.5">
+          {tab !== 'payouts' && <>
             <DateField label={t('fromDate')} value={from} onChange={v => update({ from: v })} language={language} t={t} />
             <DateField label={t('toDate')} value={to} onChange={v => update({ to: v })} language={language} t={t} invalid={rangeInvalid} />
             {filtered && <Button type="button" variant="ghost" size="sm" className={cn('rounded-lg text-muted-foreground hover:text-foreground', touch)} onClick={() => update({ from: '', to: '', courseId: '', course: '' })}>{t('clearFilters')}</Button>}
-          </div>
-        ) : undefined
+          </>}
+          <RefreshButton language={language} loading={rev.loading || byCourse.loading || history.loading || account.loading}
+            onClick={() => { void rev.reload(); void byCourse.reload(); void history.reload(); void account.reload() }} />
+        </div>
       }
     />
 

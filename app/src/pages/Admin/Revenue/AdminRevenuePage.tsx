@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/components/RefreshButton'
 import { useSearchParams, Link } from 'react-router-dom'
 import type { ComponentType } from 'react'
 import { ArrowUpRight, CheckCircle2, ChevronRight, Clock, Layers, Percent, Receipt, TrendingUp, Wallet } from 'lucide-react'
@@ -97,6 +98,7 @@ export function AdminRevenuePage({ language = 'vi' }: { language?: Language }) {
                 {t('clearFilters')}
               </Button>
             )}
+            <RefreshButton language={language} loading={rev.loading} onClick={() => void rev.reload()} />
           </div>
         }
       />

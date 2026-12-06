@@ -1,3 +1,4 @@
+import { BackLink } from '@/components/BackLink'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AlertTriangle, BookOpenCheck, Check, CheckCircle2, EyeOff, HelpCircle, Lightbulb, MessageSquareWarning, MoreHorizontal, RefreshCw, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
@@ -206,6 +207,7 @@ export function ModeratorInterviewQuestionDetailPage({ language = 'vi' }: { lang
       {/* Sticky Full-bleed Review Command Header */}
       <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 sm:px-6 lg:px-8">
+          <BackLink to="/moderator/interview-questions" language={language} />
           <Breadcrumb aria-label={t('backToQueue')}>
             <BreadcrumbList className="m-0 list-none p-0 text-xs">
               <BreadcrumbItem>

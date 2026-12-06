@@ -1,3 +1,4 @@
+import { BackLink } from '@/components/BackLink'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AlertTriangle, Ban, CheckCircle2, CircleCheck, Code2, EyeOff, Layers, Lightbulb, ListChecks, MoreHorizontal, PencilLine, RefreshCw, RotateCcw, Sparkles } from 'lucide-react'
@@ -174,6 +175,7 @@ export function ModeratorExerciseDetailPage({ language = 'vi' }: { language?: La
       {/* Sticky Full-bleed Review Command Header */}
       <header className="tv-hero-wash sticky top-16 z-10 w-full border-b border-border backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 sm:px-6 lg:px-8">
+          <BackLink to="/moderator/exercises" language={language} />
           <Breadcrumb aria-label={t('breadcrumb')}>
             <BreadcrumbList className="m-0 list-none p-0 text-xs">
               <BreadcrumbItem><BreadcrumbLink asChild><Link to="/moderator" className={crumb}>{t('moderator')}</Link></BreadcrumbLink></BreadcrumbItem>

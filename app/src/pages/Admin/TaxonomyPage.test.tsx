@@ -204,3 +204,15 @@ it('keeps the statistics of the current kind when an older count answers last', 
   await new Promise(resolve => setTimeout(resolve, 50))
   expect(stat()).toBe('7')
 })
+
+it('refresh reloads the list from the server', async () => {
+  const calls: Call[] = []
+  const list = [java]
+  stub(calls, list)
+  const user = userEvent.setup()
+  render(<TaxonomyPage kind="topics" />)
+  await screen.findByRole('button', { name: /Java/ })
+  list.push({ id: 't9', name: 'Kotlin', description: '', active: true })
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }))
+  expect(await screen.findByRole('button', { name: /Kotlin/ })).toBeTruthy()
+})

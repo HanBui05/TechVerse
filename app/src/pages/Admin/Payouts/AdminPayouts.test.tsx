@@ -222,3 +222,14 @@ it('switches tabs through the URL', async () => {
   expect(await screen.findByText('FT26319')).toBeTruthy()
   expect(gets(mock, '/payouts').length).toBeGreaterThan(0)
 })
+
+it('refresh reloads the debt list from the server', async () => {
+  let rows: object[] = [author]
+  serve({ authors: () => json(page(rows)) })
+  const user = userEvent.setup()
+  show()
+  await screen.findByText('Nguyễn Văn A')
+  rows = [author, noAccount]
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }))
+  expect(await screen.findByText('Lê Thị C')).toBeTruthy()
+})

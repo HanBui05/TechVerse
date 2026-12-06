@@ -124,3 +124,13 @@ it('offers "Tạo bằng AI" next to "Viết bài mới"', async () => {
   expect(ai.getAttribute('href')).toBe('/author/blogs/ai')
   expect(ai.parentElement).toBe(screen.getByRole('link', { name: 'Viết bài mới' }).parentElement)
 })
+
+it('refresh reloads the list and the counts from the server', async () => {
+  const user = userEvent.setup()
+  renderPage()
+  await screen.findByText('Bài công khai')
+  rows = [...rows, summary('a5', 'Bài vừa thêm', 'DRAFT', 'UNPUBLISHED')]
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }))
+  expect(await screen.findByText('Bài vừa thêm')).toBeTruthy()
+  await waitFor(() => expect(screen.getByRole('button', { name: /Tổng\s*5/ })).toBeTruthy())
+})

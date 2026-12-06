@@ -147,3 +147,12 @@ it('opens the editor from the row and renders English copy', async () => {
   await user.click(screen.getByText('Git nâng cao'))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/author/exercises/c/edit'))
 })
+
+it('refresh reloads the list from the server', async () => {
+  const user = userEvent.setup()
+  renderList()
+  await screen.findByText('SQL cơ bản')
+  rows = [...rows, row('e', 'Bộ vừa thêm')]
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }))
+  expect(await screen.findByText('Bộ vừa thêm')).toBeTruthy()
+})

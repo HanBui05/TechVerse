@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/components/RefreshButton'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cloudImage } from '@/lib/utils'
 import type { ComponentType } from 'react'
@@ -211,6 +212,7 @@ export function AuthorBlogsPage({ language = 'vi' }: { language?: Language } = {
       language={language}
       actions={
         <div className="flex flex-wrap items-center gap-2">
+          <RefreshButton language={language} loading={loading} onClick={() => { void load(); loadStats() }} />
           <Button asChild variant="outline" className={`rounded-full bg-card/85 ${touch}`}><Link to="/author/blogs/ai"><Sparkles className="text-accent-text" />{aiText(language)('entry')}</Link></Button>
           <Button asChild className={`rounded-full ${touch}`}><Link to="/author/blogs/new"><Plus />{t('newArticle')}</Link></Button>
         </div>
